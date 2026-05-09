@@ -1,0 +1,4 @@
+src/GNP/ichol_factors/Flan_1565_iChol.mat
+
+# Local large iChol factor files
+src/GNP/ichol_factors/*.mat

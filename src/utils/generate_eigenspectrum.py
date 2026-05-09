@@ -1,0 +1,155 @@
+"""
+Torch-based eigen-spectrum generator
+===================================
+Same logic as before, but **everything now runs on PyTorch tensors** –
+no NumPy required.  Edit the constants below and run::
+    python eigen_spectrum_generator.py
+A file ``spectra.pt`` will be written in the current directory.
+Each row is a *unit-normalised* (λ₁ = 1) positive, descending vector of
+length ``DIM``.
+Requires **PyTorch ≥ 1.9** for the SobolEngine.
+Install with::
+    pip install torch --extra-index-url https://download.pytorch.org/whl/cpu
+Load later via::
+    import torch
+    spectra = torch.load("spectra.pt")   # shape (N_SAMPLES, DIM)
+"""
+import math
+from pathlib import Path
+import random
+import torch
+from tqdm.auto import tqdm
+
+###############################################################################
+# USER-EDITABLE CONSTANTS #####################################################
+###############################################################################
+DIM         = 100
+N_SAMPLES   = 24
+# --- slow-decay knobs --------------------------------------------------------
+KAPPA_MAX   = 1e4
+ETA_MIN     = 2.0
+ETA_MAX     = 4.0
+ALPHA_MIN   = 0.0
+ALPHA_MAX   = 0.25
+# ---------------------------------------------------------------------------
+SCALE_MIN   = 1e-2
+SCALE_MAX   = 1e2
+SEED        = 42
+OUTFILE     = "spectra.pt"
+# --- Filtering criteria ------------------------------------------------------
+MIN_SECOND_EIGENVALUE = 0.95
+MAX_SMALLEST_EIGENVALUE = 1.0e-3
+MAX_SECOND_EIGENVALUE = 0.999999
+###############################################################################
+# Global RNG
+torch.manual_seed(SEED)
+GEN = torch.Generator().manual_seed(SEED)
+###############################################################################
+# Sobol hyper-sampling ########################################################
+###############################################################################
+def sobol_hyper_samples(n: int) -> torch.Tensor:
+    engine = torch.quasirandom.SobolEngine(dimension=5, scramble=True, seed=SEED)
+    s = engine.draw(n)
+    log_s_min = math.log10(SCALE_MIN)
+    log_s_max = math.log10(SCALE_MAX)
+    scale  = torch.pow(10.0, log_s_min + (log_s_max - log_s_min) * s[:, 0])
+    kappa  = 1 + (KAPPA_MAX - 1) * s[:, 1]
+    alpha  = ALPHA_MIN + (ALPHA_MAX - ALPHA_MIN) * s[:, 2]
+    gamma  = s[:, 3]
+    eta    = ETA_MIN + (ETA_MAX - ETA_MIN) * s[:, 4]
+    return torch.column_stack((scale, kappa, alpha, gamma, eta)).to(torch.float64)
+###############################################################################
+# Spectrum factory ############################################################
+###############################################################################
+def make_spectrum(d: int, scale: float, kappa: float, alpha: float, gamma: float, eta: float) -> torch.Tensor:
+    """Generate one positive, descending eigen-spectrum of length *d*."""
+    idx = torch.arange(d, dtype=torch.float64)
+    # (1) base blend shape
+    flat  = torch.ones(d, dtype=torch.float64)
+    expo  = torch.exp(-idx)
+    power = 1.0 / torch.pow(1.0 + idx, 2)
+    base  = (1.0 - alpha) * flat + alpha * (0.6 * expo + 0.4 * power)
+    base  = base / base[0]
+    # (2) impose condition number with concavity
+    frac = torch.pow(idx / (d - 1.0), eta)
+    base = base * torch.exp(-math.log(kappa) * frac)
+    # (3) local irregularity
+    if gamma > 0.0:
+        jitter = torch.exp(gamma * torch.normal(0.0, 0.2, size=(d,), generator=GEN, dtype=torch.float64))
+        base   = base * jitter / jitter.max()
+    # (4) scale so that trace = scale*d
+    spec = scale * base / base.sum() * d
+    spec = torch.sort(spec, descending=True).values.to(torch.float32)
+    return spec
+
+def _drop_random_entries(tensor: torch.Tensor, num_to_drop: int) -> torch.Tensor:
+    """Return a 1D tensor with ``num_to_drop`` randomly selected entries removed."""
+    if tensor.ndim != 1:
+        raise ValueError("_drop_random_entries expects a 1D tensor.")
+    if num_to_drop < 0 or num_to_drop > tensor.numel():
+        raise ValueError("num_to_drop must be between 0 and the tensor length.")
+    if num_to_drop == 0:
+        return tensor
+    if num_to_drop == tensor.numel():
+        return tensor[:0]
+
+    keep_indices = torch.randperm(
+        tensor.numel(), generator=GEN, device=tensor.device
+    )[num_to_drop:]
+    keep_indices, _ = torch.sort(keep_indices)
+    return tensor[keep_indices]
+
+
+###############################################################################
+# Dataset generation ##########################################################
+###############################################################################
+
+def generate_linsolve(num_batches, batch_size, dim, device='cpu', shift_ratio=0.0, dtype=torch.float32, spd=True) -> torch.Tensor:
+    num_samples = num_batches * batch_size
+    collected = []
+    dataset = torch.empty((num_samples, dim), device=device, dtype=dtype)
+    tries = 0
+    total_samples = 0
+    shift_prob = shift_ratio
+    while total_samples < num_samples:
+        tries += 1
+        hypers = sobol_hyper_samples(1)
+        s, k, a, g, e = hypers[0].tolist()
+        prob = torch.rand(1, generator=GEN).item()
+        exp = 1.5 * torch.rand(1, generator=GEN).item()+2*(dim/2000)
+        k = k * 10 ** exp / 50
+        min_second_eig = MIN_SECOND_EIGENVALUE
+        max_second_eig = MAX_SECOND_EIGENVALUE
+        spec = make_spectrum(dim, s, k, a, g, e)
+        if not spd:
+            signs = torch.bernoulli(torch.full((dim,), 0.5)).to(device) * 2 - 1
+            spec = spec * signs
+        # 3. Normalize by Spectral Radius (Max Magnitude)
+        # We divide by the largest absolute value so the range is [-1, 1]
+        max_mag = torch.max(torch.abs(spec))
+        spec = spec / max_mag
+        spec, _ = torch.sort(spec, descending=True)
+        # Optional random flip for diversity
+        if prob < shift_prob:
+            prob2 = torch.rand(1, generator=GEN).item()
+            spec = torch.ones_like(spec) - spec / (1.0001 + 0.1 * prob2)
+            spec, _ = torch.sort(spec, descending=True)
+            spike_prob = torch.rand(1, generator=GEN).item()
+            # if spike_prob < 0.2:
+            #     spike_idx = torch.randint(1, 5, (1,)).item()
+            #     spec[3: -spike_idx] = spec[3]
+        prob2 = torch.rand(1, generator=GEN).item()
+        if prob2 < 0.25:
+            # random number between 3 to 10
+            rand_int = torch.randint(3, 11, (1,))
+            prob3 = torch.rand(1, generator=GEN).item()
+            spec[-rand_int:] = spec[-rand_int:] + prob3 * spec[-rand_int:]
+        spec = torch.sort(spec, descending=True).values
+        spec = spec / spec[0]
+        # spec = spec / (1.0001 + 0.1 * torch.rand(1, generator=GEN).item())
+        if spec[1] >= min_second_eig and spec[1] <= max_second_eig:
+            dataset[total_samples] = spec
+            total_samples += 1
+    print(f":heavy_check_mark: Collected {num_samples} valid spectra after {tries} attempts.")
+    dataset = dataset.view(num_batches, batch_size, dim)
+    return dataset
