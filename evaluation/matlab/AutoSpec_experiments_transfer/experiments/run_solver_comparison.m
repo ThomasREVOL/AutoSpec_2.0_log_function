@@ -171,7 +171,7 @@ end
 
 function config = defaultConfig(paths, outputRootDir, matricesDir)
 config.rootDir = paths.rootDir;
-config.modelName = "autospec_10layer";
+config.modelName = "linsolve_model_10_layer";
 config.baseNames = {'laplacian'};
 config.seeds = 50;
 config.maxTotalIter = 5000;
@@ -199,9 +199,9 @@ config.pythonExe = detectTorchPython(paths);
 end
 
 function layerCount = inferLayerCountFromModelName(modelName)
-tokens = regexp(char(modelName), '(\d+)\s*layer', 'tokens', 'once');
+tokens = regexp(char(modelName), '(\d+)[_\s-]*layer', 'tokens', 'once');
 if isempty(tokens)
-    error("Could not infer the number of layers from modelName='%s'. Expected a name like autospec_10layer.", modelName);
+    error("Could not infer the number of layers from modelName='%s'. Expected a name like linsolve_model_10_layer.", modelName);
 end
 
 layerCount = str2double(tokens{1});

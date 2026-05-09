@@ -12,7 +12,7 @@ This folder is a self-contained transfer package for basic AutoSpec experiments
 - `matlab_helpers/lanczos_extremal_ritz.m` - Lanczos spectral probe generator.
 - `pytorch_model/autospec_model.py` - model definition needed by the model checkpoint.
 - `pytorch_model/infer_autospec_coefficients.py` - Python inference entrypoint called by MATLAB.
-- `pytorch_model/autospec_10layer.pth` - AutoSpec model checkpoint.
+- `pytorch_model/linsolve_model_10_layer.pth` - AutoSpec model checkpoint.
 - `test_matrices/*.mat` - matrix files used by the default experiment.
 
 ## Run
@@ -110,7 +110,7 @@ which python
 ```
 
 By default, matrices are read from `test_matrices`, and outputs are written to
-`output_data/experiment_<timestamp>_autospec_10layer`.
+`output_data/experiment_<timestamp>_linsolve_model_10_layer`.
 
 All default directories are configured in `autospec_transfer_paths.m`:
 

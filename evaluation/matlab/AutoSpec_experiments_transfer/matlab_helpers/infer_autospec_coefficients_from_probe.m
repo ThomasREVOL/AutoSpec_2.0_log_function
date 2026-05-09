@@ -2,7 +2,7 @@ function coefficients = infer_autospec_coefficients_from_probe(probeInput, model
 %INFER_AUTOSPEC_COEFFICIENTS_FROM_PROBE Infer AutoSpec coefficients from spectral probe data.
 %
 % This is the self-contained transfer wrapper for:
-%   autospec_10layer.pth
+%   linsolve_model_10_layer.pth
 
 arguments
     probeInput (:,:) double
@@ -16,7 +16,7 @@ arguments
     options.approxInference (1,1) logical = true
 end
 
-checkpointPath = fullfile(modelDir, "autospec_10layer.pth");
+checkpointPath = fullfile(modelDir, "linsolve_model_10_layer.pth");
 modelSourcePath = fullfile(modelDir, "autospec_model.py");
 inferenceScript = fullfile(modelDir, "infer_autospec_coefficients.py");
 
