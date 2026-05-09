@@ -5,15 +5,15 @@ echo "Script directory: ${SCRIPT_DIR}"
 
 AUTOSPEC_DIR=${SCRIPT_DIR}/../..
 SUITESPARSE=${AUTOSPEC_DIR}/data/SuiteSparse
-SRC_DIR=${SCRIPT_DIR}/../GNP/examples
+SRC_DIR=${SCRIPT_DIR}/../autospec_eval
 
 mkdir -p ${SUITESPARSE}
 
 export PYTHONUNBUFFERED=1
 export OMP_NUM_THREADS=1
 export SUITESPARSE=${AUTOSPEC_DIR}/data/SuiteSparse
-export PYTHONPATH=${AUTOSPEC_DIR}/src/GNP:${PYTHONPATH}
-export AUTOSPEC_INFERENCE_CHECKPOINT_PATH=<enter/the/checkpoints/path/for/trained/model>
+export PYTHONPATH=${AUTOSPEC_DIR}/src:${PYTHONPATH}
+export AUTOSPEC_INFERENCE_CHECKPOINT_PATH=${AUTOSPEC_INFERENCE_CHECKPOINT_PATH:-${AUTOSPEC_DIR}/checkpoints/linsolve_model_10_layer.pth}
 
 conda activate autospec
 
@@ -37,7 +37,7 @@ mkdir -p ${out_path}
 
 cd ${SRC_DIR}
 
-python ./all_in_one.py \
+python ./run_suitesparse_evaluation.py \
     --location ${SUITESPARSE}/ssget/mat \
     --problem ${problem} \
     --solver cg \

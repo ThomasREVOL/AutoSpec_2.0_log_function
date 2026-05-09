@@ -1,4 +1,0 @@
-pyamg
-pathlib
-argparse
-matplotlib

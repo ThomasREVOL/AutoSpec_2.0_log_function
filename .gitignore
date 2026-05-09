@@ -1,4 +1,10 @@
-src/GNP/ichol_factors/Flan_1565_iChol.mat
+src/autospec_eval/ichol_factors/Flan_1565_iChol.mat
 
 # Local large iChol factor files
-src/GNP/ichol_factors/*.mat
+src/autospec_eval/ichol_factors/*.mat
+
+# Auxiliary Python evaluation outputs
+src/autospec_eval/dump/
+
+# MATLAB evaluation outputs
+evaluation/matlab/AutoSpec_experiments_transfer/output_data/
