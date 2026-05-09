@@ -47,3 +47,6 @@ As an example,
 ```bash
 bash ./src/scripts/eval_autospec.sh Schmid/thermal2 jacobi 200 2000 42
 ```
+
+## Acknowledgement
+We'd like to thank the creators of the [GNP](https://github.com/jiechenjiechen/GNP) codebase, which we followed for our python implementation of the evaluation pipeline on SuiteSparse matrix collection.
