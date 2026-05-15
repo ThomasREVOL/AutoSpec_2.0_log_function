@@ -29,14 +29,14 @@ normalize=max
 input_coeffs=False
 
 lr=0.001
-epochs=1
+epochs=1250
 loss=log_ratio_exp_cond_4
 
 finetune_shift_ratio=0.0
 finetune_lr=0.001
 
 head_lr=0.001
-head_epochs=1
+head_epochs=500
 head_input_dim=20
 head_shift_ratio=0.0
 wd=0.01

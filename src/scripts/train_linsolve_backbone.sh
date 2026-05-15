@@ -23,7 +23,7 @@ shift_ratio=0.0
 norm=aq_2_randperm
 
 lr=0.001
-epochs=1
+epochs=1250
 loss=log_ratio_exp_cond_4
 
 input_dim=5

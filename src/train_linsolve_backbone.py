@@ -458,16 +458,16 @@ def train_model():
                     p_cond_no_eps = max_p / min_p
                     a_cond_no_eps = max_a / min_a
                     cond_ratio = p_cond_no_eps * pa_cond_no_eps / a_cond_no_eps
-                    if not all(cond_ratio >= 1):
-                        print(f"Warning: Condition ratio should be always greater or equal than 1., but get min {cond_ratio.min().item()} at step {all_train_step}, total number of <1 samples: {len(torch.where(cond_ratio < 1)[0])}.")
-                    # check if X_final has negative values
-                    negative_x_final = torch.sum(X_final <= 0, dim=1)
-                    if any(negative_x_final > 0):
-                        print(f"Warning: X_final has negative values at step {all_train_step}, number of samples with negative values: {torch.sum(negative_x_final > 0).item()}.")
+                    # if not all(cond_ratio >= 1):
+                    #     print(f"Warning: Condition ratio should be always greater or equal than 1., but get min {cond_ratio.min().item()} at step {all_train_step}, total number of <1 samples: {len(torch.where(cond_ratio < 1)[0])}.")
+                    # # check if X_final has negative values
+                    # negative_x_final = torch.sum(X_final <= 0, dim=1)
+                    # if any(negative_x_final > 0):
+                    #     print(f"Warning: X_final has negative values at step {all_train_step}, number of samples with negative values: {torch.sum(negative_x_final > 0).item()}.")
 
                     cond_ratio_error = torch.mean(torch.abs(1 - cond_ratio))
-                    print(f"cond(A): {torch.mean(a_cond).item():.4f}, cond(P): {torch.mean(p_cond).item():.4f}, cond(PA): {torch.mean(pa_cond).item():.4f}, ||1 - cond(P) * cond(PA) / cond(A)||: {cond_ratio_error.item():.4f}")
-                    print(f"Without eps: min(P): {torch.mean(min_p).item():.9f}, max(P): {torch.mean(max_p).item():.9f}, min(PA): {torch.mean(min_final_pa).item():.6f}, cond(A): {torch.mean(a_cond_no_eps).item():.4f}, cond(P): {torch.mean(p_cond_no_eps).item():.4f}, cond(PA): {torch.mean(pa_cond_no_eps).item():.4f}")
+                    # print(f"cond(A): {torch.mean(a_cond).item():.4f}, cond(P): {torch.mean(p_cond).item():.4f}, cond(PA): {torch.mean(pa_cond).item():.4f}, ||1 - cond(P) * cond(PA) / cond(A)||: {cond_ratio_error.item():.4f}")
+                    # print(f"Without eps: min(P): {torch.mean(min_p).item():.9f}, max(P): {torch.mean(max_p).item():.9f}, min(PA): {torch.mean(min_final_pa).item():.6f}, cond(A): {torch.mean(a_cond_no_eps).item():.4f}, cond(P): {torch.mean(p_cond_no_eps).item():.4f}, cond(PA): {torch.mean(pa_cond_no_eps).item():.4f}")
                     cond_stats = {
                         'cond_a': torch.mean(a_cond).item(),
                         'cond_p': torch.mean(p_cond).item(),
