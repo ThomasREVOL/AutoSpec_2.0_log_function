@@ -5,8 +5,9 @@ import numpy as np
 import torch
 import scipy.io as sio
 
+from model.model import LinsolveBackbone, LinsolveEmbedding
+
 from .compute_spectral_probe import LanczosResult, lanczos_extremal_ritz
-from .mymodel import DeepRecurredModelLinsolve, DeepUnrolledModelCombineLinsolve
 
 DEFAULT_CHECKPOINT_PATH = os.environ.get('AUTOSPEC_INFERENCE_CHECKPOINT_PATH', None)
 
@@ -70,11 +71,9 @@ def load_model_input_from_probe_file(probe_file):
         f'Unsupported spectral probe file extension "{suffix}" for {probe_file}.')
 
 
-def obtain_coefficients(model, input_values, spec=None, approx_inference=True):
-    if spec is None:
-        spec = input_values
+def obtain_coefficients(model, model_input, approx_inference=True):
     _, approx_coeffs_list, _, _ = model(
-        input_values, spec, train=True, coeff_only=True,
+        model_input, model_input, coeff_only=True,
         approx_inference=approx_inference)
 
     all_coeffs = []
@@ -169,13 +168,12 @@ def load_autospec_model(checkpoint_path=DEFAULT_CHECKPOINT_PATH, degree=10,
             checkpoint_path, map_location=device, weights_only=True)
     except TypeError:
         state_dict = torch.load(checkpoint_path, map_location=device)
-    backbone_model = DeepRecurredModelLinsolve(
+    backbone_model = LinsolveBackbone(
         m=1000, T=degree, num_coeffs=num_coeffs, hid_dim=16, norm='aq_2_randperm',
         input_dim=backbone_input_dim, num_layers=degree, mlp_block='mlp_norm',
-        init_process=False, recurr_len=0, input_coeffs=False).to(device)
-    model = DeepUnrolledModelCombineLinsolve(
-        backbone_model, eigs_dim=20, input_dim=backbone_input_dim,
-        args=None).to(device)
+    ).to(device)
+    model = LinsolveEmbedding(
+        backbone_model, eigs_dim=20, input_dim=backbone_input_dim).to(device)
     model.load_state_dict(state_dict)
     model.eval()
     return model

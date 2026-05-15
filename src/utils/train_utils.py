@@ -51,39 +51,39 @@ def compute_linsolve_loss(
     the caller-side training code. The returned dictionary contains tensors
     used by the current loop for logging and diagnostics.
     """
-    ori_residual_error = 1 - torch.abs(S_normalized_tmp[:, -1]) / torch.abs(S_normalized_tmp[:, 0])
-    log_ori_error = T * torch.log(ori_residual_error)
+    neumann_residual_error = 1 - torch.abs(S_normalized_tmp[:, -1]) / torch.abs(S_normalized_tmp[:, 0])
+    log_neumann_error = T * torch.log(neumann_residual_error)
 
-    final_pa = X_final * S_normalized_tmp
+    autospec_pa = X_final * S_normalized_tmp
     if args.normalize == 'max':
-        final_pa = final_pa / torch.max(torch.abs(final_pa), dim=1).values.unsqueeze(1)
+        autospec_pa = autospec_pa / torch.max(torch.abs(autospec_pa), dim=1).values.unsqueeze(1)
     elif args.normalize == 'mean':
-        final_pa = final_pa / torch.mean(torch.abs(final_pa), dim=1, keepdim=True)
-    final_residual_error = torch.max(torch.abs(1 - final_pa), dim=1).values
-    log_final_error = torch.clamp(torch.log(final_residual_error), max=0.0)
+        autospec_pa = autospec_pa / torch.mean(torch.abs(autospec_pa), dim=1, keepdim=True)
+    autospec_residual_errors = torch.max(torch.abs(1 - autospec_pa), dim=1).values
+    log_autospec_error = torch.clamp(torch.log(autospec_residual_errors), max=0.0)
 
-    pa_max = torch.max(torch.abs(final_pa), dim=1).values
-    pa_min = torch.min(torch.abs(final_pa), dim=1).values
+    pa_max = torch.max(torch.abs(autospec_pa), dim=1).values
+    pa_min = torch.min(torch.abs(autospec_pa), dim=1).values
     pa_cond = pa_max / (pa_min + 1e-8)
 
-    log_ratio_list = torch.clamp(log_ori_error / (log_final_error + 1e-8), min=0.0)
+    loss_obj_list = torch.clamp(log_neumann_error / (log_autospec_error + 1e-8), min=0.0)
 
     if args.normalize == 'max':
-        max_ratio_list = torch.exp(15 * (final_residual_error - 1))
+        loss_reg_list = torch.exp(15 * (autospec_residual_errors - 1))
     elif args.normalize == 'mean':
-        max_ratio_list = final_residual_error
+        loss_reg_list = autospec_residual_errors
     else:
-        max_ratio_list = final_residual_error
+        loss_reg_list = autospec_residual_errors
 
-    mean_ratio = torch.mean(log_ratio_list)
-    max_ratio = torch.mean(max_ratio_list)
+    loss_obj = torch.mean(loss_obj_list)
+    loss_reg = torch.mean(loss_reg_list)
 
-    loss = mean_ratio + max_ratio
+    loss = loss_obj + loss_reg
 
     p_cond = None
     a_cond = None
     p_cond_penalty = None
-    weighted_p_cond_penalty = None
+    loss_cond_penalty = None
     p_cond_ratio = None
 
     if 'cond' in args.loss:
@@ -119,8 +119,8 @@ def compute_linsolve_loss(
 
         if '_cond' in args.loss:
             p_cond_penalty = torch.mean(p_cond / (T ** 3))
-            weighted_p_cond_penalty = p_cond_penalty / cond_weight
-            loss += weighted_p_cond_penalty
+            loss_cond_penalty = p_cond_penalty / cond_weight
+            loss += loss_cond_penalty
         elif '_pcond_ratio' in args.loss:
             p_cond_pa_cond = p_cond * pa_cond
             if args.cond_relative == 'True':
@@ -129,26 +129,26 @@ def compute_linsolve_loss(
                 p_cond_ratio = p_cond_pa_cond / (a_cond + args.cond_eps)
 
             p_cond_penalty = torch.mean(torch.abs(p_cond_ratio))
-            weighted_p_cond_penalty = cond_weight * p_cond_penalty
-            loss += weighted_p_cond_penalty
+            loss_cond_penalty = cond_weight * p_cond_penalty
+            loss += loss_cond_penalty
 
     return {
         'loss': loss,
-        'ori_residual_error': ori_residual_error,
-        'log_ori_error': log_ori_error,
-        'final_pa': final_pa,
-        'final_residual_error': final_residual_error,
-        'log_final_error': log_final_error,
+        'neumann_residual_error': neumann_residual_error,
+        'log_neumann_error': log_neumann_error,
+        'autospec_pa': autospec_pa,
+        'autospec_residual_errors': autospec_residual_errors,
+        'log_autospec_error': log_autospec_error,
         'pa_cond': pa_cond,
-        'log_ratio_list': log_ratio_list,
-        'max_ratio_list': max_ratio_list,
-        'mean_ratio': mean_ratio,
-        'max_ratio': max_ratio,
+        'loss_obj_list': loss_obj_list,
+        'loss_reg_list': loss_reg_list,
+        'loss_obj': loss_obj,
+        'loss_reg': loss_reg,
         'p_cond': p_cond,
         'a_cond': a_cond,
         'p_cond_ratio': p_cond_ratio,
         'p_cond_penalty': p_cond_penalty,
-        'weighted_p_cond_penalty': weighted_p_cond_penalty,
+        'loss_cond_penalty': loss_cond_penalty,
     }
 
 def compute_grad_norm(model, norm_type=2):

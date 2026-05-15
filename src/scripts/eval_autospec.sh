@@ -5,7 +5,7 @@ echo "Script directory: ${SCRIPT_DIR}"
 
 AUTOSPEC_DIR=${SCRIPT_DIR}/../..
 SUITESPARSE=${AUTOSPEC_DIR}/data/SuiteSparse
-SRC_DIR=${SCRIPT_DIR}/../autospec_eval
+SRC_DIR=${SCRIPT_DIR}/../evaluation/evaluation_python
 
 mkdir -p ${SUITESPARSE}
 

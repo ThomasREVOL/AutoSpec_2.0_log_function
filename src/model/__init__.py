@@ -1,2 +1,2 @@
-from .model import aq_norm, DeepRecurredModelLinsolve, DeepUnrolledModelCombineLinsolve
+from .model import aq_norm, LinsolveBackbone, LinsolveEmbedding
 from .modules import *

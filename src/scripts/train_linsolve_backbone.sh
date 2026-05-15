@@ -14,7 +14,7 @@ export CKPT_SRC_DIR=${AUTOSPEC_DIR}/checkpoints/randnla/preconditioned_richardso
 mkdir -p ${CKPT_SRC_DIR}
 
 conda init
-conda activate sparseml
+conda activate autospec
 
 T=10
 num_layers=${T}
@@ -23,7 +23,7 @@ shift_ratio=0.0
 norm=aq_2_randperm
 
 lr=0.001
-epochs=1250
+epochs=1
 loss=log_ratio_exp_cond_4
 
 input_dim=5

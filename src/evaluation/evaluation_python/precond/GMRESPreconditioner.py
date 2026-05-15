@@ -1,4 +1,4 @@
-from autospec_eval.solver import GMRES
+from evaluation.evaluation_python.solver import GMRES
 
 
 #-----------------------------------------------------------------------------

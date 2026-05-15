@@ -275,13 +275,13 @@ class KPlusL2MLP(nn.Module):
         assert input.shape[-1] == self.in_dim, f"Input shape {input.shape} does not match expected {self.in_dim}"
         return torch.concat((self.net_1(input), self.net_2(input)), dim=-1)
 
-class DeepRecurredModelLinsolve(nn.Module):
+class LinsolveBackbone(nn.Module):
     def __init__(self, m, T, num_coeffs, hid_dim=64, norm='aq_norm', input_dim=5, num_layers=3, mlp_block='mlp_norm', input_values='ori_svals', init_process=False, recurr_len=2, input_coeffs=False):
         """
         Unrolls T iterations. The state here can be, for example, a vector representation of the inverse approximation.
         We assume state_dim = n (or could be n*n if flattening a full matrix).
         """
-        super(DeepRecurredModelLinsolve, self).__init__()
+        super(LinsolveBackbone, self).__init__()
         self.num_layers = num_layers
         self.num_iters = T
         self.num_mlps = num_layers + 1 if num_layers < T else num_layers
@@ -363,7 +363,6 @@ class DeepRecurredModelLinsolve(nn.Module):
 
                 if self.num_coeffs > 4:
                     rho = coeffs[:, 5].unsqueeze(1)
-                    rho = rho / (norm_factor + 1e-8)
 
                 v_p1 = v[:, :dim]
                 v_p2 = v[:, dim: 2 * dim]
@@ -389,9 +388,9 @@ class DeepRecurredModelLinsolve(nn.Module):
 
         return v[:, :dim], coeffs_list, torch.stack(all_X)
  
-class DeepUnrolledModelCombineLinsolve(nn.Module):
+class LinsolveEmbedding(nn.Module):
     def __init__(self, base_model, eigs_dim, input_dim=5, args=None):
-        super(DeepUnrolledModelCombineLinsolve, self).__init__()
+        super(LinsolveEmbedding, self).__init__()
         self.base_model = base_model
         self.eigs_dim = eigs_dim
         self.args = args

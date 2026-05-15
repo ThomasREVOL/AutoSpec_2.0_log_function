@@ -164,7 +164,7 @@ class Arnoldi():
 if __name__ == '__main__':
 
     # Test Arnoldi
-    from autospec_eval.problems import gen_1d_laplacian
+    from evaluation.evaluation_python.problems import gen_1d_laplacian
     A = gen_1d_laplacian(1000)
     arnoldi = Arnoldi()
     Vm1, barHm = arnoldi.build(A)

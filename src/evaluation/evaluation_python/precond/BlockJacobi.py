@@ -2,7 +2,7 @@ import torch
 import pickle as pkl
 from scipy import sparse
 
-from autospec_eval.utils import spsolve_lu, extract_block_diagonal
+from evaluation.evaluation_python.utils import spsolve_lu, extract_block_diagonal
 
 
 #-----------------------------------------------------------------------------

@@ -3,8 +3,7 @@ from .AMGPreconditioner_AIR import *
 from .BlockJacobi import *
 from .Chebyshev import *
 from .GMRESPreconditioner import *
-from .GNP import *
 from .ILU import *
 from .IChol import *
 from .Jacobi import *
-from .NNPolynomial import *
+from .autospec import *

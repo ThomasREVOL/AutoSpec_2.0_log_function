@@ -2,13 +2,13 @@
 #
 # Example usage (on a GPU machine):
 #
-#   python run_suitesparse_evaluation.py --location ~/data/SuiteSparse/ssget/mat --problem VanVelzen/std1_Jac3 --preconditioners gnp gmres ilu amg jacobi --epochs 2000 --num_workers 4
+#   python run_suitesparse_evaluation.py --location ~/data/SuiteSparse/ssget/mat --problem VanVelzen/std1_Jac3 --preconditioners gmres ilu amg jacobi
 #
 # The code currently supports the following scenarios:
 #
 #   1. GMRES or CG without preconditioner
 #   2. FGMRES (GMRES preconditioned by GMRES)
-#   3. GMRES/CG preconditioned by ILU/AMG/AMG_AIR/Jacobi/BlockJacobi/Neumann/GNP
+#   3. GMRES/CG preconditioned by ILU/AMG/AMG_AIR/Jacobi/BlockJacobi/Neumann/AutoSpec
 #
 # By default, only scenario 1 is computed. To compute other scenarios,
 # use the --precondtioners option. Type
@@ -27,7 +27,7 @@ import os
 import sys
 
 EVAL_RUNNER_DIR = os.path.dirname(os.path.abspath(__file__))
-AUTOSPEC_SRC_DIR = os.path.abspath(os.path.join(EVAL_RUNNER_DIR, '..'))
+AUTOSPEC_SRC_DIR = os.path.abspath(os.path.join(EVAL_RUNNER_DIR, '..', '..'))
 if AUTOSPEC_SRC_DIR not in sys.path:
     sys.path.insert(0, AUTOSPEC_SRC_DIR)
 
@@ -41,7 +41,6 @@ import numpy as np
 import torch
 import inspect
 import argparse
-import warnings
 from pathlib import Path
 import matplotlib.pyplot as plt
 plt.rcParams['font.family'] = 'Times New Roman'
@@ -70,24 +69,22 @@ METHOD_COLORS = {
     'neumann': [0.1, 0.5, 0.85],
     'chebyshev': [0.929, 0.694, 0.125],
     'autospec': [0.85, 0.325, 0.098],
-    'gnp': [0.2, 0.6, 0.5],
 }
 
 from scipy import sparse, linalg as sla
 from scipy.sparse import linalg as spla
 
-import autospec_eval.problems as syn_problems
-from autospec_eval.problems import *
-from autospec_eval.solver import GMRES, CG
-from autospec_eval.precond import *
-from autospec_eval.autospec import (
+import evaluation.evaluation_python.problems as syn_problems
+from evaluation.evaluation_python.problems import *
+from evaluation.evaluation_python.solver import GMRES, CG
+from evaluation.evaluation_python.precond import *
+from evaluation.evaluation_python.autospec import (
     DEFAULT_CHECKPOINT_PATH, compute_spectral_probe,
     build_model_input_from_probe, infer_coefficients_from_model_input,
     infer_coefficients_from_matrix, infer_coefficients_from_probe_file,
     load_model_input_from_probe_file,
 )
-from autospec_eval.nn import ResGCN
-from autospec_eval.utils import scale_A_by_spectral_radius, load_suitesparse, extract_diagonal
+from evaluation.evaluation_python.utils import scale_A_by_spectral_radius, load_suitesparse, extract_diagonal
 
 
 #-----------------------------------------------------------------------------
@@ -194,7 +191,6 @@ def preconditioner_result_key(preconditioner):
         'neumann': 'hist_rel_res_neumann',
         'chebyshev': 'hist_rel_res_chebyshev',
         'autospec': 'hist_rel_res_autospec',
-        'gnp': 'hist_rel_res_gnp',
     }
     return result_keys[preconditioner]
 
@@ -256,8 +252,6 @@ def save_convergence_plots_from_stats(stats_arrays, summary,
          'hist_time_scipy_cg_autospec',
          'hist_iters_scipy_cg_autospec', METHOD_COLORS['autospec'], '--',
          'SciPy CG + AutoSpec'),
-        ('hist_rel_res_gnp', 'hist_time_gnp', 'hist_iters_gnp',
-         METHOD_COLORS['gnp'], '-', 'GNP'),
     ]
 
     for use_time, xlabel, suffix in [
@@ -622,212 +616,6 @@ def preconditioner_to_linear_operator(M, A, vec_dtype):
 
 
 #-----------------------------------------------------------------------------
-def load_torch_state_dict(checkpoint_path, device):
-    try:
-        loaded = torch.load(
-            checkpoint_path, map_location=device, weights_only=True)
-    except TypeError:
-        loaded = torch.load(checkpoint_path, map_location=device)
-
-    if isinstance(loaded, dict) and 'state_dict' in loaded:
-        loaded = loaded['state_dict']
-    if not isinstance(loaded, dict):
-        raise ValueError(
-            f'Checkpoint {checkpoint_path} does not contain a state dict.')
-    return loaded
-
-
-#-----------------------------------------------------------------------------
-def infer_resgcn_config_from_state_dict(state_dict):
-    skip_indices = []
-    for key in state_dict:
-        if key.startswith('skip.') and key.endswith('.weight'):
-            parts = key.split('.')
-            if len(parts) >= 3 and parts[1].isdigit():
-                skip_indices.append(int(parts[1]))
-
-    if not skip_indices:
-        raise ValueError('Could not infer ResGCN depth from checkpoint.')
-
-    first_weight = next(
-        value for value in state_dict.values() if torch.is_tensor(value))
-    hidden = int(state_dict['mlp_initial.lin.0.weight'].shape[0])
-    embed = int(state_dict['skip.0.weight'].shape[0])
-    num_layers = max(skip_indices) + 1
-
-    return SimpleNamespace(
-        num_layers=num_layers,
-        embed=embed,
-        hidden=hidden,
-        dtype=first_weight.dtype,
-    )
-
-
-#-----------------------------------------------------------------------------
-def find_summary_for_checkpoint(checkpoint_path):
-    checkpoint_dir = Path(checkpoint_path).resolve().parent
-    for summary_path in sorted(checkpoint_dir.glob('*summary.json')):
-        try:
-            with open(summary_path, 'r') as f:
-                summary = json.load(f)
-        except (OSError, json.JSONDecodeError):
-            continue
-
-        recorded_model = summary.get('gnp_model_file')
-        if recorded_model is None:
-            continue
-        recorded_model_path = Path(os.path.expanduser(recorded_model))
-        if not recorded_model_path.is_absolute():
-            recorded_model_path = (summary_path.parent /
-                                   recorded_model_path).resolve()
-        if os.path.abspath(recorded_model_path) == os.path.abspath(checkpoint_path):
-            return summary
-    return None
-
-
-#-----------------------------------------------------------------------------
-def find_local_gnp_checkpoint(problem, rhs, search_dir, seed=None):
-    search_root = Path(search_dir).expanduser().resolve()
-    if not search_root.exists():
-        raise FileNotFoundError(
-            f'Local GNP checkpoint search directory does not exist: '
-            f'{search_root}')
-
-    summaries = []
-    for summary_path in search_root.rglob('*summary.json'):
-        try:
-            with open(summary_path, 'r') as f:
-                summary = json.load(f)
-        except (OSError, json.JSONDecodeError):
-            continue
-
-        if summary.get('problem') != problem or summary.get('rhs') != rhs:
-            continue
-
-        model_file = summary.get('gnp_model_file')
-        if model_file is None:
-            continue
-
-        model_path = Path(os.path.expanduser(model_file))
-        if not model_path.is_absolute():
-            model_path = (summary_path.parent / model_path).resolve()
-        if not model_path.exists():
-            continue
-
-        path_text = str(summary_path.parent)
-        seed_score = 1 if seed is not None and f'seed_{seed}' in path_text else 0
-        summaries.append((
-            seed_score,
-            model_path.stat().st_mtime,
-            str(model_path),
-            summary,
-        ))
-
-    if summaries:
-        _, _, model_path, summary = max(summaries)
-        return model_path, summary
-
-    file_prefix = f'{problem.replace("/", "_")}_{rhs}_'
-    checkpoints = []
-    for checkpoint_path in search_root.rglob('*.pt'):
-        if checkpoint_path.name.startswith(file_prefix):
-            path_text = str(checkpoint_path.parent)
-            seed_score = 1 if seed is not None and f'seed_{seed}' in path_text else 0
-            checkpoints.append((
-                seed_score,
-                checkpoint_path.stat().st_mtime,
-                str(checkpoint_path.resolve()),
-            ))
-
-    if checkpoints:
-        _, _, checkpoint_path = max(checkpoints)
-        return checkpoint_path, None
-
-    raise FileNotFoundError(
-        f'Could not find a local GNP checkpoint for problem={problem}, '
-        f'rhs={rhs} under {search_root}')
-
-
-#-----------------------------------------------------------------------------
-def build_gnp_from_checkpoint(A, args, device, checkpoint_path=None,
-                              role='GNP'):
-    if checkpoint_path is None:
-        checkpoint_path = args.autospec_B_gnp_model_file
-    if checkpoint_path is None:
-        checkpoint_path = args.model_file
-
-    summary = None
-    if checkpoint_path is None:
-        checkpoint_path, summary = find_local_gnp_checkpoint(
-            args.problem, args.rhs, args.autospec_B_gnp_search_dir,
-            seed=args.seed)
-        print(f'Using local checkpoint for {role}: {checkpoint_path}')
-    else:
-        checkpoint_path = os.path.abspath(os.path.expanduser(checkpoint_path))
-
-    state_dict = load_torch_state_dict(checkpoint_path, device)
-    if summary is None:
-        summary = find_summary_for_checkpoint(checkpoint_path)
-
-    inferred = infer_resgcn_config_from_state_dict(state_dict)
-    scale_input = not args.disable_scale_input
-    if summary is not None and 'gnp_training_scale_input' in summary:
-        scale_input = bool(summary['gnp_training_scale_input'])
-
-    net = ResGCN(
-        A, inferred.num_layers, inferred.embed, inferred.hidden,
-        args.drop_rate, scale_input=scale_input,
-        dtype=inferred.dtype).to(device)
-    net.load_state_dict(state_dict)
-
-    training_data = args.training_data
-    m = args.m
-    if summary is not None:
-        training_data = summary.get('gnp_training_data', training_data)
-        m = int(summary.get('gnp_training_krylov_dim', m))
-
-    return GNP(A, training_data, m, net, device), checkpoint_path
-
-
-#-----------------------------------------------------------------------------
-def estimate_gnp_psd_diagnostic(M, A, num_probes=16, seed=42):
-    n = A.shape[0]
-    probe_dim = min(num_probes, n)
-    fork_devices = [A.device] if A.device.type == 'cuda' else []
-
-    with torch.random.fork_rng(devices=fork_devices):
-        torch.manual_seed(seed)
-        Q = torch.randn(
-            n, probe_dim, dtype=A.dtype, device=A.device)
-        Q, _ = torch.linalg.qr(Q, mode='reduced')
-
-    Z = torch.empty_like(Q)
-    for j in range(probe_dim):
-        Z[:, j] = M.apply(Q[:, j])
-
-    H = Q.T @ Z
-    H_sym = 0.5 * (H + H.T)
-    eigvals = torch.linalg.eigvalsh(H_sym)
-    quadratic_forms = torch.sum(Q * Z, dim=0)
-    symmetry_defect = torch.linalg.norm(H - H.T)
-    relative_symmetry_defect = symmetry_defect / max(
-        torch.linalg.norm(H).item(), torch.finfo(H.dtype).eps)
-
-    return SimpleNamespace(
-        projected_matrix=H.detach().cpu(),
-        projected_matrix_sym=H_sym.detach().cpu(),
-        eigvals=eigvals.detach().cpu(),
-        min_eig_estimate=float(eigvals[0].item()),
-        min_quadratic_form=float(torch.min(quadratic_forms).item()),
-        max_quadratic_form=float(torch.max(quadratic_forms).item()),
-        symmetry_defect=float(symmetry_defect.item()),
-        relative_symmetry_defect=float(relative_symmetry_defect),
-        num_probes=int(probe_dim),
-        seed=int(seed),
-    )
-
-
-#-----------------------------------------------------------------------------
 def solve_with_selected_solver(A, b, M, args, solver=None, progress_bar=True,
                                use_autospec=False):
     if args.solver == 'cg' and not args.use_custom_cg:
@@ -890,13 +678,6 @@ def build_autospec_B(A, args, out_file_prefix_with_path, device):
             args.save_bjac_lu_factors, block_size=args.block_size)
     if args.autospec_B == 'amg':
         return AMGPreconditioner(A)
-    if args.autospec_B == 'gnp':
-        M, checkpoint_path = build_gnp_from_checkpoint(
-            A, args, device, checkpoint_path=args.autospec_B_gnp_model_file,
-            role='AutoSpec B')
-        args.autospec_B_gnp_model_file = checkpoint_path
-        print(f'Loaded GNP checkpoint for AutoSpec B from {checkpoint_path}')
-        return M
     raise ValueError(f'Unsupported AutoSpec B option: {args.autospec_B}')
 
 
@@ -987,7 +768,7 @@ def main():
 
     # Preconditioner choices
     parser.add_argument(
-        '--preconditioners', choices=['gmres', 'gnp', 'ilu', 'amg', 'amg_air',
+        '--preconditioners', choices=['gmres', 'ilu', 'amg', 'amg_air',
                                       'jacobi', 'bjacobi', 'neumann',
                                       'chebyshev', 'autospec'],
         nargs='+',
@@ -1001,65 +782,6 @@ def main():
         '--inner_rtol', type=float, default=1e-6,
         help='relative residual tolerance in inner GMRES solve (default: 1e-6)')
     
-    # Generating streaming training data for GNP
-    parser.add_argument(
-        '--training_data', choices=['x_normal', 'x_subspace', 'x_mix', 'no_x'],
-        default='x_mix',
-        help='type of training data x (default: x_mix)')
-    parser.add_argument(
-        '-m', type=int, default=40,
-        help='Krylov subspace dimension (default: 40). Only effective when '
-        'training_data is x_subspace or x_mix')
-    
-    # GNP
-    parser.add_argument(
-        '--num_layers', type=int, default=8,
-        help='number of layers in GNP (default: 8)')
-    parser.add_argument(
-        '--embed', type=int, default=16,
-        help='embedding dimension in GNP (default: 16)')
-    parser.add_argument(
-        '--hidden', type=int, default=32,
-        help='hidden dimension in MLPs (default: 32)')
-    parser.add_argument(
-        '--drop_rate', type=float, default=0.0,
-        help='dropout rate in GNP (default: 0.0)')
-    parser.add_argument(
-        '--disable_scale_input', action='store_true',
-        help='disable the scaling of inputs in the neural net')
-    parser.add_argument(
-        '--precision', choices=['float32', 'float16', 'bfloat16'],
-        default='float32',
-        help='training precision for neural net (default: float32)')
-
-    # Training GNP
-    parser.add_argument(
-        '--batch_size', type=int, default=16,
-        help='batch size in training GNP (default: 16)')
-    parser.add_argument(
-        '--grad_accu_steps', type=int, default=1,
-        help='gradient accumulation steps in training GNP (default: 1)')
-    parser.add_argument(
-        '--epochs', type=int, default=1000,
-        help='number of epochs in training GNP (default: 1000)')
-    parser.add_argument(
-        '--lr', type=float, default=1e-3,
-        help='learning rate in training GNP (default: 1e-3)')
-    parser.add_argument(
-        '--weight_decay', type=float, default=0.0,
-        help='weight decay in training GNP (default: 0.0)')
-    parser.add_argument(
-        '--num_workers', type=int, default=0,
-        help='number of dataloader workers in training GNP (default: 0)')
-
-    # GNP model saving/loading
-    parser.add_argument(
-        '--model_file', type=str,
-        help='if invoked, supply filename (with path) of the model used by GNP')
-    parser.add_argument(
-        '--save_model', action='store_true',
-        help='save model (only effective when model_file is not provided)')
-
     # ILU preconditioner
     parser.add_argument(
         '--ilu_factors_file', type=str,
@@ -1137,24 +859,11 @@ def main():
     parser.add_argument(
         '--autospec_B',
         choices=['identity', 'diag_inv', 'ilu', 'ichol', 'bjacobi', 'amg',
-                 'jacobi', 'gnp'],
+                 'jacobi'],
         default='identity',
         help='operator B used by AutoSpec and by AutoSpec spectral probing '
         'on AB; identity keeps the original AutoSpec behavior '
         '(default: identity)')
-    parser.add_argument(
-        '--autospec_B_gnp_model_file', type=str,
-        help='checkpoint used when --autospec_B gnp is selected; defaults to '
-        '--model_file and otherwise searches the local dump directory')
-    parser.add_argument(
-        '--autospec_B_gnp_search_dir', type=str,
-        default=os.path.join(os.path.dirname(__file__), 'dump'),
-        help='local directory searched for a saved GNP checkpoint when '
-        '--autospec_B gnp is selected and no explicit checkpoint is given')
-    parser.add_argument(
-        '--autospec_B_gnp_psd_num_probes', type=int, default=16,
-        help='number of random vectors used for the GNP AutoSpec-B PSD '
-        'diagnostic (default: 16)')
 
     # Output, progress bar, debug, etc
     parser.add_argument(
@@ -1278,21 +987,6 @@ def main():
             f'autospec_num_coeffs_{args.autospec_num_coeffs}')
         output_subdir_parts.append(
             f'autospec_probe_iters_{args.autospec_probe_iters}')
-    if args.preconditioners is not None and 'gnp' in args.preconditioners and \
-       args.model_file is None:
-        output_subdir_parts.extend([
-            'gnp_training',
-            f'train_data_{args.training_data}',
-            f'krylov_dim_{args.m}',
-            f'precision_{args.precision}',
-            f'batch_size_{args.batch_size}',
-            f'grad_accu_{args.grad_accu_steps}',
-            f'epochs_{args.epochs}',
-            f'lr_{format_float_tag(args.lr)}',
-            f'weight_decay_{format_float_tag(args.weight_decay)}',
-            f'num_workers_{args.num_workers}',
-            f'scale_input_{not args.disable_scale_input}',
-        ])
     output_subdir = os.path.join(*output_subdir_parts)
     args.out_path = os.path.join(args.out_path, output_subdir)
     Path(args.out_path).mkdir(parents=True, exist_ok=True)
@@ -1333,15 +1027,6 @@ def main():
                 'Running missing preconditioner(s): '
                 f'{", ".join(args.preconditioners)}.'
             )
-    if args.model_file is not None:
-        args.model_file = os.path.abspath(
-            os.path.expanduser(args.model_file))
-    if args.autospec_B_gnp_model_file is not None:
-        args.autospec_B_gnp_model_file = os.path.abspath(
-            os.path.expanduser(args.autospec_B_gnp_model_file))
-    if args.autospec_B_gnp_search_dir is not None:
-        args.autospec_B_gnp_search_dir = os.path.abspath(
-            os.path.expanduser(args.autospec_B_gnp_search_dir))
     if args.ilu_factors_file is not None:
         args.ilu_factors_file = os.path.abspath(
             os.path.expanduser(args.ilu_factors_file))
@@ -1356,7 +1041,6 @@ def main():
     spectral_probe_result = None
     autospec_probe_result = None
     autospec_B = None
-    autospec_B_gnp_psd = None
 
     def get_standard_probe_file_name():
         file_name = args.problem.replace('/', '_')
@@ -1492,22 +1176,6 @@ def main():
     if needs_autospec_B:
         autospec_B = build_autospec_B(
             A, args, out_file_prefix_with_path, device)
-        if args.autospec_B == 'gnp':
-            print('\nEstimating a PSD diagnostic for AutoSpec B = GNP ...')
-            print('This is a projected symmetrized estimate, not an exact '
-                  'global eigenvalue, because GNP is nonlinear.')
-            tic = time.time()
-            autospec_B_gnp_psd = estimate_gnp_psd_diagnostic(
-                autospec_B, A,
-                num_probes=args.autospec_B_gnp_psd_num_probes,
-                seed=args.autospec_seed)
-            print(f'Done. Diagnostic time: {time.time()-tic} seconds')
-            print(f'Estimated smallest eigenvalue (projected symmetrized) = '
-                  f'{autospec_B_gnp_psd.min_eig_estimate:.6e}')
-            print(f'Min sampled quadratic form x^T B(x) / ||x||^2 = '
-                  f'{autospec_B_gnp_psd.min_quadratic_form:.6e}')
-            print(f'Relative symmetry defect on probe subspace = '
-                  f'{autospec_B_gnp_psd.relative_symmetry_defect:.6e}')
 
     # Solve without preconditioner
     print('\nSolving linear system without preconditioner ...')
@@ -1772,91 +1440,6 @@ def main():
                   f'{hist_rel_res_scipy_cg_autospec[-1]:.4e}, info = '
                   f'{scipy_cg_autospec_info}')
             
-    # Solve with GNP
-    if args.preconditioners is not None and 'gnp' in args.preconditioners:
-        
-        # Training precision
-        if args.precision == 'float32':
-            dtype = torch.float32
-        elif args.precision == 'float16' or args.precision == 'bfloat16':
-            raise Exception(f'Precision {args.precision} not implemented yet!')
-        else:
-            raise Exception(f'Unsupported training precision {args.precision}!')
-
-        net = ResGCN(A, args.num_layers, args.embed, args.hidden,
-                     args.drop_rate,
-                     scale_input=not args.disable_scale_input,
-                     dtype=dtype).to(device)
-
-        if args.model_file is None:
-            
-            # Optimizer
-            optimizer = torch.optim.Adam(net.parameters(), lr=args.lr,
-                                         weight_decay=args.weight_decay)
-            scheduler = None
-            
-            # Train preconditioner
-            print('\nTraining GNP ...')
-            M = GNP(A, args.training_data, args.m, net, device)
-            tic = time.time()
-            hist_loss, best_loss, best_epoch, args.model_file = M.train(
-                args.batch_size, args.grad_accu_steps, args.epochs, optimizer,
-                scheduler, num_workers=args.num_workers,
-                checkpoint_prefix_with_path=\
-                out_file_prefix_with_path if args.save_model else None,
-                progress_bar=not args.hide_training_bar)
-            print(f'Done. Training time: {time.time()-tic} seconds')
-            print(f'Loss: inital = {hist_loss[0]}, '
-                  f'final = {hist_loss[-1]}, '
-                  f'best = {best_loss}, epoch = {best_epoch}')
-            if args.save_model:
-                print(f'Best model saved in {args.model_file}')
-
-            # Investigate training history of the preconditioner
-            print('\nPlotting training history ...')
-            plt.figure(figsize=FIGURE_SIZE)
-            plt.semilogy(hist_loss, label='train')
-            plt.title(f'{args.problem}: Preconditioner convergence (MAE loss)')
-            plt.legend()
-            # plt.show()
-            full_path = out_file_prefix_with_path + 'training.png'
-            plt.savefig(full_path, dpi=FIGURE_DPI, bbox_inches='tight')
-            print(f'Figure saved in {full_path}')
-
-        if args.model_file:
-            
-            # Load model for the preconditioner (either the best
-            # trained model or the saved model)
-            print(f'\nLoading model from {args.model_file} ...')
-            net.load_state_dict(torch.load(args.model_file,
-                                           map_location=device))
-            M = GNP(A, args.training_data, args.m, net, device)
-            print('Done.')
-            
-        else:
-            
-            # Use the model in the last training epoch
-            print('\nNo checkpoint is saved. Use model from the last epoch.')
-
-        # Solve
-        print('\nSolving linear system with GNP ...')
-        warnings.filterwarnings('error')
-        try:
-            _, _, hist_abs_res_gnp, hist_rel_res_gnp, hist_time_gnp = \
-                solve_with_selected_solver(
-                A, b, M=M, args=args, solver=solver,
-                progress_bar=not args.hide_solver_bar)
-        except UserWarning as w:
-            print('Warning:', w)
-            print(f'{solver_name} preconditioned by GNP fails')
-            hist_abs_res_gnp = None
-            hist_rel_res_gnp = None
-            hist_time_gnp = None
-        else:
-            print(f'Done. '
-                  f'Final relative residual = {hist_rel_res_gnp[-1]:.4e}')
-        warnings.resetwarnings()
-        
     # Investigate solution history
     print('\nPlotting solution history ...')
     plt.figure(2)
@@ -1914,10 +1497,6 @@ def main():
                          color=METHOD_COLORS['autospec'],
                          linestyle='--',
                          label='SciPy CG + AutoSpec')
-        if 'gnp' in args.preconditioners and hist_rel_res_gnp is not None:
-            plt.plot(hist_rel_res_gnp,
-                     color=METHOD_COLORS['gnp'], linestyle='-',
-                     label='GNP')
     style_convergence_axis('Solver Iteration')
     plt.legend(fontsize=LEGEND_FONTSIZE)
     plt.tight_layout()
@@ -1984,10 +1563,6 @@ def main():
                          color=METHOD_COLORS['autospec'],
                          linestyle='--',
                          label='SciPy CG + AutoSpec')
-        if 'gnp' in args.preconditioners and hist_rel_res_gnp is not None:
-            plt.plot(hist_time_gnp, hist_rel_res_gnp,
-                     color=METHOD_COLORS['gnp'], linestyle='-',
-                     label='GNP')
     style_convergence_axis('Time (seconds)')
     plt.legend(fontsize=LEGEND_FONTSIZE)
     plt.tight_layout()
@@ -2037,42 +1612,6 @@ def main():
         'preconditioners': args.preconditioners,
         'stats_file': out_file_prefix_with_path + 'stats.npz',
     }
-    if args.autospec_B == 'gnp':
-        summary['autospec_B_gnp_model_file'] = (
-            args.autospec_B_gnp_model_file or args.model_file)
-        summary['autospec_B_gnp_psd_num_probes'] = (
-            int(args.autospec_B_gnp_psd_num_probes))
-        if autospec_B_gnp_psd is not None:
-            summary['autospec_B_gnp_psd_note'] = (
-                'projected symmetrized diagnostic; not an exact global '
-                'eigenvalue for the nonlinear GNP map')
-            summary['autospec_B_gnp_min_eig_estimate'] = (
-                float(autospec_B_gnp_psd.min_eig_estimate))
-            summary['autospec_B_gnp_min_quadratic_form'] = (
-                float(autospec_B_gnp_psd.min_quadratic_form))
-            summary['autospec_B_gnp_max_quadratic_form'] = (
-                float(autospec_B_gnp_psd.max_quadratic_form))
-            summary['autospec_B_gnp_symmetry_defect'] = (
-                float(autospec_B_gnp_psd.symmetry_defect))
-            summary['autospec_B_gnp_relative_symmetry_defect'] = (
-                float(autospec_B_gnp_psd.relative_symmetry_defect))
-    if args.preconditioners is not None and 'gnp' in args.preconditioners:
-        summary['gnp_training_enabled'] = (args.model_file is None)
-        if args.model_file is None:
-            summary['gnp_training_dir'] = args.out_path
-            summary['gnp_training_data'] = args.training_data
-            summary['gnp_training_krylov_dim'] = int(args.m)
-            summary['gnp_training_precision'] = args.precision
-            summary['gnp_training_batch_size'] = int(args.batch_size)
-            summary['gnp_training_grad_accu_steps'] = int(args.grad_accu_steps)
-            summary['gnp_training_epochs'] = int(args.epochs)
-            summary['gnp_training_lr'] = float(args.lr)
-            summary['gnp_training_weight_decay'] = float(args.weight_decay)
-            summary['gnp_training_num_workers'] = int(args.num_workers)
-            summary['gnp_training_scale_input'] = (
-                not args.disable_scale_input)
-        else:
-            summary['gnp_model_file'] = args.model_file
     if args.solver == 'cg' and args.use_custom_cg:
         stats_arrays['hist_abs_res_scipy_cg'] = np.asarray(
             hist_abs_res_scipy_cg, dtype=np.float64)
@@ -2253,34 +1792,6 @@ def main():
                 first_iters_below_rel_res(
                     hist_rel_res_scipy_cg_autospec,
                     rel_res_step_threshold)
-    if args.preconditioners is not None and 'gnp' in args.preconditioners and \
-       hist_rel_res_gnp is not None:
-        stats_arrays['hist_abs_res_gnp'] = np.asarray(
-            hist_abs_res_gnp, dtype=np.float64)
-        stats_arrays['hist_rel_res_gnp'] = np.asarray(
-            hist_rel_res_gnp, dtype=np.float64)
-        stats_arrays['hist_time_gnp'] = np.asarray(
-            hist_time_gnp, dtype=np.float64)
-        stats_arrays['hist_iters_gnp'] = np.arange(
-            len(hist_rel_res_gnp), dtype=np.int64)
-        summary['final_abs_res_gnp'] = float(hist_abs_res_gnp[-1])
-        summary['final_rel_res_gnp'] = float(hist_rel_res_gnp[-1])
-        summary['num_iters_to_rel_res_1e-10_gnp'] = \
-            first_iters_below_rel_res(
-                hist_rel_res_gnp, rel_res_step_threshold)
-    if args.preconditioners is not None and 'gnp' in args.preconditioners and \
-       'hist_loss' in locals():
-        stats_arrays['hist_loss_gnp'] = np.asarray(hist_loss, dtype=np.float64)
-        summary['best_loss_gnp'] = float(best_loss)
-        summary['best_epoch_gnp'] = int(best_epoch)
-    if autospec_B_gnp_psd is not None:
-        stats_arrays['autospec_B_gnp_projected_eigvals'] = np.asarray(
-            autospec_B_gnp_psd.eigvals, dtype=np.float64)
-        stats_arrays['autospec_B_gnp_projected_matrix'] = np.asarray(
-            autospec_B_gnp_psd.projected_matrix, dtype=np.float64)
-        stats_arrays['autospec_B_gnp_projected_matrix_sym'] = np.asarray(
-            autospec_B_gnp_psd.projected_matrix_sym, dtype=np.float64)
-
     summary, stats_arrays = merge_output_artifacts(
         existing_summary, existing_stats_arrays, summary, stats_arrays)
 

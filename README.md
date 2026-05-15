@@ -11,14 +11,35 @@ pip install -r requirements.txt
 
 ## Repository Layout
 
-- `src/` contains the Python AutoSpec training code.
-- `src/autospec_eval/` contains the auxiliary Python evaluation implementation
-  adapted from the GNP codebase.
-- `checkpoints/` contains the packaged Python training/evaluation checkpoint.
-- `evaluation/matlab/AutoSpec_experiments_transfer/` contains the primary MATLAB
-  evaluation package. This MATLAB workflow is the preferred hardware-efficient
-  evaluation setup.
-- `evaluation/README.md` summarizes both evaluation implementations.
+```text
+AutoSpec/
+├── README.md
+├── requirements.txt
+├── checkpoints/
+└── src/
+    ├── evaluation/
+    │   ├── README.md
+    │   ├── evaluation_matlab/
+    │   └── evaluation_python/
+    ├── model/
+    ├── utils/
+    ├── scripts/
+    ├── train_linsolve_backbone.py
+    └── train_linsolve_embedding.py
+```
+
+- `README.md`: project-level installation, training, and evaluation instructions.
+- `requirements.txt`: Python dependencies for AutoSpec training and auxiliary evaluation.
+- `checkpoints/`: packaged trained checkpoint used by the example evaluation workflow, containing a trained 10-layer AutoSpec model `./checkpoints/linsolve_model_10_layer.pth`.
+- `src/`: main Python implementation for training and evaluation.
+- `src/evaluation/`: evaluation implementations grouped under one source-tree location.
+- `src/evaluation/README.md`: summary of the MATLAB and auxiliary Python evaluation workflows.
+- `src/evaluation/evaluation_matlab/`: primary MATLAB evaluation package for hardware-efficient solver comparisons.
+- `src/evaluation/evaluation_python/`: auxiliary pure-Python SuiteSparse evaluation pipeline. See `src/evaluation/evaluation_python/README.md` for its internal layout.
+- `src/model/`: AutoSpec Neural Network Engine definitions and reusable model modules.
+- `src/scripts/`: shell entry points for training and auxiliary Python evaluation.
+- `src/train_linsolve_backbone.py`: training entry point for the linear-solve backbone model.
+- `src/train_linsolve_embedding.py`: training entry point for the embedding layer on top of the backbone.
 
 ## Training Neural Network Engine for Linear Systems
 
@@ -32,9 +53,9 @@ You can also specify hyperparameters in `train_linsolve_backbone.sh`, such as `l
 ### Step 2: Training Embedding Layer (Post-training)
 To run the training script for the embedding layer, simply run the following command:
 ```bash
-CUDA_VISIBLE_DEVICES=0 bash ./src/scripts/train_linsolve_decision_head.sh
+CUDA_VISIBLE_DEVICES=0 bash ./src/scripts/train_linsolve_embedding.sh
 ```
-Same as the backbone training script, you can also specify hyperparameters in `train_linsolve_decision_head.sh`. The current configurations are set to the hyperparameters for training a good embedding layer, which can be further tuned for better performance.
+Same as the backbone training script, you can also specify hyperparameters in `train_linsolve_embedding.sh`. The current configurations are set to the hyperparameters for training a good embedding layer, which can be further tuned for better performance.
 
 ## Evaluation
 
@@ -43,7 +64,7 @@ Same as the backbone training script, you can also specify hyperparameters in `t
 The primary hardware-efficient evaluation setup is the MATLAB transfer package:
 
 ```matlab
-cd evaluation/matlab/AutoSpec_experiments_transfer
+cd src/evaluation/evaluation_matlab
 experimentDirs = main();
 ```
 
@@ -55,11 +76,11 @@ script for AutoSpec coefficients.
 The Python executable used by MATLAB is detected in this order:
 
 1. `AUTOSPEC_PYTHON` environment variable
-2. `paths.pythonExe` in `evaluation/matlab/AutoSpec_experiments_transfer/autospec_transfer_paths.m`
+2. `paths.pythonExe` in `src/evaluation/evaluation_matlab/autospec_transfer_paths.m`
 3. `python3` on `PATH`, if it can import Torch
 4. `python` on `PATH`, if it can import Torch
 
-For details, see `evaluation/matlab/AutoSpec_experiments_transfer/README.md`.
+For details, see `src/evaluation/evaluation_matlab/README.md`.
 
 ### Auxiliary Python Evaluation
 

@@ -1,4 +1,4 @@
-from autospec_eval.utils import extract_diagonal
+from evaluation.evaluation_python.utils import extract_diagonal
 
 
 #-----------------------------------------------------------------------------

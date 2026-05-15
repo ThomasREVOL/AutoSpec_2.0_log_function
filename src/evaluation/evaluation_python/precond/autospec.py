@@ -6,7 +6,7 @@ import numpy as np
 # Polynomial preconditioner defined by recurrence coefficients.
 #
 # The coefficients are assumed to come from the LearningNLA linsolve model
-# ahead of time. This class only implements the GNP preconditioner interface:
+# ahead of time. This class implements the common preconditioner interface:
 # initialize with A and coefficients, then call apply(r) to map a vector r
 # to the preconditioned vector z.
 #
@@ -101,6 +101,3 @@ class AutoSpec():
         n = self.A.shape[0]
         return LinearOperator((n, n), matvec=self.apply_numpy,
                               dtype=self._numpy_dtype())
-
-
-NNPolynomial = AutoSpec
