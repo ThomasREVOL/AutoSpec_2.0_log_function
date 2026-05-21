@@ -188,16 +188,6 @@ def train_model():
     else:
         raise ValueError(f"Unknown dtype: {args.dtype}")
     
-    # if args.T >= 20:
-    #     model_dtype = torch.float64
-
-    if args.input_values == 'ori_svals':
-        input_val_str = args.input_values
-    elif args.input_values == 'krylov_approx':
-        input_val_str = f'{args.input_values}_k_{args.krylov_iters}'
-    elif args.input_values == 'subspace_iter':
-        input_val_str = f'{args.input_values}_k_{args.k_idx}_l_{args.l_idx}'
-
     if args.train_data_type == 'fixed':
         train_dim_str = f"{args.d}"
     elif args.train_data_type == 'mixed':
@@ -213,7 +203,7 @@ def train_model():
         )
     )
     ckpt_src_dir = os.environ.get('CKPT_SRC_DIR', default_ckpt_src_dir)
-    save_dir = f"{ckpt_src_dir}/recurr_model_normalize_{args.normalize}/dtype_{args.dtype}/{args.mlp_block}/{input_val_str}/sketch_dim_{sketch_dim}/dataset_size_{args.dataset_size}_train_dim_{train_dim_str}/shift_{args.shift_ratio}/iter_{T}_coeffs_{num_coeffs}_norm_{args.norm}_nlayers_{args.num_layers}_init_{args.init_process}_append_{args.append_layers_from_ckpt}_freeze_{args.freeze_layers}/input_coeffs_{args.input_coeffs}/optim_{args.optim}/bs_{bs}_epochs_{num_epochs}/loss_{args.loss}/cond_eps_{args.cond_eps}_relative_{args.cond_relative}/lr_{args.lr}_schedule_{args.lr_schedule}_warmup_{args.warmup}_wd_{args.weight_decay}/input_dim_{args.input_dim}/hid_dim_{args.hid_dim}/seed_{args.seed}"
+    save_dir = f"{ckpt_src_dir}/normalize_{args.normalize}/dtype_{args.dtype}/{args.mlp_block}/{args.input_values}/sketch_dim_{sketch_dim}/dataset_size_{args.dataset_size}_train_dim_{train_dim_str}/shift_{args.shift_ratio}/iter_{T}_coeffs_{num_coeffs}_norm_{args.norm}_nlayers_{args.num_layers}_init_{args.init_process}_append_{args.append_layers_from_ckpt}_freeze_{args.freeze_layers}/input_coeffs_{args.input_coeffs}/optim_{args.optim}/bs_{bs}_epochs_{num_epochs}/loss_{args.loss}/cond_eps_{args.cond_eps}_relative_{args.cond_relative}/lr_{args.lr}_schedule_{args.lr_schedule}_warmup_{args.warmup}_wd_{args.weight_decay}/input_dim_{args.input_dim}/hid_dim_{args.hid_dim}/seed_{args.seed}"
     assert os.path.exists(save_dir), f"Checkpoint directory {save_dir} does not exist."
     
     base_ckpt_path = os.path.join(save_dir, 'final_model.pth')

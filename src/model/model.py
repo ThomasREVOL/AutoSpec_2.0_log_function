@@ -8,7 +8,7 @@ import sys
 import argparse
 import math
 
-from .modules import TwoLayerReluMLP, OneLayerMLP, TwoLayerReluMLPwithNorm, LinsolveEmbeddingLayer, OneLayerMLPwithNorm
+from .modules import TwoLayerReluMLP, OneLayerMLP, TwoLayerReluMLPwithNorm, LinsolveEmbeddingLayer, OneLayerMLPwithNorm, EigsEmbeddingLayer
 
 # use cuda if available
 device = torch.device("mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu")
@@ -51,7 +51,7 @@ def aq_norm(tmp, rand_proj, theta):
     return tmp_norm
 
 class LinsolveBackbone(nn.Module):
-    def __init__(self, m, T, num_coeffs, hid_dim=64, norm='aq_norm', input_dim=5, num_layers=3, mlp_block='mlp', input_values='ori_svals', init_process=False, recurr_len=2, input_coeffs=False):
+    def __init__(self, m, T, num_coeffs, hid_dim=64, input_dim=5, num_layers=3, mlp_block='mlp', input_coeffs=False):
         """
         Unrolls T iterations. The state here can be, for example, a vector representation of the inverse approximation.
         We assume state_dim = n (or could be n*n if flattening a full matrix).
@@ -73,11 +73,7 @@ class LinsolveBackbone(nn.Module):
 
         self.mlp_block_class = mlp_block_dict[mlp_block]
         self.iterative_mlps = nn.ModuleList([self.mlp_block_class(self.state_dim, self.hid_dim, num_coeffs) for _ in range(self.num_mlps)])
-        self.norm = norm
         self.input_dim = input_dim
-        self.num_iters_per_layer = math.ceil(T / self.num_mlps)
-        self.input_values = input_values
-        self.recurr_len = recurr_len # number of modules to recurrently apply
 
         self.requires_grad_dict = {}
 
@@ -100,6 +96,8 @@ class LinsolveBackbone(nn.Module):
         dim = tmp.shape[-1]
         coeffs_list = []
 
+
+        # construct input features to the model
         input_x = model_input if model_input is not None else tmp
 
         input_tmp = torch.zeros(tmp.shape[0], self.input_dim * 2, device=tmp.device, dtype=tmp.dtype)
@@ -208,3 +206,166 @@ class LinsolveEmbedding(nn.Module):
         all_input_values = input_values
 
         return X_curr, coeffs_list, all_X, all_input_values
+    
+class EigsBackbone(nn.Module):
+    def __init__(self, m, T, num_coeffs, hid_dim=64, input_dim=5, num_layers=3, mlp_block='mlp'):
+        """
+        Unrolls T iterations. The state here can be, for example, a vector representation of the inverse approximation.
+        We assume state_dim = n (or could be n*n if flattening a full matrix).
+        """
+        super(EigsBackbone, self).__init__()
+        self.T = T
+        self.num_mlps = num_layers + 1 if num_layers < T else num_layers
+        
+        self.num_coeffs = num_coeffs
+        self.state_dim = input_dim * 2 + 1
+        self.hid_dim = hid_dim
+
+        self.mlp_block_class = mlp_block_dict[mlp_block]
+        self.iterative_mlps = nn.ModuleList([self.mlp_block_class(self.state_dim, self.hid_dim, num_coeffs) for _ in range(self.num_mlps)])
+        self.input_dim = input_dim
+
+        self.requires_grad_dict = {}
+
+    def forward(self, A, rand_proj, theta, train=True, model_input=None, tmp_norm=None, coeff_only=False, actual_iters=None, normalize=True):
+        """
+        Args:
+            A: Input matrix of shape (batch_size, n).
+            rand_proj: Random projection matrix (batched) used to compute the normalization for scaling A.
+            theta: second random matrix (batched) used to compute the normalization for scaling A.
+            train: Whether or not we are in training mode. If True, we will use the provided model_input as input to the model and compute the normalization based on the provided tmp_norm. If False, we will compute the normalization based on A and use the normalized A as input to the model.
+            model_input: Approximated eigenvalues of A, used as input to the model
+        Returns:
+            X: The final state after T iterations.
+            coeffs_list: A list of the coefficient outputs from each iteration.
+        """
+        num_actual_iters = actual_iters if actual_iters is not None else self.T
+        tmp = A.clone().to(device)
+
+        if not train:
+            tmp_norm = aq_norm(tmp, rand_proj, theta)
+            tmp = tmp / tmp_norm.unsqueeze(1)
+
+            if model_input is not None:
+                model_input = model_input / tmp_norm.unsqueeze(1)
+
+            else:
+                tmp_norm = None
+        else:
+            if tmp_norm is not None:
+                assert tmp_norm.dim() == 1, f"tmp shape: {tmp.shape}, tmp_norm shape: {tmp_norm.shape}"
+                tmp = tmp / tmp_norm.unsqueeze(1)
+
+        dim = tmp.shape[-1]
+        coeffs_list = []
+
+        # construct input features to the model
+        input_x = model_input if model_input is not None else tmp
+
+        input_tmp = torch.zeros(tmp.shape[0], self.input_dim * 2, device=tmp.device, dtype=tmp.dtype)
+        input_tmp[:, :self.input_dim] = input_x[:, :self.input_dim]
+        input_tmp[:, self.input_dim:] = input_x[:, -self.input_dim:]
+        input = torch.cat([input_tmp, torch.ones(input_tmp.shape[0], 1, device=input_tmp.device)], dim=1)
+
+        for t in range(num_actual_iters):
+            coeffs = self.iterative_mlps[t](input)
+            coeffs_list.append(coeffs)
+
+        if not coeff_only:
+            all_X = []
+            v = torch.zeros(tmp.shape[0], dim * 3, device=tmp.device, dtype=tmp.dtype)
+            v[:, :dim] = tmp
+            v[:, dim: 2 * dim] = torch.ones_like(tmp)
+            v[:, 2 * dim:] = torch.ones_like(tmp)
+
+            for t in range(num_actual_iters):
+                coeffs = coeffs_list[t]
+                gamma, eta, alpha, beta = coeffs[:, 0].unsqueeze(1), coeffs[:, 1].unsqueeze(1), coeffs[:, 2].unsqueeze(1), coeffs[:, 3].unsqueeze(1)
+                norm_factor = coeffs[:, 4].unsqueeze(1)
+                gamma, eta, alpha, beta = gamma / (norm_factor + 1e-8), eta / (norm_factor + 1e-8), alpha / (norm_factor + 1e-8), beta / (norm_factor + 1e-8)
+
+                if self.num_coeffs > 4:
+                    rho = coeffs[:, 5].unsqueeze(1)
+                    # rho = rho / (norm_factor + 1e-8)
+
+                v_p1 = v[:, :dim]
+                v_p2 = v[:, dim: 2 * dim]
+                v_p3 = v[:, 2 * dim:]
+
+                new_v_p1 = gamma * v_p3 + eta * v_p2 + alpha * v_p1 + beta * tmp * v_p1
+                new_v_p2 = v_p1
+                if self.num_coeffs > 4:
+                    new_v_p3 = v_p3 + rho * v_p1
+                else:
+                    new_v_p3 = v_p3
+
+                v_next = torch.cat([new_v_p1, new_v_p2, new_v_p3], dim=1)
+                if normalize:
+                    v = v_next / torch.norm(v_next, dim=1, keepdim=True)
+                else:
+                    v = v_next
+
+                all_X.append(v[:, :dim])
+
+        if coeff_only:
+            return None, coeffs_list, None
+
+        return v[:, :dim], coeffs_list, torch.stack(all_X)
+
+    def load_from_partial_ckpt(self, state_dict):
+        for name, param in self.named_parameters():
+            if name in state_dict:
+                param.data.copy_(state_dict[name])
+                print(f"=====> Loaded parameter: {name} from checkpoint.")
+                # param.requires_grad = False
+                # self.requires_grad_dict[name] = False
+            else:
+                print(f"=====> Parameter: {name} not found in checkpoint. Using initialized value.")
+                # self.requires_grad_dict[name] = True
+
+
+class EigsEmbedding(nn.Module):
+    def __init__(self, base_model, embedding_input_dim, input_dim=5, args=None):
+        super(EigsEmbedding, self).__init__()
+        self.base_model = base_model
+        self.embedding_input_dim = embedding_input_dim
+        self.args = args
+
+        self.combinator = EigsEmbeddingLayer(self.embedding_input_dim, k=args.k_idx)
+
+        self.input_dim = input_dim
+        self.debug = True
+
+    def forward(self, embedding_input, A, rand_proj, theta, args, train=True, tmp_norm=None, approx_inference=True, coeff_only=False, actual_iters=None):
+        if embedding_input.dim() == 1:
+            embedding_input = embedding_input.unsqueeze(0)
+        if A.dim() == 1:
+            A = A.unsqueeze(0)
+
+        if approx_inference:
+
+            embedding = torch.abs(self.combinator(embedding_input))
+            # lb, ub = combination[:, : args.k_idx], combination[:, -4:]
+
+            # input_l = torch.min(torch.abs(lb), dim=1).values
+            # input_r = torch.sort(torch.abs(ub), descending=True, dim=1).values
+            # input_values_left = torch.concat([input_l.unsqueeze(1), input_r], dim=1)
+
+            input_values_left = torch.sort(embedding, descending=True, dim=1).values
+
+            input_values = torch.concat([input_values_left, torch.zeros_like(input_values_left)], dim=1)
+        else:
+            input_l = torch.abs(A[:, args.test_k_idx])
+            input_r = torch.abs(A[:, args.test_l_idx : args.test_l_idx + 4])
+
+            input_values_left = torch.concat([input_l.unsqueeze(1), input_r], dim=1)
+            input_values_right = A[:, -input_values_left.shape[-1] :]
+            # input_values = torch.concat([input_values_left, torch.zeros_like(input_values_left)], dim=1)
+            input_values = torch.concat([input_values_left, input_values_right], dim=1)
+            # print(f"Input values shape: {input_values.shape}, sample: {input_values[:5, :]}")
+
+        # print(f"Model input values shape: {input_values.shape}, sample: {input_values[:5, :]}")
+        X_curr, coeffs_list, all_X = self.base_model(A, rand_proj, theta, train=train, model_input=input_values, tmp_norm=tmp_norm, coeff_only=coeff_only, actual_iters=actual_iters)
+
+        return X_curr, coeffs_list, all_X, input_values
+    

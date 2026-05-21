@@ -212,51 +212,58 @@ def train_model():
 
     target_dim = train_dim_list[-1]
 
+    def get_train_data_path(train_dim, shift_ratio):
+        return os.path.join(
+            args.data_dir,
+            f'train/dtype_{args.dtype}_backup/shift_{shift_ratio}/dim_{train_dim}_dataset_size_{args.dataset_size}_bs_{args.bs}.pt'
+        )
+
+    def load_or_generate_train_dataset(train_dim, shift_ratio):
+        train_data_path = get_train_data_path(train_dim, shift_ratio)
+        if os.path.exists(train_data_path):
+            return torch.load(train_data_path)
+
+        os.makedirs(os.path.dirname(train_data_path), exist_ok=True)
+        train_dataset = generate_linsolve(
+            num_batches=num_steps_per_epoch,
+            batch_size=bs,
+            dim=train_dim,
+            device=device,
+            shift_ratio=shift_ratio,
+            dtype=model_dtype,
+        )
+        torch.save(train_dataset, train_data_path)
+        return train_dataset
+
     all_sets = []
     for train_dim in train_dim_list:
-        train_data_dir = os.path.join(args.data_dir, f'train/dtype_{args.dtype}_backup/shift_{args.shift_ratio}/dim_{train_dim}_dataset_size_{args.dataset_size}_bs_{args.bs}.pt')
         if args.shift_ratio == 0.0 or args.shift_ratio == 1.0:
-            if os.path.exists(train_data_dir):
-                train_dataset = torch.load(train_data_dir)
-            else:
-                os.makedirs(os.path.dirname(train_data_dir), exist_ok=True)
-                train_dataset = generate_linsolve(num_batches=num_steps_per_epoch, batch_size=bs, dim=train_dim, device=device, shift_ratio=args.shift_ratio, dtype=model_dtype)
-                torch.save(train_dataset, train_data_dir)
+            train_dataset = load_or_generate_train_dataset(train_dim, args.shift_ratio)
         else:
             assert args.shift_ratio > 0.0 and args.shift_ratio < 1.0, "Shift ratio must be between 0 and 1."
-            train_data_dir_shift = os.path.join(args.data_dir, f'train/dtype_{args.dtype}_backup/shift_1.0/dim_{train_dim}_dataset_size_{args.dataset_size}_bs_{args.bs}.pt')
-            train_data_dir_unshift = os.path.join(args.data_dir, f'train/dtype_{args.dtype}_backup/shift_0.0/dim_{train_dim}_dataset_size_{args.dataset_size}_bs_{args.bs}.pt')
-            if not os.path.exists(train_data_dir_shift):
-                os.makedirs(os.path.join(args.data_dir, f"train/dtype_{args.dtype}_backup/shift_1.0"), exist_ok=True)
-                shift_set = generate_linsolve(num_batches=num_steps_per_epoch, batch_size=bs, dim=train_dim, device=device, shift_ratio=1.0, dtype=model_dtype)
-                torch.save(shift_set, train_data_dir_shift)
-            if not os.path.exists(train_data_dir_unshift):
-                os.makedirs(os.path.join(args.data_dir, f"train/dtype_{args.dtype}_backup/shift_0.0"), exist_ok=True)
-                unshift_set = generate_linsolve(num_batches=num_steps_per_epoch, batch_size=bs, dim=train_dim, device=device, shift_ratio=0.0, dtype=model_dtype)
-                torch.save(unshift_set, train_data_dir_unshift)
-                
-            assert os.path.exists(train_data_dir_shift) and os.path.exists(train_data_dir_unshift), "Both shifted and unshifted training data must exist."
-            train_dataset_shift = torch.load(train_data_dir_shift)
-            train_dataset_unshift = torch.load(train_data_dir_unshift)
+
+            train_dataset_shift = load_or_generate_train_dataset(train_dim, 1.0)
+            train_dataset_unshift = load_or_generate_train_dataset(train_dim, 0.0)
             num_batch, batch_size, data_dim = train_dataset_shift.shape
-            train_dataset_shift.view(-1, data_dim)
-            train_dataset_unshift.view(-1, data_dim)
+
             train_dataset = torch.zeros_like(train_dataset_shift)
-            shift_len = int(train_dataset.shape[0] * args.shift_ratio)
-            unshift_len = train_dataset.shape[0] - shift_len
+            shift_len = int(num_batch * args.shift_ratio)
+            unshift_len = num_batch - shift_len
             shift_rand_indices = torch.randperm(train_dataset_shift.shape[0], device=device)[:shift_len]
             unshift_rand_indices = torch.randperm(train_dataset_unshift.shape[0], device=device)[:unshift_len]
+
             train_dataset[:shift_len] = train_dataset_shift[shift_rand_indices]
             train_dataset[shift_len:] = train_dataset_unshift[unshift_rand_indices]
             train_dataset = train_dataset.view(num_batch, batch_size, data_dim)
+
+            train_data_dir = get_train_data_path(train_dim, args.shift_ratio)
             os.makedirs(os.path.dirname(train_data_dir), exist_ok=True)
             torch.save(train_dataset, train_data_dir)
 
         num_batch, batch_size = train_dataset.shape[:2]
         train_dataset = train_dataset.reshape(-1, train_dataset.shape[-1])
         random_indices = torch.randperm(train_dataset.shape[0], device=device)
-        train_dataset = train_dataset[random_indices]
-        train_dataset = train_dataset.view(num_batch, batch_size, -1)
+        train_dataset = train_dataset[random_indices].view(num_batch, batch_size, -1)
         train_dataset = train_dataset[: num_batch // subset_factor]
         print(num_batch, subset_factor, train_dataset.shape)
         
@@ -529,8 +536,10 @@ def train_model():
         
             print(f"Base-line: Neumann Residual Error Mean: {torch.mean(neumann_residual_error):.6f} | Chebyshev Residual Error Mean: {torch.mean(cheb_residual_errors):.6f} | Chebyshev Log Improvement: {log_cheb_objective.item():.6f}")
 
+        print("=" * 100)
         print(f"Evaluation: Epoch {epoch:4d} | Loss: {mean_loss:.6f} | AutoSpec Residual Error Mean: {torch.mean(autospec_residual_errors):.6f} | Residual Log Improvement (objective): {test_log_objective.item():.6f} # Failure cases: {test_num_negative}/{len(test_log_objective_list)} | Chebyshev Log Improvement: {log_cheb_objective.item():.6f}")
-
+        print("=" * 100)
+        
         if test_log_objective.item() > best_log_objective:
             best_log_objective = test_log_objective.item()
             print(f"New best log ratio: {best_log_objective:.6f} at step {all_train_step}")

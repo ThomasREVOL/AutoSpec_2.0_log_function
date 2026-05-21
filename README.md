@@ -25,21 +25,21 @@ AutoSpec/
     ├── utils/
     ├── scripts/
     ├── train_linsolve_backbone.py
-    └── train_linsolve_embedding.py
+    ├── train_linsolve_embedding.py
+    ├── train_eigs_backbone.py
+    └── train_eigs_embedding.py
+    
 ```
 
-- `README.md`: project-level installation, training, and evaluation instructions.
-- `requirements.txt`: Python dependencies for AutoSpec training and auxiliary evaluation.
 - `checkpoints/`: packaged trained checkpoint used by the example evaluation workflow, containing a trained 10-layer AutoSpec model `./checkpoints/linsolve_model_10_layer.pth`.
 - `src/`: main Python implementation for training and evaluation.
-- `src/evaluation/`: evaluation implementations grouped under one source-tree location.
-- `src/evaluation/README.md`: summary of the MATLAB and auxiliary Python evaluation workflows.
-- `src/evaluation/evaluation_matlab/`: primary MATLAB evaluation package for hardware-efficient solver comparisons.
-- `src/evaluation/evaluation_python/`: auxiliary pure-Python SuiteSparse evaluation pipeline. See `src/evaluation/evaluation_python/README.md` for its internal layout.
+- `src/evaluation/`: evaluation implementations grouped under one source-tree location. Contains MATLAB and Python evaluation implementations.
 - `src/model/`: AutoSpec Neural Network Engine definitions and reusable model modules.
 - `src/scripts/`: shell entry points for training and auxiliary Python evaluation.
 - `src/train_linsolve_backbone.py`: training entry point for the linear-solve backbone model.
 - `src/train_linsolve_embedding.py`: training entry point for the embedding layer on top of the backbone.
+- `src/train_eigs_backbone.py`: training entry point for the eigs backbone model.
+- `src/train_eigs_embedding.py`: training entry point for the embedding layer on top of the eigs backbone.
 
 ## Training Neural Network Engine for Linear Systems
 

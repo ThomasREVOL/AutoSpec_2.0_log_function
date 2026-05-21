@@ -223,6 +223,30 @@ def chebyshev_inverse_sqrt(
         result = x * b_kplus1 - b_kplus2 + coeffs[0]
         return result
 
+def chebyshev_polynomial(x, p):
+    """
+    Compute the Chebyshev polynomial of degree p for input x.
+    
+    Parameters:
+    x (torch.Tensor): Input tensor of values.
+    p (int): Degree of the Chebyshev polynomial.
+
+    Returns:
+    torch.Tensor: Evaluated Chebyshev polynomial of degree p at x.
+    """
+    if p == 0:
+        return torch.ones_like(x), None
+    elif p == 1:
+        return x, None
+    else:
+        all_iters = []
+        T_prev = torch.ones_like(x)  # T_0(x) = 1
+        T_curr = x                   # T_1(x) = x
+        for _ in range(2, p + 1):
+            T_next = 2 * x * T_curr - T_prev  # Recurrence relation: T_p(x) = 2x T_{p-1}(x) - T_{p-2}(x)
+            T_prev, T_curr = T_curr, T_next
+            all_iters.append(T_curr)
+        return T_curr, torch.stack(all_iters)
 
 # --- Example Usage ---
 if __name__ == "__main__":

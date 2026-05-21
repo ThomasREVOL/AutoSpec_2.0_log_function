@@ -153,3 +153,63 @@ def generate_linsolve(num_batches, batch_size, dim, device='cpu', shift_ratio=0.
     print(f":heavy_check_mark: Collected {num_samples} valid spectra after {tries} attempts.")
     dataset = dataset.view(num_batches, batch_size, dim)
     return dataset
+
+def generate_eigs(num_batches, batch_size, dim, device='cpu', shift_ratio=0.0, dtype=torch.float32, spd=True) -> torch.Tensor:
+    num_samples = num_batches * batch_size
+    collected = []
+    dataset = torch.empty((num_samples, dim), device=device, dtype=dtype)
+    tries = 0
+    total_samples = 0
+    
+    shift_prob = shift_ratio
+    while total_samples < num_samples:
+        tries += 1
+        hypers = sobol_hyper_samples(1)
+        s, k, a, g, e = hypers[0].tolist()
+        prob = torch.rand(1, generator=GEN).item()
+        if prob < 0:
+            k = k * 100
+            min_second_eig = 1 - (1 - MIN_SECOND_EIGENVALUE) * 0.2
+            max_second_eig = 1 - (1 - MAX_SECOND_EIGENVALUE) * 0.2
+        else:
+            min_second_eig = MIN_SECOND_EIGENVALUE
+            max_second_eig = MAX_SECOND_EIGENVALUE
+            
+        spec = make_spectrum(dim, s, k, a, g, e)
+        
+        if not spd:
+            signs = torch.bernoulli(torch.full((dim,), 0.5)).to(device) * 2 - 1
+            spec = spec * signs
+
+        # 3. Normalize by Spectral Radius (Max Magnitude)
+        # We divide by the largest absolute value so the range is [-1, 1]
+        max_mag = torch.max(torch.abs(spec))
+        spec = spec / max_mag
+        spec, _ = torch.sort(spec, descending=True)
+    
+        # Optional random flip for diversity
+        if prob < shift_prob:
+            prob2 = torch.rand(1, generator=GEN).item()
+            spec = torch.ones_like(spec) - spec / (1.0001 + 0.1 * prob2)
+            spec, _ = torch.sort(spec, descending=True)
+            spike_prob = torch.rand(1, generator=GEN).item()
+            # if spike_prob < 0.2:
+            #     spike_idx = torch.randint(1, 5, (1,)).item()
+            #     spec[3: -spike_idx] = spec[3]
+        prob2 = torch.rand(1, generator=GEN).item()
+        if prob2 < 0.25:
+            # random number between 3 to 10
+            rand_int = torch.randint(3, 11, (1,))
+            prob3 = torch.rand(1, generator=GEN).item()
+            spec[-rand_int:] = spec[-rand_int:] + prob3 * spec[-rand_int:]
+        
+        spec = torch.sort(spec, descending=True).values
+        spec = spec / spec[0]
+        # spec = spec / (1.0001 + 0.1 * torch.rand(1, generator=GEN).item())
+
+        if spec[1] >= min_second_eig and spec[1] <= max_second_eig:
+            dataset[total_samples] = spec
+            total_samples += 1
+    print(f":heavy_check_mark: Collected {num_samples} valid spectra after {tries} attempts.")
+    dataset = dataset.view(num_batches, batch_size, dim)
+    return dataset
