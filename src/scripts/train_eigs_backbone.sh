@@ -33,6 +33,8 @@ else
     freeze_layers=${default_freeze_layers}
 fi
 
+mlp_block=linear_norm
+
 num_coeffs=4
 continue_from_ckpt=False
 
@@ -61,7 +63,7 @@ python ./train_eigs_backbone.py \
     --hid_dim 16 \
     --input_dim ${input_dim} \
     --num_layers ${num_layers} \
-    --mlp_block mlp_norm \
+    --mlp_block ${mlp_block} \
     --input_values ori_svals \
     --shift_ratio ${shift_ratio} \
     --train_data_type mixed \

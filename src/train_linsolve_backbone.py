@@ -7,7 +7,7 @@ import os
 import sys
 import argparse
 import math
-# from generate_eigenspectrum import generate
+
 from utils.generate_eigenspectrum import generate_linsolve
 from torch.optim.lr_scheduler import LambdaLR
 
@@ -56,12 +56,6 @@ def parse_args():
     parser.add_argument('--dtype', type=str, default='single', help='Data type to use for training')
 
     parser.add_argument('--shift_ratio', type=float, default=0.0, help='Shift ratio for the input matrix')
-    parser.add_argument('--init_process', type=str, default='False', help='Whether to add a initial processing layer')
-    parser.add_argument('--recurr_len', type=int, default=2, help='Number of recurrent modules to apply')
-    parser.add_argument('--recurr_coeff_reg', type=str, default='False', help='Whether to use regularize coefficients to achieve recurrence')
-    parser.add_argument('--recurr_reg_lambda', type=int, default=1, help='Regularization lambda for recurrent coefficient regularization')
-    parser.add_argument('--recurr_type', type=str, default='repeat', help='Method of recurring the layers during training')
-    parser.add_argument('--start_idx', type=int, default=-1, help='Starting index for recurrence')
 
     parser.add_argument('--normalize', type=str, default='True', help='Whether to normalize the input')
     parser.add_argument('--cond_eps', type=float, default=1e-8, help='Epsilon value to avoid division by zero when calculating condition number')
@@ -75,9 +69,6 @@ def parse_args():
     parser.add_argument("--DeltaT", type=int, default=500)
 
     parser.add_argument('--continue_from_ckpt', type=str, default='False', help='Whether to continue training from a checkpoint')
-    parser.add_argument('--append_layers_from_ckpt', type=str, default='False', help='Whether to append layers when loading from checkpoint')
-    parser.add_argument('--append_num_layers', type=int, default=0, help='Number of layers to append when loading from checkpoint')
-    parser.add_argument('--freeze_layers', type=int, default=10, help='Number of layers to freeze if appending from checkpoint')
     parser.add_argument('--input_coeffs', type=str, default='False', help='Whether to input the previous coefficients to the model')
 
     args = parser.parse_args()
@@ -118,7 +109,7 @@ def train_model():
         )
     )
     ckpt_src_dir = os.environ.get('CKPT_SRC_DIR', default_ckpt_src_dir)
-    save_dir = f"{ckpt_src_dir}/recurr_model_normalize_{args.normalize}/dtype_{args.dtype}/{args.mlp_block}/{args.input_values}/sketch_dim_{sketch_dim}/dataset_size_{args.dataset_size}_train_dim_{train_dim_str}/shift_{args.shift_ratio}/iter_{T}_coeffs_{num_coeffs}_norm_{args.norm}_nlayers_{args.num_layers}_init_{args.init_process}_append_{args.append_layers_from_ckpt}_freeze_{args.freeze_layers}/input_coeffs_{args.input_coeffs}/optim_{args.optim}/bs_{bs}_epochs_{num_epochs}/loss_{args.loss}/cond_eps_{args.cond_eps}_relative_{args.cond_relative}/lr_{args.lr}_schedule_{args.lr_schedule}_warmup_{args.warmup}_wd_{args.weight_decay}/input_dim_{args.input_dim}/hid_dim_{args.hid_dim}/seed_{args.seed}"
+    save_dir = f"{ckpt_src_dir}/recurr_model_normalize_{args.normalize}/dtype_{args.dtype}/{args.mlp_block}/{args.input_values}/sketch_dim_{sketch_dim}/dataset_size_{args.dataset_size}_train_dim_{train_dim_str}/shift_{args.shift_ratio}/iter_{T}_coeffs_{num_coeffs}_norm_{args.norm}_nlayers_{args.num_layers}/input_coeffs_{args.input_coeffs}/optim_{args.optim}/bs_{bs}_epochs_{num_epochs}/loss_{args.loss}/cond_eps_{args.cond_eps}_relative_{args.cond_relative}/lr_{args.lr}_schedule_{args.lr_schedule}_warmup_{args.warmup}_wd_{args.weight_decay}/input_dim_{args.input_dim}/hid_dim_{args.hid_dim}/seed_{args.seed}"
     os.makedirs(save_dir, exist_ok=True)
     
     if args.continue_from_ckpt == 'True':
@@ -147,7 +138,7 @@ def train_model():
     plot_dir = os.path.join(save_dir, 'plots')
     os.makedirs(plot_dir, exist_ok=True)
 
-    model = LinsolveBackbone(m=d, T=T, num_coeffs=num_coeffs, hid_dim=args.hid_dim, norm=args.norm, input_dim=args.input_dim, num_layers=args.num_layers, mlp_block=args.mlp_block, input_values=args.input_values, init_process=(args.init_process == 'True'), recurr_len=args.recurr_len, input_coeffs=(args.input_coeffs == 'True')).to(device)
+    model = LinsolveBackbone(m=d, T=T, num_coeffs=num_coeffs, hid_dim=args.hid_dim, input_dim=args.input_dim, num_layers=args.num_layers, mlp_block=args.mlp_block, input_coeffs=(args.input_coeffs == 'True')).to(device)
     print(model)
     if last_ckpt is not None and continue_flag:
         model.load_state_dict(last_ckpt['model_state_dict'], strict=False)
@@ -215,7 +206,7 @@ def train_model():
     def get_train_data_path(train_dim, shift_ratio):
         return os.path.join(
             args.data_dir,
-            f'train/dtype_{args.dtype}_backup/shift_{shift_ratio}/dim_{train_dim}_dataset_size_{args.dataset_size}_bs_{args.bs}.pt'
+            f'train/dtype_{args.dtype}/shift_{shift_ratio}/dim_{train_dim}_dataset_size_{args.dataset_size}_bs_{args.bs}.pt'
         )
 
     def load_or_generate_train_dataset(train_dim, shift_ratio):
@@ -262,10 +253,16 @@ def train_model():
 
         num_batch, batch_size = train_dataset.shape[:2]
         train_dataset = train_dataset.reshape(-1, train_dataset.shape[-1])
+
+        cond_numbers = train_dataset[:, 0] / train_dataset[:, -1]
         random_indices = torch.randperm(train_dataset.shape[0], device=device)
         train_dataset = train_dataset[random_indices].view(num_batch, batch_size, -1)
         train_dataset = train_dataset[: num_batch // subset_factor]
-        print(num_batch, subset_factor, train_dataset.shape)
+
+        # get condition number stats
+        print(f"Dataset shape: {train_dataset.shape}, dimension: {train_dataset.shape[-1]}, shift ratio: {args.shift_ratio}")
+        print(f"Condition numbers: {cond_numbers.min()} to {cond_numbers.max()}, mean: {cond_numbers.mean()}, median: {cond_numbers.median()}")
+        print(f'-' * 20)
         
         for i in range(num_sketches):
             new_set = []
@@ -377,16 +374,6 @@ def train_model():
     test_rand_proj = base_rand_proj.unsqueeze(0).expand(test_s_normalized.shape[0], -1, -1)
     test_theta = base_theta.unsqueeze(0).expand(test_s_normalized.shape[0], -1, -1)
 
-    non_recurr_layers = 10 - args.recurr_len
-    if args.append_layers_from_ckpt == 'True':
-        layer_idx_to_include = range(10, args.num_layers)
-    elif args.recurr_len == 0:
-        layer_idx_to_include = [i for i in range(args.num_layers)]
-    else:
-        layer_idx_to_include = [i for i in range(args.num_layers) if (i < non_recurr_layers) or ((i - non_recurr_layers) % args.recurr_len == (args.recurr_len - 1))]
-    if 'grad_layer_ratio' in args.loss:
-        print(f"=====> Using only outputs of layers {layer_idx_to_include} for constructing the loss function.")
-
     max_train_steps = num_epochs * train_dataset.shape[0]
     best_log_objective = float('-inf')
 
@@ -419,7 +406,7 @@ def train_model():
 
             # compute loss
             loss_dict = compute_linsolve_loss(X_final, S_normalized_tmp, T, args)
-            loss, loss_obj, loss_reg, autospec_residual_errors = loss_dict['loss'], loss_dict['loss_obj'], loss_dict['loss_reg'], loss_dict['autospec_residual_errors']
+            loss, loss_obj, loss_obj_list, loss_reg, autospec_residual_errors = loss_dict['loss'], loss_dict['loss_obj'], loss_dict['loss_obj_list'], loss_dict['loss_reg'], loss_dict['autospec_residual_errors']
 
             if all_train_step % 200 == 0:
                 if 'loss_obj' not in all_loss_dict:
@@ -449,10 +436,10 @@ def train_model():
                 # compute gradient norm
                 total_norm, grad_norm_list = compute_grad_norm(model.iterative_mlps, norm_type=2)
                 mean_loss = acc_loss / loss_steps
-                train_objective = torch.mean(1 / loss_obj).item()
+                train_objective = torch.mean(1 / loss_obj_list).item()
                 curr_lr = scheduler.get_last_lr()[0] if scheduler is not None else args.lr
 
-                train_log_str = f"Training Step {all_train_step} | Epoch {epoch:4d} | Loss: {mean_loss:.6f} | Objective Loss: {loss_obj.item():.6f} | Regularization Loss: {loss_reg.item():.6f} | Train Objective: {train_objective:.6f} | # negative: {total_negative_sample}/{sample_count} | LR: {curr_lr:.6f}"
+                train_log_str = f"Training Step {all_train_step} | Epoch {epoch:4d} | Loss: {mean_loss:.6f} | Objective Loss: {loss_obj.item():.6f} | Regularization Loss: {loss_reg.item():.6f} | No cond(P) penalty | Train Objective: {train_objective:.6f} | # negative: {total_negative_sample}/{sample_count} | LR: {curr_lr:.6f}"
 
                 loss_obj_list, p_cond_penalty, loss_cond_penalty, a_cond, p_cond, pa_cond, autospec_pa = loss_dict['loss_obj_list'], loss_dict['p_cond_penalty'], loss_dict['loss_cond_penalty'], loss_dict['a_cond'], loss_dict['p_cond'], loss_dict['pa_cond'], loss_dict['autospec_pa']
 
@@ -473,7 +460,7 @@ def train_model():
                     #     print(f"Warning: X_final has negative values at step {all_train_step}, number of samples with negative values: {torch.sum(negative_x_final > 0).item()}.")
 
                     cond_ratio_error = torch.mean(torch.abs(1 - cond_ratio))
-                    # print(f"cond(A): {torch.mean(a_cond).item():.4f}, cond(P): {torch.mean(p_cond).item():.4f}, cond(PA): {torch.mean(pa_cond).item():.4f}, ||1 - cond(P) * cond(PA) / cond(A)||: {cond_ratio_error.item():.4f}")
+                    print(f"cond(A): {torch.mean(a_cond).item():.4f}, cond(P): {torch.mean(p_cond).item():.4f}, cond(PA): {torch.mean(pa_cond).item():.4f}, ||1 - cond(P) * cond(PA) / cond(A)||: {cond_ratio_error.item():.4f}")
                     # print(f"Without eps: min(P): {torch.mean(min_p).item():.9f}, max(P): {torch.mean(max_p).item():.9f}, min(PA): {torch.mean(min_final_pa).item():.6f}, cond(A): {torch.mean(a_cond_no_eps).item():.4f}, cond(P): {torch.mean(p_cond_no_eps).item():.4f}, cond(PA): {torch.mean(pa_cond_no_eps).item():.4f}")
                     cond_stats = {
                         'cond_a': torch.mean(a_cond).item(),
@@ -551,21 +538,6 @@ def train_model():
             'scheduler_state_dict': scheduler.state_dict(),
             'epoch': epoch,
         }, os.path.join(save_dir, 'last_model_ckpt.pth'))
-
-        coeffs_list_ = [coeffs.cpu().detach().numpy() for coeffs in coeffs_list]
-        test_coeff_list = np.array(coeffs_list_)
-        print(f"coeff shape: {test_coeff_list.shape}")
-        eta_list = test_coeff_list[:, :, 0]
-        alpha_list = test_coeff_list[:, :, 1]
-        beta_list = test_coeff_list[:, :, 2]
-        gamma_list = test_coeff_list[:, :, 3]
-        print("#" * 100)
-        print(f"coefficients")
-        print(f"eta: {np.mean(eta_list, axis=-1)}")
-        print(f"alpha: {np.mean(alpha_list, axis=-1)}")
-        print(f"beta: {np.mean(beta_list, axis=-1)}")
-        print(f"gamma: {np.mean(gamma_list, axis=-1)}")
-        print("#" * 100)
 
         eval_stats['step'].append(all_train_step)
         eval_stats['loss'].append(mean_loss)

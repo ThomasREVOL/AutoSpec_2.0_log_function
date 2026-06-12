@@ -44,6 +44,7 @@ def compute_linsolve_loss(
     S_normalized_tmp,
     T,
     args,
+    loss_name=None,
     step=None,
 ):
     """Compute the linsolve training loss and related diagnostics.
@@ -52,6 +53,8 @@ def compute_linsolve_loss(
     the caller-side training code. The returned dictionary contains tensors
     used by the current loop for logging and diagnostics.
     """
+    loss_name = loss_name if loss_name is not None else args.loss
+
     neumann_residual_error = 1 - torch.abs(S_normalized_tmp[:, -1]) / torch.abs(S_normalized_tmp[:, 0])
     log_neumann_error = T * torch.log(neumann_residual_error)
 
@@ -87,8 +90,8 @@ def compute_linsolve_loss(
     loss_cond_penalty = None
     p_cond_ratio = None
 
-    if 'cond' in args.loss:
-        elements = args.loss.split('_')
+    if 'cond' in loss_name:
+        elements = loss_name.split('_')
         if elements[-1].isdigit():
             cond_weight = int(elements[-1])
         else:
@@ -118,11 +121,11 @@ def compute_linsolve_loss(
                 )
             return None
 
-        if '_cond' in args.loss:
+        if '_cond' in loss_name:
             p_cond_penalty = torch.mean(p_cond / (T ** 3))
             loss_cond_penalty = p_cond_penalty / cond_weight
             loss += loss_cond_penalty
-        elif '_pcond_ratio' in args.loss:
+        elif '_pcond_ratio' in loss_name:
             p_cond_pa_cond = p_cond * pa_cond
             if args.cond_relative == 'True':
                 p_cond_ratio = p_cond_pa_cond / (a_cond + p_cond_pa_cond * args.cond_eps)
@@ -589,3 +592,55 @@ def load_augment_dataset(aug_data, num_sketches=10, total_dim=100):
     all_eigs = torch.cat(all_eigs, dim=0)
 
     return all_inputs, all_eigs
+
+def get_target_eigs(svals, args, cheb_approx=False, cheb_approx_l=90, test=False, indefinite=False, ori_svals=None, k_index=None, l_index=None):
+    if k_index is not None and l_index is not None:
+        k_idx, l_idx = k_index, l_index
+    elif test:
+        k_idx, l_idx = args.test_k_idx, args.test_l_idx
+    else:
+        k_idx, l_idx = args.k_idx, args.l_idx
+
+    if args.objective == 'subspace' or (k_idx != 1 and l_idx != 2):
+        objective = 'subspace'
+    else:
+        objective = 'power'
+
+    if svals.dim() == 1:
+        svals = svals.unsqueeze(0)
+
+    assert svals.dim() == 2, f"svals should be a 2D tensor, but got {svals.shape} tensor."
+
+    if objective == 'power':
+        if indefinite:
+            assert ori_svals is not None, "Original svals must be provided for indefinite case."
+            smallest_mag_idx = torch.argmin(torch.abs(ori_svals), dim=1, keepdim=True)
+            max_val = torch.abs(torch.gather(svals, 1, smallest_mag_idx).squeeze(1))
+            second_val = torch.sort(torch.abs(svals), descending=True, dim=1).values[:, 1]
+        else:
+            max_val = torch.abs(svals[:, 0])
+            second_val = torch.max(torch.abs(svals[:, 1:]), dim=1).values
+
+    elif objective == 'subspace':
+        if indefinite:
+            # smallest_mag_idx = torch.argsort(torch.abs(ori_svals), dim=1)[:, : k_idx]
+            # max_val = torch.min(torch.abs(torch.gather(svals, 1, smallest_mag_idx)), dim=1).values 
+            # second_val = torch.sort(torch.abs(svals), descending=True, dim=1).values[:, l_idx]
+
+            target_idx = torch.argsort(torch.abs(ori_svals), dim=1)[:, :k_idx]
+            target_vals = torch.abs(torch.gather(svals, 1, target_idx))
+            max_val = torch.min(target_vals, dim=1).values
+
+            mask = torch.ones_like(svals, dtype=torch.bool)
+            mask.scatter_(1, target_idx, False)
+            non_target_vals = torch.abs(svals).masked_fill(~mask, float('-inf'))
+            non_target_sorted = torch.sort(non_target_vals, descending=True, dim=1).values
+            second_val = non_target_sorted[:, l_idx - k_idx]
+        elif cheb_approx:
+            max_val = torch.min(torch.abs(svals[:, : k_idx - 1]), dim=1).values
+            second_val = torch.sort(torch.abs(svals), descending=True, dim=1).values[:, cheb_approx_l - 1]
+        else:
+            max_val = torch.min(torch.abs(svals[:, : k_idx]), dim=1).values
+            second_val = torch.sort(torch.abs(svals), descending=True, dim=1).values[:, l_idx - 1]
+
+    return max_val, second_val

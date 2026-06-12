@@ -25,9 +25,11 @@ shift_ratio=0.8
 num_coeffs=4
 norm=aq_2_randperm
 
+mlp_block=linear_norm
+
 lr=0.001
 epochs=1500
-loss=${1:-grad_layer_ratio}
+loss=grad_layer_ratio
 
 append_layers_from_ckpt=False
 default_freeze_layers=12
@@ -37,11 +39,9 @@ else
     freeze_layers=${default_freeze_layers}
 fi
 
-finetune_shift_ratio=1.0
 finetune_dataset_size=200
-finetune_wd=0.01
-
-head_lr=0.001
+head_lr=$1
+head_wd=0.01
 head_epochs=500
 head_bs=50
 head_shift_ratio=1.0
@@ -70,11 +70,11 @@ python ./train_eigs_embedding.py \
     --seed 6000 \
     --norm ${norm} \
     --warmup 0.1 \
-    --weight_decay ${finetune_wd} \
+    --weight_decay ${head_wd} \
     --hid_dim 16 \
     --input_dim 5 \
     --num_layers ${num_layers} \
-    --mlp_block mlp_norm \
+    --mlp_block ${mlp_block} \
     --input_values ori_svals \
     --train_data_type mixed \
     --recurr_len 0 \
@@ -85,18 +85,15 @@ python ./train_eigs_embedding.py \
     --start_idx -1 \
     --append_layers_from_ckpt ${append_layers_from_ckpt} \
     --freeze_layers ${freeze_layers} \
-    --finetune_loss log_ratio_exp \
-    --finetune_dataset_size ${finetune_dataset_size} \
-    --finetune_lr_schedule cosine \
-    --finetune_wd ${finetune_wd} \
-    --finetune_warmup 0.05 \
     --shift_ratio ${shift_ratio} \
-    --data_used failure \
-    --finetune_shift_ratio ${finetune_shift_ratio} \
     --num_unfreeze_layers 2 \
-    --finetune_input_values subspace_iter \
     --objective subspace \
     --approx_tol 1e-4 \
+    --head_loss log_ratio_exp \
+    --finetune_dataset_size ${finetune_dataset_size} \
+    --finetune_input_values subspace_iter \
+    --head_wd ${head_wd} \
+    --head_warmup 0.05 \
     --head_bs ${head_bs} \
     --head_optim adamw \
     --head_seed 42 \
@@ -109,4 +106,3 @@ python ./train_eigs_embedding.py \
     --embedding_input_dim ${embedding_input_dim} \
     --augment_train_data False \
     --dtype single
-

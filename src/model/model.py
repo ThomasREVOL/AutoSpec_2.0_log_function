@@ -8,7 +8,7 @@ import sys
 import argparse
 import math
 
-from .modules import TwoLayerReluMLP, OneLayerMLP, TwoLayerReluMLPwithNorm, LinsolveEmbeddingLayer, OneLayerMLPwithNorm, EigsEmbeddingLayer
+from .modules import TwoLayerReluMLP, OneLayerMLP, TwoLayerReluMLPwithNorm, LinsolveEmbeddingLayer, LinearwithNorm, EigsEmbeddingLayer
 
 # use cuda if available
 device = torch.device("mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu")
@@ -16,7 +16,7 @@ device = torch.device("mps" if torch.backends.mps.is_available() else "cuda" if 
 mlp_block_dict = {
     'mlp': OneLayerMLP,
     'relu_mlp': TwoLayerReluMLP,
-    'mlp_norm': OneLayerMLPwithNorm,
+    'linear_norm': LinearwithNorm,
     'relu_mlp_norm': TwoLayerReluMLPwithNorm,
 }
 
@@ -344,27 +344,37 @@ class EigsEmbedding(nn.Module):
 
         if approx_inference:
 
-            embedding = torch.abs(self.combinator(embedding_input))
-            # lb, ub = combination[:, : args.k_idx], combination[:, -4:]
+            # embedding = torch.abs(self.combinator(embedding_input))
+            # # lb, ub = combination[:, : args.k_idx], combination[:, -4:]
 
-            # input_l = torch.min(torch.abs(lb), dim=1).values
-            # input_r = torch.sort(torch.abs(ub), descending=True, dim=1).values
-            # input_values_left = torch.concat([input_l.unsqueeze(1), input_r], dim=1)
+            # # input_l = torch.min(torch.abs(lb), dim=1).values
+            # # input_r = torch.sort(torch.abs(ub), descending=True, dim=1).values
+            # # input_values_left = torch.concat([input_l.unsqueeze(1), input_r], dim=1)
 
-            input_values_left = torch.sort(embedding, descending=True, dim=1).values
+            # input_values_left = torch.sort(embedding, descending=True, dim=1).values
 
+            # input_values = torch.concat([input_values_left, torch.zeros_like(input_values_left)], dim=1)
+
+            combination = torch.abs(self.combinator(embedding_input))
+            # lb, ub = combination[:, 0: 1], combination[:, -4:]
+            lb, ub = combination[:, : args.k_idx], combination[:, -4:]
+
+            input_l = torch.min(torch.abs(lb), dim=1).values
+            input_r = torch.sort(torch.abs(ub), descending=True, dim=1).values
+            
+            input_values_left = torch.concat([input_l.unsqueeze(1), input_r], dim=1)
             input_values = torch.concat([input_values_left, torch.zeros_like(input_values_left)], dim=1)
         else:
-            input_l = torch.abs(A[:, args.test_k_idx])
-            input_r = torch.abs(A[:, args.test_l_idx : args.test_l_idx + 4])
+            input_l = torch.abs(A[:, args.test_k_idx - 1])
+            input_r = torch.abs(A[:, args.test_l_idx - 1: args.test_l_idx + 3])
 
             input_values_left = torch.concat([input_l.unsqueeze(1), input_r], dim=1)
             input_values_right = A[:, -input_values_left.shape[-1] :]
-            # input_values = torch.concat([input_values_left, torch.zeros_like(input_values_left)], dim=1)
-            input_values = torch.concat([input_values_left, input_values_right], dim=1)
-            # print(f"Input values shape: {input_values.shape}, sample: {input_values[:5, :]}")
 
-        # print(f"Model input values shape: {input_values.shape}, sample: {input_values[:5, :]}")
+            input_values = torch.concat([input_values_left, torch.zeros_like(input_values_left)], dim=1)
+            # input_values = torch.concat([input_values_left, input_values_right], dim=1)
+
+            
         X_curr, coeffs_list, all_X = self.base_model(A, rand_proj, theta, train=train, model_input=input_values, tmp_norm=tmp_norm, coeff_only=coeff_only, actual_iters=actual_iters)
 
         return X_curr, coeffs_list, all_X, input_values

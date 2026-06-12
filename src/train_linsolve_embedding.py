@@ -80,20 +80,12 @@ def parse_args():
     parser.add_argument('--cond_relative_head', type=str, default='False', help='Whether to compute the eps relatively for the decision head loss')
 
     # finetune arguments
-    parser.add_argument('--finetune_method', type=str, default='original', help='Method for finetuning')
-    parser.add_argument('--finetune_dim', type=int, default=50, help='Dimension of the matrix used for finetuning')
-    parser.add_argument('--finetune_epochs', type=int, default=500, help='Number of epochs for finetuning')
     parser.add_argument('--finetune_dataset_size', type=int, default=200, help='Number of data samples for finetuning')
-    parser.add_argument('--finetune_loss', type=str, default='grad_layer_ratio', help='Optimizer for finetuning')
-    parser.add_argument('--finetune_bs', type=int, default=50, help='Batch size for finetuning')
-    parser.add_argument('--finetune_optim', type=str, default='adam', help='Optimizer for finetuning')
     parser.add_argument('--finetune_lr', type=float, default=1e-3, help='Learning rate for finetuning')
     parser.add_argument('--finetune_lr_schedule', type=str, default='cosine', help='Learning rate schedule for finetuning')
     parser.add_argument('--finetune_wd', type=float, default=5e-4, help='Weight decay for finetuning')
     parser.add_argument('--finetune_warmup', type=float, default=0.05, help='Warmup ratio for finetuning')
-    parser.add_argument('--finetune_data_type', type=str, default='fixed', help='Type of training data to use, fixed or mixed')
     parser.add_argument('--finetune_shift_ratio', type=float, default=0.0, help='Shift ratio of the input matrices for fine-tuning')
-    parser.add_argument('--finetune_seed', type=int, default=42, help='Random seed for fine-tuning')
     parser.add_argument('--finetune_input_values', type=str, default='ori_svals', help='Type of input values to use for finetuning, default to original singular values')
 
     # data arguments
@@ -111,8 +103,7 @@ def parse_args():
     parser.add_argument('--head_bs', type=int, default=200, help='Batch size for the decision head')
     parser.add_argument('--head_shift_ratio', type=float, default=1.0, help='Shift ratio for the decision head')
     parser.add_argument('--head_optim', type=str, default='adamw', help='Optimizer for the decision head')
-    parser.add_argument('--base_optim', type=str, default='sgd', help='Base Optimizer for SAM if used')
-    parser.add_argument('--mask_init_weight', type=str, default='False')
+    parser.add_argument('--head_loss', type=str, default='log_ratio_exp', help='Loss function for the decision head')
     parser.add_argument('--head_epochs', type=int, default=500, help='Number of epochs for training the decision head')
     parser.add_argument('--head_dtype', type=str, default='single', help='Data type to use for training the decision head')
     parser.add_argument('--actual_iters', type=int, default=10, help='Actual number of iterations to run during inference')
@@ -203,14 +194,14 @@ def train_model():
         )
     )
     ckpt_src_dir = os.environ.get('CKPT_SRC_DIR', default_ckpt_src_dir)
-    save_dir = f"{ckpt_src_dir}/normalize_{args.normalize}/dtype_{args.dtype}/{args.mlp_block}/{args.input_values}/sketch_dim_{sketch_dim}/dataset_size_{args.dataset_size}_train_dim_{train_dim_str}/shift_{args.shift_ratio}/iter_{T}_coeffs_{num_coeffs}_norm_{args.norm}_nlayers_{args.num_layers}_init_{args.init_process}_append_{args.append_layers_from_ckpt}_freeze_{args.freeze_layers}/input_coeffs_{args.input_coeffs}/optim_{args.optim}/bs_{bs}_epochs_{num_epochs}/loss_{args.loss}/cond_eps_{args.cond_eps}_relative_{args.cond_relative}/lr_{args.lr}_schedule_{args.lr_schedule}_warmup_{args.warmup}_wd_{args.weight_decay}/input_dim_{args.input_dim}/hid_dim_{args.hid_dim}/seed_{args.seed}"
+    save_dir = f"{ckpt_src_dir}/recurr_model_normalize_{args.normalize}/dtype_{args.dtype}/{args.mlp_block}/{args.input_values}/sketch_dim_{sketch_dim}/dataset_size_{args.dataset_size}_train_dim_{train_dim_str}/shift_{args.shift_ratio}/iter_{T}_coeffs_{num_coeffs}_norm_{args.norm}_nlayers_{args.num_layers}/input_coeffs_{args.input_coeffs}/optim_{args.optim}/bs_{bs}_epochs_{num_epochs}/loss_{args.loss}/cond_eps_{args.cond_eps}_relative_{args.cond_relative}/lr_{args.lr}_schedule_{args.lr_schedule}_warmup_{args.warmup}_wd_{args.weight_decay}/input_dim_{args.input_dim}/hid_dim_{args.hid_dim}/seed_{args.seed}"
     assert os.path.exists(save_dir), f"Checkpoint directory {save_dir} does not exist."
     
     base_ckpt_path = os.path.join(save_dir, 'final_model.pth')
 
     head_optim_str = f"head_optim_{args.head_optim}"
 
-    save_dir = os.path.join(save_dir, f'decision_head_small/cond_relative_head_{args.cond_relative_head}/dtype_{args.head_dtype}/actual_iters_{args.actual_iters}/input_dim_{args.head_input_dim}/{head_optim_str}/head_epochs_{args.head_epochs}/head_shift_{args.head_shift_ratio}/lr_{args.head_lr}/seed_{args.head_seed}')
+    save_dir = os.path.join(save_dir, f'embedding/loss_{args.head_loss}/cond_relative_head_{args.cond_relative_head}/dtype_{args.head_dtype}/actual_iters_{args.actual_iters}/input_dim_{args.head_input_dim}/{head_optim_str}/head_epochs_{args.head_epochs}/head_shift_{args.head_shift_ratio}/lr_{args.head_lr}/seed_{args.head_seed}')
     os.makedirs(save_dir, exist_ok=True)
     print(save_dir)
 
@@ -224,7 +215,7 @@ def train_model():
     plot_dir = os.path.join(save_dir, 'plots')
     os.makedirs(plot_dir, exist_ok=True)
 
-    base_model = LinsolveBackbone(m=d, T=T, num_coeffs=num_coeffs, hid_dim=args.hid_dim, norm=args.norm, input_dim=args.input_dim, num_layers=args.num_layers, mlp_block=args.mlp_block, input_values=args.input_values, init_process=(args.init_process == 'True'), recurr_len=args.recurr_len, input_coeffs=(args.input_coeffs == 'True')).to(device)
+    base_model = LinsolveBackbone(m=d, T=T, num_coeffs=num_coeffs, hid_dim=args.hid_dim, input_dim=args.input_dim, num_layers=args.num_layers, mlp_block=args.mlp_block, input_coeffs=(args.input_coeffs == 'True')).to(device)
     state_dict = torch.load(base_ckpt_path, map_location=device)
     base_model.load_state_dict(state_dict)
 
@@ -265,13 +256,19 @@ def train_model():
         scheduler = None
 
     train_config_dict = [   # dim, (inverse, (l_idx_1, l_idx_2), max_iter_list)
-    (50, (False, (10, 20), [1]))
         # (50, (False, (10, 20), [1, 2, 3, 4, 5])),
         # (100, (False, (10, 20), [1, 2, 3, 4, 5, 10, 20])),
         # (200, (False, (10, 20), [1, 2, 5, 10, 25, 50, 100])),
         # (500, (False, (10, 20), [1, 2, 5, 10, 25, 50, 100, 200])),
         # (1000, (False, (10, 20), [1, 5, 10, 50, 100, 500])),
         # (2000, (False, (10, 50), [1, 5, 10, 50, 100, 500])),
+
+        (50, (False, (10, 20), [1, 2, 3, 4, 5])),
+        (100, (False, (10, 20), [1, 2, 3, 4, 5, 10, 20])),
+        (200, (False, (10, 20), [1, 2, 5, 10, 25, 50, 100])),
+        (500, (False, (10, 20), [1, 2, 5, 10, 25, 50, 100])),
+        (1000, (False, (10, 20), [1, 5, 10, 50, 100, 200])),
+        (2000, (False, (10, 50), [1, 5, 10, 50, 100, 200])),
     ]
 
     invert_list = [s for dim, (s, _, _) in train_config_dict]
@@ -594,7 +591,7 @@ def train_model():
 
             X_final, coeffs_list, all_X, all_input_values = model(approx_eigs_batch, S_normalized, actual_iters=args.actual_iters, normalize=(args.normalize != 'False'))
 
-            loss_dict = compute_linsolve_loss(X_final, S_normalized, T, args)
+            loss_dict = compute_linsolve_loss(X_final, S_normalized, T, args, loss_name=args.head_loss)
             loss, loss_obj, loss_reg, autospec_residual_errors = loss_dict['loss'], loss_dict['loss_obj'], loss_dict['loss_reg'], loss_dict['autospec_residual_errors']
 
             if all_train_step % 200 == 0:
@@ -628,12 +625,12 @@ def train_model():
                 loss_obj_list, p_cond_penalty, loss_cond_penalty, a_cond, p_cond, pa_cond, autospec_pa = loss_dict['loss_obj_list'], loss_dict['p_cond_penalty'], loss_dict['loss_cond_penalty'], loss_dict['a_cond'], loss_dict['p_cond'], loss_dict['pa_cond'], loss_dict['autospec_pa']
 
                 mean_loss = acc_loss / loss_steps
-                loss_obj = torch.mean(1 / loss_obj_list).item()
+                train_objective = torch.mean(1 / loss_obj_list).item()
                 curr_lr = scheduler.get_last_lr()[0] if scheduler is not None else args.lr
 
-                train_log_str = f"Training Step {all_train_step} | Epoch {epoch:4d} | Loss: {mean_loss:.6f} | Mean ratio: {loss_obj:.6f} | Max ratio: {loss_reg.item():.6f} | Log Ratio: {loss_obj:.6f} | No cond(P) penalty | # negative: {total_negative_sample}/{sample_count} | LR: {curr_lr:.6f}"
+                train_log_str = f"Training Step {all_train_step} | Epoch {epoch:4d} | Loss: {mean_loss:.6f} | Objective Loss: {loss_obj:.6f} | Regularization Loss: {loss_reg.item():.6f} | Train Objective: {train_objective:.6f} | No cond(P) penalty | # negative: {total_negative_sample}/{sample_count} | LR: {curr_lr:.6f}"
                 # print(f"Gradient Norms: {grad_norm_list}")
-                if 'cond' in args.loss:
+                if 'cond' in args.head_loss:
                     train_log_str = train_log_str.replace("No cond(P) penalty", f"cond(P) penalty: {p_cond_penalty.item():.4f}, weighted cond(P) penalty: {loss_cond_penalty.item():.4f}")
                     max_autospec_pa, min_autospec_pa = torch.max(torch.abs(autospec_pa), dim=1).values, torch.min(torch.abs(autospec_pa), dim=1).values
                     max_p, min_p = torch.max(torch.abs(X_final), dim=1).values, torch.min(torch.abs(X_final), dim=1).values
@@ -650,7 +647,7 @@ def train_model():
                     #     print(f"Warning: X_final has negative values at step {all_train_step}, number of samples with negative values: {torch.sum(negative_x_final > 0).item()}.")
 
                     cond_ratio_error = torch.mean(torch.abs(1 - cond_ratio))
-                    # print(f"cond(A): {torch.mean(a_cond).item():.4f}, cond(P): {torch.mean(p_cond).item():.4f}, cond(PA): {torch.mean(pa_cond).item():.4f}, ||1 - cond(P) * cond(PA) / cond(A)||: {cond_ratio_error.item():.4f}")
+                    print(f"cond(A): {torch.mean(a_cond).item():.4f}, cond(P): {torch.mean(p_cond).item():.4f}, cond(PA): {torch.mean(pa_cond).item():.4f}, ||1 - cond(P) * cond(PA) / cond(A)||: {cond_ratio_error.item():.4f}")
                     # print(f"Without eps: min(P): {torch.mean(min_p).item():.9f}, max(P): {torch.mean(max_p).item():.9f}, min(PA): {torch.mean(min_autospec_pa).item():.6f}, cond(A): {torch.mean(a_cond_no_eps).item():.4f}, cond(P): {torch.mean(p_cond_no_eps).item():.4f}, cond(PA): {torch.mean(pa_cond_no_eps).item():.4f}")
                     cond_stats = {
                         'cond_a': torch.mean(a_cond).item(),
@@ -670,7 +667,7 @@ def train_model():
 
                 train_stats['step'].append(all_train_step)
                 train_stats['loss'].append(mean_loss)
-                train_stats['train_objective'].append(loss_obj)
+                train_stats['train_objective'].append(train_objective)
                 train_stats['lr'] = curr_lr
                 train_stats['negative_ratio'].append(negative_ratio)
 
@@ -699,8 +696,10 @@ def train_model():
         test_log_objective = torch.mean(test_loss_obj_list)
         test_num_negative = torch.sum(ori_residual_error > 1).item()
 
+        print('=' * 80)
         print(f"Evaluation: Epoch {epoch:4d} | Loss: {mean_loss:.6f} | AutoSpec Residual Error Mean: {torch.mean(autospec_residual_errorss):.6f} | AutoSpec Log Improvement: {test_log_objective.item():.6f} # Failure samples: {test_num_negative}/{len(test_loss_obj_list)} | Chebyshev Log Improvement: {cheb_log_objective.item():.6f}")
-
+        print('=' * 80)
+        
         if test_log_objective.item() > best_log_objective:
             best_log_objective = test_log_objective.item()
             print(f"New best log objective: {best_log_objective:.6f} at step {all_train_step}")

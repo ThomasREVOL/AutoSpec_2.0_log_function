@@ -12,7 +12,7 @@ from utils.generate_eigenspectrum import generate_eigs
 from torch.optim.lr_scheduler import LambdaLR
 
 
-from utils.train_utils import extend_tensor_rows_nonuniform, set_seed, compute_eigs_loss, compute_grad_norm, subspace_iteration_diag, get_input_eigs, load_augment_dataset
+from utils.train_utils import extend_tensor_rows_nonuniform, set_seed, compute_eigs_loss, compute_grad_norm, subspace_iteration_diag, get_input_eigs, load_augment_dataset, get_target_eigs
 from model.model import EigsBackbone, EigsEmbedding, aq_norm
 
 # use cuda if available
@@ -120,14 +120,12 @@ def parse_args():
     parser.add_argument('--num_unfreeze_layers', type=int, default=2, help='Number of layers to unfreeze during finetuning')
 
     # data arguments
-    parser.add_argument('--data_used', type=str, default='failure', help='Type of training data to use, default to use worst data')
-    parser.add_argument('--finetune_dataset_size', type=int, default=200, help='Number of data samples for finetuning')
-    parser.add_argument('--finetune_loss', type=str, default='log_ratio_exp', help='Loss function to use for finetuning')
-    parser.add_argument('--finetune_lr_schedule', type=str, default='cosine', help='Learning rate schedule for finetuning')
-    parser.add_argument('--finetune_wd', type=float, default=5e-4, help='Weight decay for finetuning')
-    parser.add_argument('--finetune_warmup', type=float, default=0.05, help='Warmup ratio for finetuning')
-    parser.add_argument('--finetune_shift_ratio', type=float, default=1.0, help='Shift ratio of the input matrices for fine-tuning')
     parser.add_argument('--finetune_input_values', type=str, default='ori_svals', help='Type of input values to use for finetuning')
+    parser.add_argument('--finetune_dataset_size', type=int, default=200, help='Number of data samples for finetuning')
+    parser.add_argument('--head_loss', type=str, default='log_ratio_exp', help='Loss function to use for finetuning')
+    parser.add_argument('--head_lr_schedule', type=str, default='cosine', help='Learning rate schedule for finetuning')
+    parser.add_argument('--head_wd', type=float, default=0.01, help='Weight decay for finetuning')
+    parser.add_argument('--head_warmup', type=float, default=0.05, help='Warmup ratio for finetuning')
 
     # power iteration or subspace iteration
     parser.add_argument('--objective', type=str, default='power', help='Objective for the optimization, power or subspace')
@@ -161,26 +159,6 @@ def parse_args():
     
     args = parser.parse_args()
     return args
-
-def get_target_eigs(svals, args, l_indices=None):
-    assert args.objective in ['power', 'subspace'], f"Objective {args.objective} not recognized."
-    assert svals.dim() == 2, f"svals should be a 2D tensor, but got {svals.shape} tensor."
-
-    if args.objective == 'power':
-        max_val = torch.abs(svals[:, 0])
-        second_val = torch.max(torch.abs(svals[:, 1:]), dim=1).values
-
-    elif args.objective == 'subspace':
-        max_val = torch.min(torch.abs(svals[:, : args.k_idx]), dim=1).values
-        sorted_vals = torch.sort(torch.abs(svals), descending=True, dim=1).values
-        if l_indices is None:
-            second_val = sorted_vals[:, args.l_idx]
-        else:
-            assert l_indices.shape[-1] == svals.shape[0], f"l_indices shape {l_indices.shape} does not match svals shape {svals.shape}."
-            row_idx = torch.arange(svals.size(0), device=svals.device)
-            second_val = sorted_vals[row_idx, l_indices]
-
-    return max_val, second_val
 
 def get_dataset(args, dir_1, dir_2=None, shift_ratio=1.0, num_steps_per_epoch=100, train_dim=500, device='cpu'):
     if shift_ratio in [1.0, 0.0]:
@@ -279,6 +257,8 @@ def train_model():
 
     save_dir = f"{ckpt_src_dir}/recurr_model/dtype_{args.dtype}/{args.mlp_block}/{args.input_values}/sketch_dim_{sketch_dim}/dataset_size_{args.dataset_size}_train_dim_{train_dim_str}/shift_{args.shift_ratio}/iter_{T}_coeffs_{num_coeffs}_norm_{args.norm}_nlayers_{args.num_layers}_append_{args.append_layers_from_ckpt}_freeze_{args.freeze_layers}/optim_{args.optim}/bs_{bs}/epochs_{num_epochs}/loss_{args.loss}/lr_{args.lr}_schedule_{args.lr_schedule}_warmup_{args.warmup}_wd_{args.weight_decay}/input_dim_{args.input_dim}/hid_dim_{args.hid_dim}/seed_{args.seed}"
     assert os.path.exists(save_dir), f"Checkpoint directory {save_dir} does not exist."
+    backbone_ckpt_dir = os.path.join(save_dir, 'final_model.pth')
+    backbone_ckpt = torch.load(backbone_ckpt_dir, map_location=device)
 
     head_optim_str = f"head_optim_{args.head_optim}"
     save_dir = os.path.join(save_dir, f'embedding/dtype_{args.dtype}/actual_iters_{args.head_ft_actual_iters}/aug_{args.augment_train_data}/{head_optim_str}/head_epochs_{args.ft_head_epochs}/head_shift_{args.head_shift_ratio}/lr_{args.ft_head_lr}/l1_lambda_w1_{args.head_l1_lambda}/l1_lambda_w2_{args.head_l1_lambda_2}/seed_{args.head_seed}')
@@ -296,6 +276,7 @@ def train_model():
     os.makedirs(plot_dir, exist_ok=True)
 
     base_model = EigsBackbone(m=d, T=args.T, num_coeffs=num_coeffs, hid_dim=args.hid_dim, input_dim=args.input_dim, num_layers=args.num_layers, mlp_block=args.mlp_block).to(device)
+    base_model.load_state_dict(backbone_ckpt)
     model = EigsEmbedding(base_model, embedding_input_dim=args.embedding_input_dim, args=args).to(device).to(model_dtype)
 
     if args.head_ft_actual_iters == 20:
@@ -327,20 +308,20 @@ def train_model():
     elif args.head_optim == 'adam':
         optimizer = optim.Adam(model.parameters(), lr=args.ft_head_lr)
     elif args.head_optim == 'adamw':
-        optimizer = optim.AdamW(model.parameters(), lr=args.ft_head_lr, weight_decay=(args.finetune_wd if use_wd else 0.0))
+        optimizer = optim.AdamW(model.parameters(), lr=args.ft_head_lr, weight_decay=(args.head_wd if use_wd else 0.0))
 
-    if args.finetune_lr_schedule == 'cosine':
-        if args.finetune_warmup == 0.0:
+    if args.head_lr_schedule == 'cosine':
+        if args.head_warmup == 0.0:
             scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, args.ft_head_epochs, eta_min=0.00001, last_epoch=-1, verbose=False)
         else:
-            num_warmup_steps = int(args.ft_head_epochs * args.finetune_warmup)
+            num_warmup_steps = int(args.ft_head_epochs * args.head_warmup)
             scheduler = get_cosine_schedule_with_warmup(
                 optimizer,
                 num_warmup_steps=num_warmup_steps,
                 num_training_steps=args.ft_head_epochs,
                 eta_min=1e-5
             )
-    elif args.finetune_lr_schedule == 'step_lr':
+    elif args.head_lr_schedule == 'step_lr':
         scheduler = optim.lr_scheduler.StepLR(optimizer, step_size=total_steps, gamma=0.1)  # Reduce LR over time
     else:
         scheduler = None
@@ -353,12 +334,12 @@ def train_model():
         (1000, (False, (10, 100), [5, 10, 25, 50, 100, 200, 500])),
         (2500, (False, (10, 100), [5, 10, 25, 50, 100, 200, 500])),
 
-        # (250, (False, (10, 20), [5, 10, 25])),
-        # (500, (False, (10, 20), [5, 10, 25, 50, 100, 200])),
-        # (1000, (False, (10, 20), [5, 10, 25, 50, 100, 200, 500])),
-        # (1500, (False, (10, 20), [10, 25])),
-        # (2000, (False, (10, 20), [10, 25])),
-        # (2500, (False, (10, 20), [5, 10, 25, 50, 100, 200, 500])),
+        (250, (False, (10, 20), [5, 10, 25])),
+        (500, (False, (10, 20), [5, 10, 25, 50, 100, 200])),
+        (1000, (False, (10, 20), [5, 10, 25, 50, 100, 200, 500])),
+        (1500, (False, (10, 20), [10, 25])),
+        (2000, (False, (10, 20), [10, 25])),
+        (2500, (False, (10, 20), [5, 10, 25, 50, 100, 200, 500])),
 
         # (250, (False, (10, 30), [5, 10, 25])),
         # (500, (False, (10, 30), [5, 10, 25, 50, 100, 200])),
@@ -559,12 +540,12 @@ def train_model():
     print(f"New train dataset shape: {train_dataset.shape}, num batches: {new_num_batches}, batch size: {new_batch_size}, data dim: {data_dim}")
         
     args.eval_dim = 500
-    test_data_dir = os.path.join(args.data_dir, f'eval/dtype_{args.dtype}/shift_{args.finetune_shift_ratio}/dim_{args.eval_dim}_dataset_size_40.pt')
+    test_data_dir = os.path.join(args.data_dir, f'eval/dtype_{args.dtype}/shift_{args.head_shift_ratio}/dim_{args.eval_dim}_dataset_size_40.pt')
     if os.path.exists(test_data_dir):
         # test_dataset = torch.load(test_data_dir)
-        test_dataset = generate_eigs(num_batches=40, batch_size=32, dim=args.eval_dim, device=device, shift_ratio=args.finetune_shift_ratio)
+        test_dataset = generate_eigs(num_batches=40, batch_size=32, dim=args.eval_dim, device=device, shift_ratio=args.head_shift_ratio)
     else:
-        test_dataset = generate_eigs(num_batches=40, batch_size=32, dim=args.eval_dim, device=device, shift_ratio=args.finetune_shift_ratio)
+        test_dataset = generate_eigs(num_batches=40, batch_size=32, dim=args.eval_dim, device=device, shift_ratio=args.head_shift_ratio)
         torch.save(test_dataset, test_data_dir)
 
     test_dataset = test_dataset.view(-1, args.eval_dim).to(device).to(model_dtype)
@@ -644,7 +625,7 @@ def train_model():
         beta = beta_values[:, i]
         A_cheb = (1 + 2 * (test_s_normalized - beta.unsqueeze(-1)) / (beta - test_s_normalized[:, -1]).unsqueeze(-1))/(1 + 2 * (test_s_normalized[:, 0] - test_s_normalized[:, 1]).unsqueeze(-1)/(beta - test_s_normalized[:, -1]).unsqueeze(-1))
         A_cheb, all_cheb_iters = chebyshev_polynomial(A_cheb, T)
-        cheb_max_val, cheb_second_val = get_target_eigs(A_cheb, args)
+        cheb_max_val, cheb_second_val = get_target_eigs(A_cheb, args, test=True)
         tmp = torch.abs(cheb_max_val / cheb_second_val)
         for j in range(len(tmp)):
             if tmp[j] > cheb_gap_list[j]:
@@ -656,15 +637,15 @@ def train_model():
     anchor_interval = args.ft_head_epochs // args.num_layers
     max_train_steps = num_epochs * train_dataset.shape[0]
     eval_interval = max_train_steps // 200
-    loss_name = getattr(args, 'finetune_loss', args.loss)
+    loss_name = getattr(args, 'head_loss', args.loss)
 
     # initial evaluation on test set
     model.eval()
     X_final, coeffs_list, all_X, all_inputs = model(test_spectral_probe, test_s_normalized, test_rand_proj, test_theta, args, train=False, approx_inference=True, actual_iters=args.head_ft_actual_iters)
-    max_val, second_val = get_target_eigs(X_final, args)
+    max_val, second_val = get_target_eigs(X_final, args, test=True)
 
     autospec_gap = torch.mean(torch.clamp(max_val / second_val, min=-2)) # modified by Oleg
-    pi_max_val, pi_second_val = get_target_eigs(test_s_normalized, args)
+    pi_max_val, pi_second_val = get_target_eigs(test_s_normalized, args, test=True)
     pi_gap = torch.mean(pi_max_val / pi_second_val)
     pi_log_gap_list = T * torch.log(pi_max_val / pi_second_val)
     pi_log_gap = torch.mean(pi_log_gap_list)
@@ -680,7 +661,24 @@ def train_model():
         print(f"Base-line: PI Eigen Gap: {pi_gap.item():.6f}| Chebyshev Eigen Gap: {cheb_gap.item():.6f} | Chebyshev Log Eigen Gap Improvement: {cheb_log_objective.item():.6f}")
 
     print('=' * 80)
-    print(f"Initial Evaluation: | Ratio: {autospec_gap.item():.6f} | AutoSpec Log Eigen Gap Improvement: {test_log_improvement.item():.6f} | # negative samples: {test_num_negative}/{len(autospec_log_gap_list)} | PI Ratio: {pi_gap.item():.6f}| Chebyshev Eigen Gap: {cheb_gap.item():.6f} | Chebyshev Log Eigen Gap Improvement: {cheb_log_objective.item():.6f}")
+    print(f"Initial Evaluation on Embedding: | Ratio: {autospec_gap.item():.6f} | AutoSpec Log Eigen Gap Improvement: {test_log_improvement.item():.6f} | # negative samples: {test_num_negative}/{len(autospec_log_gap_list)} | PI Ratio: {pi_gap.item():.6f}| Chebyshev Eigen Gap: {cheb_gap.item():.6f} | Chebyshev Log Eigen Gap Improvement: {cheb_log_objective.item():.6f}")
+    print('=' * 80)
+
+    X_final, coeffs_list, all_X, all_inputs = model(test_spectral_probe, test_s_normalized, test_rand_proj, test_theta, args, train=False, approx_inference=False, actual_iters=args.head_ft_actual_iters)
+    max_val, second_val = get_target_eigs(X_final, args, test=True)
+
+    autospec_gap = torch.mean(torch.clamp(max_val / second_val, min=-2)) # modified by Oleg
+    pi_max_val, pi_second_val = get_target_eigs(test_s_normalized, args, test=True)
+    pi_gap = torch.mean(pi_max_val / pi_second_val)
+    pi_log_gap_list = T * torch.log(pi_max_val / pi_second_val)
+    pi_log_gap = torch.mean(pi_log_gap_list)
+
+    autospec_log_gap_list = torch.clamp(torch.log(max_val / second_val) / pi_log_gap_list, min = -2)
+    test_log_improvement = torch.mean(autospec_log_gap_list)
+    test_num_negative = torch.sum(autospec_log_gap_list < 0).item()
+
+    print('=' * 80)
+    print(f"Initial Evaluation on Backbone: | Ratio: {autospec_gap.item():.6f} | AutoSpec Log Eigen Gap Improvement: {test_log_improvement.item():.6f} | # negative samples: {test_num_negative}/{len(autospec_log_gap_list)} | PI Ratio: {pi_gap.item():.6f}| Chebyshev Eigen Gap: {cheb_gap.item():.6f} | Chebyshev Log Eigen Gap Improvement: {cheb_log_objective.item():.6f}")
     print('=' * 80)
 
     best_log_objective = float('-inf')
@@ -705,12 +703,11 @@ def train_model():
             S_normalized = batch
 
             spectral_probe_batch = approx_eigs[step]
-            if args.finetune_input_values == 'subspace_iter':
-                if not subspace_iter_flag:
-                    print(f"Approximated eigenvalues batch shape: {spectral_probe_batch[:5, :]}")
-                    print(f"Original data: {S_normalized[:5, :5]}, {S_normalized[:5, -5:]}")
-                    print(f"Using subspace iteration approximate eigenvalues as input, shape: {spectral_probe_batch.shape}")
-                    subspace_iter_flag = True
+            if not subspace_iter_flag:
+                print(f"Approximated eigenvalues batch shape: {spectral_probe_batch[:5, :]}")
+                print(f"Original data: {S_normalized[:5, :5]}, {S_normalized[:5, -5:]}")
+                print(f"Using subspace iteration approximate eigenvalues as input, shape: {spectral_probe_batch.shape}")
+                subspace_iter_flag = True
                     
             optimizer.zero_grad()
 
@@ -756,7 +753,7 @@ def train_model():
 
                 train_objective = torch.mean(1 / loss_obj_list).item()
                 curr_lr = scheduler.get_last_lr()[0] if scheduler is not None else args.lr
-                print(f"Training Step {all_train_step} | Epoch {epoch:4d} | Loss: {mean_loss:.6f} | Log Ratio Mean: {train_objective:.6f}, Min: {torch.min(log_ratio_list):.6f}, Max: {torch.max(log_ratio_list):.6f} | Max Ratio Loss Mean: {torch.mean(max_ratio_list):.6f}, Min: {torch.min(max_ratio_list):.6f}, Max: {torch.max(max_ratio_list):.6f} | # negative: {total_negative_sample}/{sample_count} | LR: {curr_lr:.6f}")
+                print(f"Training Step {all_train_step} | Epoch {epoch:4d} | Loss: {mean_loss:.6f} | AutoSpec Log Eigen Gap Improvement: {train_objective:.6f}, Min: {torch.min(log_ratio_list):.6f}, Max: {torch.max(log_ratio_list):.6f} | Max Ratio Loss Mean: {torch.mean(max_ratio_list):.6f}, Min: {torch.min(max_ratio_list):.6f}, Max: {torch.max(max_ratio_list):.6f} | # negative: {total_negative_sample}/{sample_count} | LR: {curr_lr:.6f}")
                 print(f"Gradient Norms: {grad_norm_list}")
                 acc_loss = 0.
                 loss_steps = 0
@@ -778,11 +775,11 @@ def train_model():
         model.eval()
 
         X_final, coeffs_list, all_X, all_inputs = model(test_spectral_probe, test_s_normalized, test_rand_proj, test_theta, args, train=False, actual_iters=args.head_ft_actual_iters)
-        max_val, second_val = get_target_eigs(X_final, args)
+        max_val, second_val = get_target_eigs(X_final, args, test=True)
 
         autospec_gap = torch.mean(torch.clamp(max_val / second_val, min=-2))
 
-        pi_max_val, pi_second_val = get_target_eigs(test_s_normalized, args)
+        pi_max_val, pi_second_val = get_target_eigs(test_s_normalized, args, test=True)
         pi_gap = torch.mean(pi_max_val / pi_second_val)
         pi_log_gap_list = T * torch.log(pi_max_val / pi_second_val)
         first_ratio = torch.mean(pi_log_gap_list)

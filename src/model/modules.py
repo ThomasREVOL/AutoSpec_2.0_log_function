@@ -98,13 +98,13 @@ class OneLayerMLP(nn.Module):
         return coeffs
 
 
-class OneLayerMLPwithNorm(nn.Module):
+class LinearwithNorm(nn.Module):
     def __init__(self, state_dim, hid_dim=None, num_coeffs=3):
         """
         This MLP produces the update coefficients given the latent representation of A and current state.
         Output: [eta, alpha, beta] for this iteration.
         """
-        super(OneLayerMLPwithNorm, self).__init__()
+        super(LinearwithNorm, self).__init__()
         self.mlp = nn.Sequential(
             nn.Linear(state_dim, num_coeffs + 1),
         )
@@ -185,29 +185,29 @@ class EigsEmbeddingLayer(nn.Module):
         self.in_features = in_features
         self.in_dim = in_features * 2
         self.hid_dim = self.in_dim
-        self.k = k
 
-        # self.net_1 = nn.Sequential(
-        #     nn.Linear(self.in_dim, self.hid_dim, bias=False),
-        #     nn.GELU(),
-        #     nn.Linear(self.hid_dim, k, bias=False)
-        # )
-        # self.net_2 = nn.Sequential(
-        #     nn.Linear(self.in_dim, self.hid_dim, bias=False),
-        #     nn.GELU(),
-        #     nn.Linear(self.hid_dim, 4, bias=False)
-        # )
-
-        self.net = nn.Sequential(
+        self.net_1 = nn.Sequential(
             nn.Linear(self.in_dim, self.hid_dim, bias=False),
             nn.GELU(),
-            nn.Linear(self.hid_dim, 5, bias=False)
+            nn.Linear(self.hid_dim, k, bias=False)
         )
+        self.net_2 = nn.Sequential(
+            nn.Linear(self.in_dim, self.hid_dim, bias=False),
+            nn.GELU(),
+            nn.Linear(self.hid_dim, 4, bias=False)
+        )
+
+        # self.net = nn.Sequential(
+        #     nn.Linear(self.in_dim, self.hid_dim, bias=False),
+        #     nn.GELU(),
+        #     nn.Linear(self.hid_dim, 5, bias=False)
+        # )
 
         self.init_modules()
 
     def init_modules(self):
-        for module in [self.net]:
+        # for module in [self.net]:
+        for module in [self.net_1, self.net_2]:
             for layer in module:
                 if isinstance(layer, nn.Linear):
                     nn.init.kaiming_uniform_(layer.weight, a=math.sqrt(5))
@@ -243,6 +243,6 @@ class EigsEmbeddingLayer(nn.Module):
 
     def forward(self, x):
         
-        assert x.shape[-1] == self.in_dim, f"Input shape {x.shape} does not match expected {self.in_dim}"
-        # return torch.concat((self.net_1(x), self.net_2(x)), dim=-1)
-        return self.net(x)
+        # assert x.shape[-1] == self.in_dim, f"Input shape {x.shape} does not match expected {self.in_dim}"
+        return torch.concat((self.net_1(x), self.net_2(x)), dim=-1)
+        # return self.net(x)

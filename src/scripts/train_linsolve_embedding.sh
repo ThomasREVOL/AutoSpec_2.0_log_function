@@ -19,7 +19,7 @@ export OMP_NUM_THREADS=1
 conda init
 conda activate autospec
 
-T=10
+T=15
 num_layers=${T}
 shift_ratio=0.0
 actual_iters=${T}
@@ -28,18 +28,19 @@ num_coeffs=5
 normalize=max
 input_coeffs=False
 
-lr=0.001
-epochs=1250
-loss=log_ratio_exp_cond_4
+mlp_block=linear_norm
 
-finetune_shift_ratio=0.0
-finetune_lr=0.001
+lr=0.0002
+epochs=1500
+loss=log_ratio_exp_cond_16
 
 head_lr=0.001
 head_epochs=500
-head_input_dim=20
+head_input_dim=50
 head_shift_ratio=0.0
 wd=0.01
+
+head_loss=log_ratio_exp_cond_4
 
 cond_eps=1e-8
 cond_relative=True
@@ -68,23 +69,15 @@ python ./train_linsolve_embedding.py \
     --hid_dim 16 \
     --input_dim 5 \
     --num_layers ${num_layers} \
-    --mlp_block mlp_norm \
+    --mlp_block ${mlp_block} \
     --input_values ori_svals \
     --train_data_type mixed \
-    --finetune_loss log_ratio_exp \
-    --finetune_dim 500 \
-    --finetune_epochs 500 \
-    --finetune_bs 50 \
-    --finetune_optim adamw \
-    --finetune_lr ${finetune_lr} \
-    --finetune_data_type mixed \
     --shift_ratio ${shift_ratio} \
-    --finetune_method adapter \
     --data_used failure \
-    --finetune_shift_ratio ${finetune_shift_ratio} \
     --finetune_input_values subspace_iter \
     --objective subspace \
     --approx_tol 1e-4 \
+    --head_loss ${head_loss} \
     --head_lr ${head_lr} \
     --head_optim adamw \
     --head_seed 42 \
