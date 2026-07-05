@@ -1,0 +1,141 @@
+Experiment started: 29-May-2026 20:38:09
+rootDir       = /Users/olegbalabanov/Documents/evaluation_matlab
+matricesDir   = /Users/olegbalabanov/Documents/evaluation_matlab/test_matrices
+outputRootDir = /Users/olegbalabanov/Documents/evaluation_matlab/output_data
+expDir        = /Users/olegbalabanov/Documents/evaluation_matlab/output_data/eigs_ratio_comparison_2026-05-29_203809_final_model_eigs
+modelName     = final_model_eigs
+
+Number of problems to run: 1
+  thermal1
+
+
+============================================================
+Running problem [1/1], seed 2: thermal1
+============================================================
+[Warning: 0 of the 20 requested eigenvalues converged. Specify convergence flag output to determine
+the values that did not converge.] 
+[> In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('eigs', '/Applications/MATLAB_R2024a.app/toolbox/matlab/sparfun/eigs.m', 172)" style="font-weight:bold">eigs</a> (<a href="matlab: opentoline('/Applications/MATLAB_R2024a.app/toolbox/matlab/sparfun/eigs.m',172,0)">line 172</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('run_eigs_ratio_comparison>buildEigsOperator', '/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m', 286)" style="font-weight:bold">run_eigs_ratio_comparison>buildEigsOperator</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m',286,0)">line 286</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('run_eigs_ratio_comparison', '/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m', 83)" style="font-weight:bold">run_eigs_ratio_comparison</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m',83,0)">line 83</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('main', '/Users/olegbalabanov/Documents/evaluation_matlab/main.m', 28)" style="font-weight:bold">main</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/main.m',28,0)">line 28</a>)] 
+[Warning: 0 of the 20 requested eigenvalues converged. Specify convergence flag output to determine
+the values that did not converge.] 
+[> In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('eigs', '/Applications/MATLAB_R2024a.app/toolbox/matlab/sparfun/eigs.m', 172)" style="font-weight:bold">eigs</a> (<a href="matlab: opentoline('/Applications/MATLAB_R2024a.app/toolbox/matlab/sparfun/eigs.m',172,0)">line 172</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('run_eigs_ratio_comparison>buildEigsProbe', '/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m', 317)" style="font-weight:bold">run_eigs_ratio_comparison>buildEigsProbe</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m',317,0)">line 317</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('run_eigs_ratio_comparison', '/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m', 92)" style="font-weight:bold">run_eigs_ratio_comparison</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m',92,0)">line 92</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('main', '/Users/olegbalabanov/Documents/evaluation_matlab/main.m', 28)" style="font-weight:bold">main</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/main.m',28,0)">line 28</a>)] 
+probe=   5  ratio(power)=1.002e+00  ratio(autospec)=1.012e+00  ratio(cheb)=1.011e+00
+[Warning: 0 of the 20 requested eigenvalues converged. Specify convergence flag output to determine
+the values that did not converge.] 
+[> In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('eigs', '/Applications/MATLAB_R2024a.app/toolbox/matlab/sparfun/eigs.m', 172)" style="font-weight:bold">eigs</a> (<a href="matlab: opentoline('/Applications/MATLAB_R2024a.app/toolbox/matlab/sparfun/eigs.m',172,0)">line 172</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('run_eigs_ratio_comparison>buildEigsProbe', '/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m', 317)" style="font-weight:bold">run_eigs_ratio_comparison>buildEigsProbe</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m',317,0)">line 317</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('run_eigs_ratio_comparison', '/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m', 92)" style="font-weight:bold">run_eigs_ratio_comparison</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m',92,0)">line 92</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('main', '/Users/olegbalabanov/Documents/evaluation_matlab/main.m', 28)" style="font-weight:bold">main</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/main.m',28,0)">line 28</a>)] 
+probe=  10  ratio(power)=1.002e+00  ratio(autospec)=1.022e+00  ratio(cheb)=1.020e+00
+[Warning: 0 of the 20 requested eigenvalues converged. Specify convergence flag output to determine
+the values that did not converge.] 
+[> In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('eigs', '/Applications/MATLAB_R2024a.app/toolbox/matlab/sparfun/eigs.m', 172)" style="font-weight:bold">eigs</a> (<a href="matlab: opentoline('/Applications/MATLAB_R2024a.app/toolbox/matlab/sparfun/eigs.m',172,0)">line 172</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('run_eigs_ratio_comparison>buildEigsProbe', '/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m', 317)" style="font-weight:bold">run_eigs_ratio_comparison>buildEigsProbe</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m',317,0)">line 317</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('run_eigs_ratio_comparison', '/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m', 92)" style="font-weight:bold">run_eigs_ratio_comparison</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m',92,0)">line 92</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('main', '/Users/olegbalabanov/Documents/evaluation_matlab/main.m', 28)" style="font-weight:bold">main</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/main.m',28,0)">line 28</a>)] 
+probe=  15  ratio(power)=1.002e+00  ratio(autospec)=1.032e+00  ratio(cheb)=1.028e+00
+[Warning: 0 of the 20 requested eigenvalues converged. Specify convergence flag output to determine
+the values that did not converge.] 
+[> In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('eigs', '/Applications/MATLAB_R2024a.app/toolbox/matlab/sparfun/eigs.m', 172)" style="font-weight:bold">eigs</a> (<a href="matlab: opentoline('/Applications/MATLAB_R2024a.app/toolbox/matlab/sparfun/eigs.m',172,0)">line 172</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('run_eigs_ratio_comparison>buildEigsProbe', '/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m', 317)" style="font-weight:bold">run_eigs_ratio_comparison>buildEigsProbe</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m',317,0)">line 317</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('run_eigs_ratio_comparison', '/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m', 92)" style="font-weight:bold">run_eigs_ratio_comparison</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m',92,0)">line 92</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('main', '/Users/olegbalabanov/Documents/evaluation_matlab/main.m', 28)" style="font-weight:bold">main</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/main.m',28,0)">line 28</a>)] 
+probe=  20  ratio(power)=1.002e+00  ratio(autospec)=1.042e+00  ratio(cheb)=1.036e+00
+[Warning: 0 of the 20 requested eigenvalues converged. Specify convergence flag output to determine
+the values that did not converge.] 
+[> In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('eigs', '/Applications/MATLAB_R2024a.app/toolbox/matlab/sparfun/eigs.m', 172)" style="font-weight:bold">eigs</a> (<a href="matlab: opentoline('/Applications/MATLAB_R2024a.app/toolbox/matlab/sparfun/eigs.m',172,0)">line 172</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('run_eigs_ratio_comparison>buildEigsProbe', '/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m', 317)" style="font-weight:bold">run_eigs_ratio_comparison>buildEigsProbe</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m',317,0)">line 317</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('run_eigs_ratio_comparison', '/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m', 92)" style="font-weight:bold">run_eigs_ratio_comparison</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m',92,0)">line 92</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('main', '/Users/olegbalabanov/Documents/evaluation_matlab/main.m', 28)" style="font-weight:bold">main</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/main.m',28,0)">line 28</a>)] 
+probe=  25  ratio(power)=1.002e+00  ratio(autospec)=1.052e+00  ratio(cheb)=1.045e+00
+[Warning: 0 of the 20 requested eigenvalues converged. Specify convergence flag output to determine
+the values that did not converge.] 
+[> In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('eigs', '/Applications/MATLAB_R2024a.app/toolbox/matlab/sparfun/eigs.m', 172)" style="font-weight:bold">eigs</a> (<a href="matlab: opentoline('/Applications/MATLAB_R2024a.app/toolbox/matlab/sparfun/eigs.m',172,0)">line 172</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('run_eigs_ratio_comparison>buildEigsProbe', '/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m', 317)" style="font-weight:bold">run_eigs_ratio_comparison>buildEigsProbe</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m',317,0)">line 317</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('run_eigs_ratio_comparison', '/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m', 92)" style="font-weight:bold">run_eigs_ratio_comparison</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m',92,0)">line 92</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('main', '/Users/olegbalabanov/Documents/evaluation_matlab/main.m', 28)" style="font-weight:bold">main</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/main.m',28,0)">line 28</a>)] 
+probe=  30  ratio(power)=1.002e+00  ratio(autospec)=1.057e+00  ratio(cheb)=1.051e+00
+[Warning: 0 of the 20 requested eigenvalues converged. Specify convergence flag output to determine
+the values that did not converge.] 
+[> In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('eigs', '/Applications/MATLAB_R2024a.app/toolbox/matlab/sparfun/eigs.m', 172)" style="font-weight:bold">eigs</a> (<a href="matlab: opentoline('/Applications/MATLAB_R2024a.app/toolbox/matlab/sparfun/eigs.m',172,0)">line 172</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('run_eigs_ratio_comparison>buildEigsProbe', '/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m', 317)" style="font-weight:bold">run_eigs_ratio_comparison>buildEigsProbe</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m',317,0)">line 317</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('run_eigs_ratio_comparison', '/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m', 92)" style="font-weight:bold">run_eigs_ratio_comparison</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m',92,0)">line 92</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('main', '/Users/olegbalabanov/Documents/evaluation_matlab/main.m', 28)" style="font-weight:bold">main</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/main.m',28,0)">line 28</a>)] 
+probe=  35  ratio(power)=1.002e+00  ratio(autospec)=1.062e+00  ratio(cheb)=1.058e+00
+[Warning: 0 of the 20 requested eigenvalues converged. Specify convergence flag output to determine
+the values that did not converge.] 
+[> In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('eigs', '/Applications/MATLAB_R2024a.app/toolbox/matlab/sparfun/eigs.m', 172)" style="font-weight:bold">eigs</a> (<a href="matlab: opentoline('/Applications/MATLAB_R2024a.app/toolbox/matlab/sparfun/eigs.m',172,0)">line 172</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('run_eigs_ratio_comparison>buildEigsProbe', '/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m', 317)" style="font-weight:bold">run_eigs_ratio_comparison>buildEigsProbe</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m',317,0)">line 317</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('run_eigs_ratio_comparison', '/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m', 92)" style="font-weight:bold">run_eigs_ratio_comparison</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m',92,0)">line 92</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('main', '/Users/olegbalabanov/Documents/evaluation_matlab/main.m', 28)" style="font-weight:bold">main</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/main.m',28,0)">line 28</a>)] 
+probe=  50  ratio(power)=1.002e+00  ratio(autospec)=1.071e+00  ratio(cheb)=1.073e+00
+[Warning: 0 of the 20 requested eigenvalues converged. Specify convergence flag output to determine
+the values that did not converge.] 
+[> In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('eigs', '/Applications/MATLAB_R2024a.app/toolbox/matlab/sparfun/eigs.m', 172)" style="font-weight:bold">eigs</a> (<a href="matlab: opentoline('/Applications/MATLAB_R2024a.app/toolbox/matlab/sparfun/eigs.m',172,0)">line 172</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('run_eigs_ratio_comparison>buildEigsProbe', '/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m', 317)" style="font-weight:bold">run_eigs_ratio_comparison>buildEigsProbe</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m',317,0)">line 317</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('run_eigs_ratio_comparison', '/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m', 92)" style="font-weight:bold">run_eigs_ratio_comparison</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/experiments/run_eigs_ratio_comparison.m',92,0)">line 92</a>)
+In <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('main', '/Users/olegbalabanov/Documents/evaluation_matlab/main.m', 28)" style="font-weight:bold">main</a> (<a href="matlab: opentoline('/Users/olegbalabanov/Documents/evaluation_matlab/main.m',28,0)">line 28</a>)] 
+probe=  70  ratio(power)=1.002e+00  ratio(autospec)=1.076e+00  ratio(cheb)=1.089e+00
+
+Convergence plots: thermal1, seed 2, probe 20
+eigs_nn_approx: eigs done. flag=0, history columns=0
+             : eigs done. flag=8, history columns=eigs_cheb_approx: eigs done. flag=0, history columns=0
+             : eigs done. flag=9, history columns=eigs_uprec_approx: eigs done. flag=0, history columns=0
+             : eigs done. flag=32, history columns=thermal1             Power iteration      probe=  20 eigenval= 1 its to error 1e-10=  10 its to error 1e-8=   9
+thermal1             AutoSpec             probe=  20 eigenval= 1 its to error 1e-10=   3 its to error 1e-8=   2
+thermal1             Power iteration      probe=  20 eigenval= 2 its to error 1e-10=  11 its to error 1e-8=  10
+thermal1             AutoSpec             probe=  20 eigenval= 2 its to error 1e-10=   3 its to error 1e-8=   3
+thermal1             Power iteration      probe=  20 eigenval= 3 its to error 1e-10=  11 its to error 1e-8=  10
+thermal1             AutoSpec             probe=  20 eigenval= 3 its to error 1e-10=   3 its to error 1e-8=   3
+thermal1             Power iteration      probe=  20 eigenval= 4 its to error 1e-10=  12 its to error 1e-8=  11
+thermal1             AutoSpec             probe=  20 eigenval= 4 its to error 1e-10=   4 its to error 1e-8=   3
+thermal1             Power iteration      probe=  20 eigenval= 5 its to error 1e-10=  18 its to error 1e-8=  17
+thermal1             AutoSpec             probe=  20 eigenval= 5 its to error 1e-10=   4 its to error 1e-8=   4
+thermal1             Power iteration      probe=  20 eigenval= 6 its to error 1e-10=  18 its to error 1e-8=  18
+thermal1             AutoSpec             probe=  20 eigenval= 6 its to error 1e-10=   5 its to error 1e-8=   4
+thermal1             Power iteration      probe=  20 eigenval= 7 its to error 1e-10=  18 its to error 1e-8=  17
+thermal1             AutoSpec             probe=  20 eigenval= 7 its to error 1e-10=   4 its to error 1e-8=   4
+thermal1             Power iteration      probe=  20 eigenval= 8 its to error 1e-10=  19 its to error 1e-8=  18
+thermal1             AutoSpec             probe=  20 eigenval= 8 its to error 1e-10=   5 its to error 1e-8=   4
+thermal1             Power iteration      probe=  20 eigenval= 9 its to error 1e-10=  19 its to error 1e-8=  18
+thermal1             AutoSpec             probe=  20 eigenval= 9 its to error 1e-10=   5 its to error 1e-8=   5
+thermal1             Power iteration      probe=  20 eigenval=10 its to error 1e-10=  19 its to error 1e-8=  18
+thermal1             AutoSpec             probe=  20 eigenval=10 its to error 1e-10=   5 its to error 1e-8=   4
+thermal1             Power iteration      probe=  20 eigenval= 1 its to error 1e-10=  10 its to error 1e-8=   9
+thermal1             AutoSpec             probe=  20 eigenval= 1 its to error 1e-10=   3 its to error 1e-8=   2
+thermal1             Chebyshev            probe=  20 eigenval= 1 its to error 1e-10=   3 its to error 1e-8=   2
+thermal1             Power iteration      probe=  20 eigenval= 2 its to error 1e-10=  11 its to error 1e-8=  10
+thermal1             AutoSpec             probe=  20 eigenval= 2 its to error 1e-10=   3 its to error 1e-8=   3
+thermal1             Chebyshev            probe=  20 eigenval= 2 its to error 1e-10=   3 its to error 1e-8=   3
+thermal1             Power iteration      probe=  20 eigenval= 3 its to error 1e-10=  11 its to error 1e-8=  10
+thermal1             AutoSpec             probe=  20 eigenval= 3 its to error 1e-10=   3 its to error 1e-8=   3
+thermal1             Chebyshev            probe=  20 eigenval= 3 its to error 1e-10=   3 its to error 1e-8=   3
+thermal1             Power iteration      probe=  20 eigenval= 4 its to error 1e-10=  12 its to error 1e-8=  11
+thermal1             AutoSpec             probe=  20 eigenval= 4 its to error 1e-10=   4 its to error 1e-8=   3
+thermal1             Chebyshev            probe=  20 eigenval= 4 its to error 1e-10=   4 its to error 1e-8=   3
+thermal1             Power iteration      probe=  20 eigenval= 5 its to error 1e-10=  18 its to error 1e-8=  17
+thermal1             AutoSpec             probe=  20 eigenval= 5 its to error 1e-10=   4 its to error 1e-8=   4
+thermal1             Chebyshev            probe=  20 eigenval= 5 its to error 1e-10=   5 its to error 1e-8=   4
+thermal1             Power iteration      probe=  20 eigenval= 6 its to error 1e-10=  18 its to error 1e-8=  18
+thermal1             AutoSpec             probe=  20 eigenval= 6 its to error 1e-10=   5 its to error 1e-8=   4
+thermal1             Chebyshev            probe=  20 eigenval= 6 its to error 1e-10=   5 its to error 1e-8=   5
+thermal1             Power iteration      probe=  20 eigenval= 7 its to error 1e-10=  18 its to error 1e-8=  17
+thermal1             AutoSpec             probe=  20 eigenval= 7 its to error 1e-10=   4 its to error 1e-8=   4
+thermal1             Chebyshev            probe=  20 eigenval= 7 its to error 1e-10=   5 its to error 1e-8=   4
+thermal1             Power iteration      probe=  20 eigenval= 8 its to error 1e-10=  19 its to error 1e-8=  18
+thermal1             AutoSpec             probe=  20 eigenval= 8 its to error 1e-10=   5 its to error 1e-8=   4
+thermal1             Chebyshev            probe=  20 eigenval= 8 its to error 1e-10=   5 its to error 1e-8=   5
+thermal1             Power iteration      probe=  20 eigenval= 9 its to error 1e-10=  19 its to error 1e-8=  18
+thermal1             AutoSpec             probe=  20 eigenval= 9 its to error 1e-10=   5 its to error 1e-8=   5
+thermal1             Chebyshev            probe=  20 eigenval= 9 its to error 1e-10=   5 its to error 1e-8=   5
+thermal1             Power iteration      probe=  20 eigenval=10 its to error 1e-10=  19 its to error 1e-8=  18
+thermal1             AutoSpec             probe=  20 eigenval=10 its to error 1e-10=   5 its to error 1e-8=   4
+thermal1             Chebyshev            probe=  20 eigenval=10 its to error 1e-10=   5 its to error 1e-8=   5
+
+All done. Saved experiment folder:
+  /Users/olegbalabanov/Documents/evaluation_matlab/output_data/eigs_ratio_comparison_2026-05-29_203809_final_model_eigs

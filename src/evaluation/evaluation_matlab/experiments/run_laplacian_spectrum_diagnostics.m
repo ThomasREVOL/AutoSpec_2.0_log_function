@@ -1,4 +1,4 @@
-function expDir = run_laplacian_spectrum_diagnostics(outputRootDir, matricesDir)
+function expDir = run_laplacian_spectrum_diagnostics(outputRootDir, matricesDir, modelName)
 %RUN_LAPLACIAN_SPECTRUM_DIAGNOSTICS Plot preconditioned spectra for the Laplacian matrix.
 %
 % It reads laplacian.mat from
@@ -12,6 +12,7 @@ function expDir = run_laplacian_spectrum_diagnostics(outputRootDir, matricesDir)
 arguments
     outputRootDir (1,1) string = ""
     matricesDir (1,1) string = ""
+    modelName (1,1) string = "linsolve_model_15_layer"
 end
 
 experimentsDir = fileparts(mfilename("fullpath"));
@@ -19,7 +20,7 @@ rootDir = fileparts(experimentsDir);
 addpath(rootDir);
 addpath(experimentsDir);
 paths = autospec_transfer_paths();
-config = defaultConfig(paths, outputRootDir, matricesDir);
+config = defaultConfig(paths, outputRootDir, matricesDir, modelName);
 
 addpath(char(config.modelDir));
 addpath(char(config.spectralProbeDir));
@@ -46,10 +47,10 @@ manifest.matlabVersion = version;
 manifest.params = config;
 save(fullfile(expDir, "manifest.mat"), "manifest");
 
-globalSummary = table('Size', [0 9], ...
-    'VariableTypes', ["string","string","double","double","double","double","double","double","double"], ...
+globalSummary = table('Size', [0 11], ...
+    'VariableTypes', ["string","string","double","double","double","double","double","double","double","double","double"], ...
     'VariableNames', {'baseName','method','seed','probeIter','matrixSize','lowerEigenEstimate','upperEigenEstimate', ...
-                      'conditionP','conditionAP'});
+                      'conditionP','conditionAP','buildRuntimeSeconds','diagnosticsRuntimeSeconds'});
 
 fprintf("Number of problems to run: %d\n", numel(config.baseNames));
 for i = 1:numel(config.baseNames)
@@ -91,39 +92,53 @@ for p = 1:numel(config.baseNames)
 
         preprocessFlags = getPreprocessFlags(config.preconditionerType);
         scalingFactorMatrix = buildLeftScaling(matrix, preprocessFlags);
-        inverseScaling = @(x) ((scalingFactorMatrix \ x)' / scalingFactorMatrix)';
+        inversePreconditioner = @(x) ((scalingFactorMatrix \ x)' / scalingFactorMatrix)';
 
         perProblem = cell(1, numel(config.lanczosIterations));
         for j = 1:numel(config.lanczosIterations)
             probeIter = config.lanczosIterations(j);
             rng(seed);
 
-            probeInput = abs(buildSpectralProbeInput(matrixOperator, inverseScaling, matrixSize, config.numProbeValues, probeIter));
-            scalingFactor = probeInput(1);
-            scaledMatrixOperator = @(x) matrixOperator(x) / scalingFactor;
-            scaledProbeInput = probeInput ./ scalingFactor;
+            acceleratorOptions = acceleratorOptionsForConfig(config, probeIter, seed, inversePreconditioner);
+            buildTimer = tic;
+            [neumannMap, neumannInfo] = build_polynomial_accelerator( ...
+                matrix, acceleratorOptions{:}, "Method", "neumann");
+            neumannInfo.buildRuntimeSeconds = toc(buildTimer);
 
-            lowerEigenEstimate = scaledProbeInput(config.numProbeValues * 3) * scalingFactor;
-            upperEigenEstimate = scaledProbeInput(1) * scalingFactor;
+            buildTimer = tic;
+            [classicalChebyshevMap, chebyshevInfo] = build_polynomial_accelerator( ...
+                matrix, acceleratorOptions{:}, "Method", "chebyshev");
+            chebyshevInfo.buildRuntimeSeconds = toc(buildTimer);
 
-            autospecCoefficients = infer_autospec_coefficients_from_probe( ...
-                scaledProbeInput(1:config.numProbeValues * 4), config.modelDir, config.pythonExe);
-            autospecCoefficients = autospecCoefficients(1:config.numAutospecIterations, :);
+            buildTimer = tic;
+            [autospecMap, autospecInfo] = build_polynomial_accelerator( ...
+                matrix, acceleratorOptions{:}, "Method", "autospec", "ModelName", config.modelName);
+            autospecInfo.buildRuntimeSeconds = toc(buildTimer);
 
-            classicalChebyshevMap = ...
-                buildChebyshevPreconditioners(scaledMatrixOperator, inverseScaling, scalingFactor, lowerEigenEstimate, upperEigenEstimate, config);
+            lowerEigenEstimate = autospecInfo.lowerEigenEstimate;
+            upperEigenEstimate = autospecInfo.upperEigenEstimate;
 
-            autospecMap = buildAutospecMap(autospecCoefficients, scaledMatrixOperator, inverseScaling);
-            neumannMap = buildNeumannMap(scaledMatrixOperator, inverseScaling, scalingFactor, upperEigenEstimate, config.neumannDegree);
-
+            diagnosticsTimer = tic;
             spectrumDiagnostics = computeAndPlotPreconditionedSpectra( ...
-                scaledMatrixOperator, neumannMap, classicalChebyshevMap, autospecMap, ...
-                matrix, scalingFactor, figuresDir, baseName, seed, probeIter);
+                matrixOperator, neumannMap, classicalChebyshevMap, autospecMap, ...
+                matrix, autospecInfo.scalingFactor, figuresDir, baseName, seed, probeIter);
+            diagnosticsRuntimeSeconds = toc(diagnosticsTimer);
+
+            spectrumDiagnostics.neumann.buildRuntimeSeconds = neumannInfo.buildRuntimeSeconds;
+            spectrumDiagnostics.chebyshev_classical.buildRuntimeSeconds = chebyshevInfo.buildRuntimeSeconds;
+            spectrumDiagnostics.autospec.buildRuntimeSeconds = autospecInfo.buildRuntimeSeconds;
+            spectrumDiagnostics.neumann.diagnosticsRuntimeSeconds = diagnosticsRuntimeSeconds;
+            spectrumDiagnostics.chebyshev_classical.diagnosticsRuntimeSeconds = diagnosticsRuntimeSeconds;
+            spectrumDiagnostics.autospec.diagnosticsRuntimeSeconds = diagnosticsRuntimeSeconds;
 
             perProblem{j}.matrixSize = matrixSize;
             perProblem{j}.lowerEigenEstimate = lowerEigenEstimate;
             perProblem{j}.upperEigenEstimate = upperEigenEstimate;
             perProblem{j}.probeIter = probeIter;
+            perProblem{j}.neumannInfo = neumannInfo;
+            perProblem{j}.chebyshevInfo = chebyshevInfo;
+            perProblem{j}.autospecInfo = autospecInfo;
+            perProblem{j}.diagnosticsRuntimeSeconds = diagnosticsRuntimeSeconds;
             perProblem{j}.spectrumDiagnostics = spectrumDiagnostics;
 
             globalSummary = [globalSummary; spectrumDiagnosticsToTable( ...
@@ -142,16 +157,15 @@ writetable(globalSummary, fullfile(expDir, "summary_all.csv"));
 fprintf("\nAll done. Saved experiment folder:\n  %s\n", expDir);
 end
 
-function config = defaultConfig(paths, outputRootDir, matricesDir)
+function config = defaultConfig(paths, outputRootDir, matricesDir, modelName)
 config.rootDir = paths.rootDir;
-config.modelName = "linsolve_model_10_layer";
+config.modelName = modelName;
 config.baseNames = {'laplacian'};
 config.seeds = 50;
 config.numAutospecIterations = inferLayerCountFromModelName(config.modelName);
 config.numProbeValues = 20;
-config.chebyshevDegree = config.numAutospecIterations + 1;
-config.neumannDegree = config.chebyshevDegree;
-config.lanczosIterations = 50;
+config.degree = config.numAutospecIterations + 1;
+config.lanczosIterations = 200;
 config.preconditionerType = "none";
 if strlength(matricesDir) == 0
     config.matricesDir = paths.matricesDir;
@@ -171,7 +185,7 @@ end
 function layerCount = inferLayerCountFromModelName(modelName)
 tokens = regexp(char(modelName), '(\d+)[_\s-]*layer', 'tokens', 'once');
 if isempty(tokens)
-    error("Could not infer the number of layers from modelName='%s'. Expected a name like linsolve_model_10_layer.", modelName);
+    error("Could not infer the number of layers from modelName='%s'. Expected a name like linsolve_model_15_layer.", modelName);
 end
 
 layerCount = str2double(tokens{1});
@@ -186,16 +200,16 @@ candidates = strings(0, 1);
 
 envPython = string(strtrim(getenv("AUTOSPEC_PYTHON")));
 if strlength(envPython) > 0
-    candidates(end + 1) = envPython;
+    candidates(end + 1, 1) = envPython;
 end
 
 configuredPython = string(strtrim(paths.pythonExe));
 if strlength(configuredPython) > 0
-    candidates(end + 1) = configuredPython;
+    candidates(end + 1, 1) = configuredPython;
 end
 
-candidates(end + 1) = "python3";
-candidates(end + 1) = "python";
+candidates(end + 1, 1) = "python3";
+candidates(end + 1, 1) = "python";
 candidates = unique(candidates, "stable");
 
 for i = 1:numel(candidates)
@@ -216,6 +230,17 @@ end
 
 function s = shellQuote(x)
 s = ['"' char(string(x)) '"'];
+end
+
+function options = acceleratorOptionsForConfig(config, probeIter, seed, inversePreconditioner)
+options = { ...
+    "ModelDir", config.modelDir, ...
+    "PythonExe", config.pythonExe, ...
+    "M", inversePreconditioner, ...
+    "LanczosIterations", probeIter, ...
+    "NumProbeValues", config.numProbeValues, ...
+    "Degree", config.degree, ...
+    "RandomSeed", seed};
 end
 
 function diagonalSpectrumMatrix = buildDiagonalSpectrumMatrix(matrix, baseName)
@@ -280,73 +305,7 @@ elseif flags.useDiagonalScaling
     s = sqrt(diag(matrix));
     scalingFactorMatrix = spdiags(s, 0, length(s), length(s));
 else
-    scalingFactorMatrix = speye(size(matrix));
-end
-end
-
-function probeInput = buildSpectralProbeInput(matrixOperator, inverseScaling, matrixSize, numProbeValues, lanczosIterations)
-options.n = matrixSize;
-options.return_Q = 0;
-options.Binv = inverseScaling;
-options.generalized = true;
-out = lanczos_extremal_ritz(matrixOperator, lanczosIterations, numProbeValues, randn(matrixSize, 1), options);
-[~, smallEigenSortIndex] = sort(abs(out.theta_small), "descend");
-probeInput(1:numProbeValues) = out.theta_large;
-probeInput(numProbeValues + 1:2 * numProbeValues) = out.res_large;
-probeInput(2 * numProbeValues + 1:3 * numProbeValues) = out.theta_small(smallEigenSortIndex);
-probeInput(3 * numProbeValues + 1:4 * numProbeValues) = out.res_small(smallEigenSortIndex);
-probeInput = full(probeInput);
-end
-
-function classicalMap = buildChebyshevPreconditioners(matrixOperator, inverseScaling, scalingFactor, lowerEigenEstimate, upperEigenEstimate, config)
-classicalMidpoint = (lowerEigenEstimate + upperEigenEstimate) / 2;
-spectralRadius = (upperEigenEstimate - lowerEigenEstimate) / 2;
-
-classicalRhos = chebyshevRhos(classicalMidpoint, spectralRadius, config.chebyshevDegree + 1);
-recurrenceOp = @(x) scalingFactor * matrixOperator(inverseScaling(x));
-
-classicalMap = @(y) inverseScaling(applyChebyshevRecurrence(recurrenceOp, classicalMidpoint, spectralRadius, classicalRhos, y, config.chebyshevDegree));
-end
-
-function rhos = chebyshevRhos(mid, spectralRadius, matrixSize)
-sigma = mid / spectralRadius;
-rhos = zeros(1, matrixSize);
-rhos(1) = 1 / (2 * sigma - 1 / sigma);
-for i = 2:matrixSize
-    rhos(i) = 1 / (2 * sigma - rhos(i - 1));
-end
-end
-
-function autospecMap = buildAutospecMap(coefficients, matrixOperator, inverseScaling)
-coefficientMatrix = double(coefficients);
-autospecMap = @(x) inverseScaling(applyAutospecPolynomial(x, @(t) matrixOperator(inverseScaling(t)), coefficientMatrix, 1));
-end
-
-function neumannMap = buildNeumannMap(matrixOperator, inverseScaling, scalingFactor, upperEigenEstimate, degree)
-if ~(isfinite(upperEigenEstimate) && upperEigenEstimate > 0)
-    error("Neumann scaling must be positive and finite.");
-end
-recurrenceOp = @(x) scalingFactor * matrixOperator(inverseScaling(x));
-neumannMap = @(y) inverseScaling(applyNeumannInverse(recurrenceOp, y, upperEigenEstimate, degree));
-end
-
-function solution = applyNeumannInverse(operator, residual, beta, degree)
-term = residual / beta;
-solution = term;
-for k = 1:degree
-    term = term - operator(term) / beta;
-    solution = solution + term;
-end
-end
-
-function solution = applyChebyshevRecurrence(operator, midpoint, spectralRadius, rhos, residual, chebyshevDegree)
-previousSolution = residual / midpoint;
-solution = (2 * rhos(1) / spectralRadius) * (2 * residual - operator(residual) / midpoint);
-for k = 2:chebyshevDegree
-    correction = (2 / spectralRadius) * (residual - operator(solution));
-    nextSolution = rhos(k + 1) * (2 * (midpoint / spectralRadius) * solution - rhos(k) * previousSolution + correction);
-    previousSolution = solution;
-    solution = nextSolution;
+    scalingFactorMatrix = speye(size(matrix, 1), size(matrix, 2));
 end
 end
 
@@ -358,7 +317,7 @@ methods = {
 };
 
 matrixSize = size(matrix, 1);
-operatorEigenvalues = full(diag(matrix)) / scalingFactor;
+operatorEigenvalues = full(diag(matrix));
 diagnostics = struct();
 for i = 1:size(methods, 1)
     methodName = methods{i, 1};
@@ -387,15 +346,16 @@ end
 
 function summaryTable = spectrumDiagnosticsToTable(diagnostics, baseName, seed, probeIter, matrixSize, lowerEigenEstimate, upperEigenEstimate)
 methodNames = ["neumann", "chebyshev_classical", "autospec"];
-summaryTable = table('Size', [0 9], ...
-    'VariableTypes', ["string","string","double","double","double","double","double","double","double"], ...
+summaryTable = table('Size', [0 11], ...
+    'VariableTypes', ["string","string","double","double","double","double","double","double","double","double","double"], ...
     'VariableNames', {'baseName','method','seed','probeIter','matrixSize','lowerEigenEstimate','upperEigenEstimate', ...
-                      'conditionP','conditionAP'});
+                      'conditionP','conditionAP','buildRuntimeSeconds','diagnosticsRuntimeSeconds'});
 
 for i = 1:numel(methodNames)
     methodName = methodNames(i);
     summaryTable = [summaryTable; {string(baseName), methodName, seed, probeIter, matrixSize, ...
-        lowerEigenEstimate, upperEigenEstimate, diagnostics.(methodName).conditionP, diagnostics.(methodName).conditionAP}]; %#ok<AGROW>
+        lowerEigenEstimate, upperEigenEstimate, diagnostics.(methodName).conditionP, diagnostics.(methodName).conditionAP, ...
+        diagnostics.(methodName).buildRuntimeSeconds, diagnostics.(methodName).diagnosticsRuntimeSeconds}]; %#ok<AGROW>
 end
 end
 
@@ -446,32 +406,4 @@ if maxValue == 0 || ~isfinite(maxValue)
 else
     normalized = values / maxValue;
 end
-end
-
-function y = applyAutospecPolynomial(x, matrix, coefficientMatrix, operatorNorm)
-numCoefficients = size(coefficientMatrix, 2);
-if ~ismember(numCoefficients, [4 5])
-    error("Unsupported coefficient width: %d", numCoefficients);
-end
-
-normalizedMatrix = @(t) matrix(t) / operatorNorm;
-accumulatorVector = x;
-previousVector = x;
-currentVector = normalizedMatrix(x);
-for i = 1:size(coefficientMatrix, 1)
-    c = coefficientMatrix(i, :);
-    operatorAppliedVector = normalizedMatrix(currentVector);
-    oldCurrentVector = currentVector;
-    if numCoefficients == 4
-        nextCurrentVector = c(1) * x + c(2) * previousVector + c(3) * currentVector + c(4) * operatorAppliedVector;
-        nextAccumulatorVector = accumulatorVector;
-    else
-        nextCurrentVector = c(1) * accumulatorVector + c(2) * previousVector + c(3) * currentVector + c(4) * operatorAppliedVector;
-        nextAccumulatorVector = accumulatorVector + c(5) * currentVector;
-    end
-    currentVector = nextCurrentVector;
-    previousVector = oldCurrentVector;
-    accumulatorVector = nextAccumulatorVector;
-end
-y = currentVector;
 end

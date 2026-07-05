@@ -1,0 +1,22 @@
+Experiment started: 29-May-2026 20:42:41
+rootDir       = /Users/olegbalabanov/Documents/evaluation_matlab
+matricesDir   = /Users/olegbalabanov/Documents/evaluation_matlab/test_matrices
+outputRootDir = /Users/olegbalabanov/Documents/evaluation_matlab/output_data
+expDir        = /Users/olegbalabanov/Documents/evaluation_matlab/output_data/laplacian_experiment_2026-05-29_204241_linsolve_model_15_layer
+modelName     = linsolve_model_15_layer
+
+Number of problems to run: 1
+  laplacian
+
+
+============================================================
+Running problem [1/1], seed 50: laplacian
+============================================================
+WARNING: Computing full eigenspectrum for laplacian (n=6084). This is very expensive and may take a long time.
+Diagonal spectrum matrix size after unique eigenvalues: 5972
+neumann                  cond(P)=1.695e+01 cond(AP)=1.492e+02
+chebyshev_classical      cond(P)=2.255e+03 cond(AP)=9.568e+00
+autospec                 cond(P)=1.930e+02 cond(AP)=1.322e+01
+
+All done. Saved experiment folder:
+  /Users/olegbalabanov/Documents/evaluation_matlab/output_data/laplacian_experiment_2026-05-29_204241_linsolve_model_15_layer

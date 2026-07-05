@@ -7,12 +7,17 @@ function paths = autospec_transfer_paths()
 
 paths.rootDir = string(fileparts(mfilename("fullpath")));
 paths.modelDir = fullfile(paths.rootDir, "pytorch_model");
+paths.checkpointsDir = fullfile(paths.modelDir, "checkpoints");
 paths.matlabHelpersDir = fullfile(paths.rootDir, "matlab_helpers");
 paths.spectralProbeDir = paths.matlabHelpersDir;
 paths.matricesDir = fullfile(paths.rootDir, "test_matrices");
 paths.outputRootDir = fullfile(paths.rootDir, "output_data");
 
-% Leave empty to auto-detect from AUTOSPEC_PYTHON, python3, then python.
-% Set this when MATLAB's default Python cannot import torch.
-paths.pythonExe = "";
+% Prefer an explicit environment override; otherwise use the local autospec
+% Conda environment for this machine when it exists.
+paths.pythonExe = string(strtrim(getenv("AUTOSPEC_PYTHON")));
+localPython = fullfile(string(getenv("HOME")), "miniconda3", "envs", "autospec", "bin", "python");
+if strlength(paths.pythonExe) == 0 && isfile(localPython)
+    paths.pythonExe = localPython;
+end
 end

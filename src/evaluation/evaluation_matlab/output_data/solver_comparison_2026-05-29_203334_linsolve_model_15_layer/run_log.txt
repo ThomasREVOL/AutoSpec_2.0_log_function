@@ -1,0 +1,105 @@
+Experiment started: 29-May-2026 20:33:34
+rootDir       = /Users/olegbalabanov/Documents/evaluation_matlab
+matricesDir   = /Users/olegbalabanov/Documents/evaluation_matlab/test_matrices
+outputRootDir = /Users/olegbalabanov/Documents/evaluation_matlab/output_data
+expDir        = /Users/olegbalabanov/Documents/evaluation_matlab/output_data/solver_comparison_2026-05-29_203334_linsolve_model_15_layer
+modelName     = linsolve_model_15_layer
+
+Number of problems to run: 3
+  laplacian
+  thermal1
+  parabolic_fem
+
+
+============================================================
+Running problem [1/3], seed 50: laplacian
+============================================================
+unaccelerated: start relres(true)=1.0000e+00
+unaccelerated: it= 234, flag=0, relres(true)=9.4538e-09
+unaccelerated: it= 366, flag=0, relres(true)=9.6496e-15
+unaccelerated: solve runtime 0.032 seconds
+neumann: start relres(true)=1.0000e+00
+neumann: it=  57, flag=0, relres(true)=5.8276e-09
+neumann: it=  88, flag=0, relres(true)=9.0476e-15
+neumann: solve runtime 0.124 seconds
+chebyshev_classical: start relres(true)=1.0000e+00
+chebyshev_classical: it=  28, flag=0, relres(true)=6.2805e-09
+chebyshev_classical: it=  48, flag=0, relres(true)=5.7428e-15
+chebyshev_classical: solve runtime 0.070 seconds
+autospec: start relres(true)=1.0000e+00
+autospec: it=  17, flag=0, relres(true)=3.8124e-09
+autospec: it=  26, flag=0, relres(true)=2.1464e-15
+autospec: solve runtime 0.045 seconds
+
+==================== Summary (laplacian, seed 50, probe 200) ====================
+unaccelerated            its= 366 flag=0 final(true)=9.650e-15
+neumann                  its=  88 flag=0 final(true)=9.048e-15
+chebyshev_classical      its=  48 flag=0 final(true)=5.743e-15
+autospec                 its=  26 flag=0 final(true)=2.146e-15
+unaccelerated            build=0.000s solve=0.032s
+neumann                  build=0.097s solve=0.124s
+chebyshev_classical      build=0.079s solve=0.070s
+autospec                 build=0.792s solve=0.045s
+
+============================================================
+Running problem [2/3], seed 50: thermal1
+============================================================
+unaccelerated: start relres(true)=1.0000e+00
+unaccelerated: it=1473, flag=0, relres(true)=9.9796e-09
+unaccelerated: it=2303, flag=0, relres(true)=9.8801e-15
+unaccelerated: solve runtime 3.490 seconds
+neumann: start relres(true)=1.0000e+00
+neumann: it= 357, flag=0, relres(true)=9.8107e-09
+neumann: it= 563, flag=0, relres(true)=9.4259e-15
+neumann: solve runtime 9.996 seconds
+chebyshev_classical: start relres(true)=1.0000e+00
+chebyshev_classical: it= 163, flag=0, relres(true)=9.5785e-09
+chebyshev_classical: it= 270, flag=0, relres(true)=9.5002e-15
+chebyshev_classical: solve runtime 5.279 seconds
+autospec: start relres(true)=1.0000e+00
+autospec: it= 104, flag=0, relres(true)=6.3442e-09
+autospec: it= 152, flag=0, relres(true)=9.2540e-15
+autospec: solve runtime 2.743 seconds
+
+==================== Summary (thermal1, seed 50, probe 200) ====================
+unaccelerated            its=2303 flag=0 final(true)=9.880e-15
+neumann                  its= 563 flag=0 final(true)=9.426e-15
+chebyshev_classical      its= 270 flag=0 final(true)=9.500e-15
+autospec                 its= 152 flag=0 final(true)=9.254e-15
+unaccelerated            build=0.000s solve=3.490s
+neumann                  build=0.502s solve=9.996s
+chebyshev_classical      build=0.826s solve=5.279s
+autospec                 build=1.435s solve=2.743s
+
+============================================================
+Running problem [3/3], seed 50: parabolic_fem
+============================================================
+unaccelerated: start relres(true)=1.0000e+00
+unaccelerated: it=2827, flag=0, relres(true)=9.8632e-09
+unaccelerated: it=5000, flag=0, relres(true)=9.9622e-15
+unaccelerated: solve runtime 39.496 seconds
+neumann: start relres(true)=1.0000e+00
+neumann: it= 677, flag=0, relres(true)=9.9868e-09
+neumann: it=1183, flag=0, relres(true)=9.9112e-15
+neumann: solve runtime 116.177 seconds
+chebyshev_classical: start relres(true)=1.0000e+00
+chebyshev_classical: it= 179, flag=0, relres(true)=9.2465e-09
+chebyshev_classical: it= 309, flag=0, relres(true)=9.7570e-15
+chebyshev_classical: solve runtime 31.996 seconds
+autospec: start relres(true)=1.0000e+00
+autospec: it= 196, flag=0, relres(true)=9.6307e-09
+autospec: it= 337, flag=0, relres(true)=9.0993e-15
+autospec: solve runtime 33.625 seconds
+
+==================== Summary (parabolic_fem, seed 50, probe 200) ====================
+unaccelerated            its=5000 flag=0 final(true)=9.962e-15
+neumann                  its=1183 flag=0 final(true)=9.911e-15
+chebyshev_classical      its= 309 flag=0 final(true)=9.757e-15
+autospec                 its= 337 flag=0 final(true)=9.099e-15
+unaccelerated            build=0.000s solve=39.496s
+neumann                  build=2.000s solve=116.177s
+chebyshev_classical      build=1.986s solve=31.996s
+autospec                 build=2.640s solve=33.625s
+
+All done. Saved experiment folder:
+  /Users/olegbalabanov/Documents/evaluation_matlab/output_data/solver_comparison_2026-05-29_203334_linsolve_model_15_layer

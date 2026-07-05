@@ -1,10 +1,13 @@
-# AutoSpec Transfer Experiment
+# AutoSpec MATLAB Experiments
 
 This folder is a self-contained transfer package for basic AutoSpec experiments
 
 ## Contents
 
 - `main.m` -  runs two experiments.
+- `build_polynomial_accelerator.m` - user-facing builder for Neumann,
+  Chebyshev, or AutoSpec polynomial accelerators. It returns the accelerator as
+  a MATLAB operator.
 - `experiments/run_solver_comparison.m` - linear-solve comparison for the AutoSpec model.
 - `experiments/run_laplacian_spectrum_diagnostics.m` - Laplacian-focused spectrum diagnostics; 
 - `autospec_transfer_paths.m` - central path configuration for all package directories and the Python executable.
@@ -14,6 +17,58 @@ This folder is a self-contained transfer package for basic AutoSpec experiments
 - `pytorch_model/infer_autospec_coefficients.py` - Python inference entrypoint called by MATLAB.
 - `pytorch_model/linsolve_model_10_layer.pth` - AutoSpec model checkpoint.
 - `test_matrices/*.mat` - matrix files used by the default experiment.
+
+## Build a Polynomial Accelerator
+
+Use `build_polynomial_accelerator.m` when you want to construct one accelerator
+directly for your own matrix or matrix-vector operator.
+
+For an explicit matrix:
+
+```matlab
+cd src/evaluation/evaluation_matlab
+
+A = Problem.A;
+[P, info] = build_polynomial_accelerator(A, Method="chebyshev", Degree=11);
+
+r = randn(size(A, 1), 1);
+z = P(r);
+```
+
+For a matrix-vector operator:
+
+```matlab
+Afun = @(x) A*x;
+[P, info] = build_polynomial_accelerator(Afun, MatrixSize=size(A, 1), ...
+    Method="neumann", Degree=11);
+```
+
+For a matrix-vector operator with a first-level inverse preconditioner `P1`:
+
+```matlab
+Afun = @(x) A*x;
+P1 = @(x) Dinv*x;   % or use a matrix containing the inverse preconditioner
+
+[P, info] = build_polynomial_accelerator(Afun, MatrixSize=size(A, 1), ...
+    Method="chebyshev", Degree=11, M=P1);
+```
+
+For AutoSpec, provide the checkpoint name with `ModelName`:
+
+```matlab
+[P, info] = build_polynomial_accelerator(A, Method="autospec", ...
+    Degree=11, ModelName="linsolve_model_10_layer");
+```
+
+`Degree` is shared across methods for fair matvec accounting: Neumann and
+Chebyshev use `Degree` operator applications, while AutoSpec uses `Degree - 1`
+network iterations plus its initial operator application. 
+```
+
+The returned `info` struct includes spectral probe data, eigenvalue estimates,
+the selected degrees, and runtime breakdowns such as
+`probeRuntimeSeconds`, `coefficientInferenceRuntimeSeconds`, and
+`totalBuildRuntimeSeconds`.
 
 ## Run
 
