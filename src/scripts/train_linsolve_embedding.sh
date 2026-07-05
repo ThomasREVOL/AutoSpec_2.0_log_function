@@ -19,7 +19,7 @@ export OMP_NUM_THREADS=1
 conda init
 conda activate autospec
 
-T=15
+T="${BACKBONE_LAYERS:-15}"
 num_layers=${T}
 shift_ratio=0.0
 actual_iters=${T}
@@ -30,17 +30,17 @@ input_coeffs=False
 
 mlp_block=linear_norm
 
-lr=0.0002
-epochs=1500
-loss=log_ratio_exp_cond_16
+lr="${BACKBONE_LR:-0.0002}"
+epochs="${BACKBONE_EPOCHS:-1500}"
+loss="${BACKBONE_LOSS:-log_ratio_exp_cond_16}"
 
-head_lr=0.001
-head_epochs=500
-head_input_dim=50
+head_lr="${HEAD_LR:-0.001}"
+head_epochs="${HEAD_EPOCHS:-500}"
+head_input_dim="${HEAD_INPUT_DIM:-20}"
 head_shift_ratio=0.0
 wd=0.01
 
-head_loss=log_ratio_exp_cond_4
+head_loss="${HEAD_LOSS:-log_ratio_exp_cond_4}"
 
 cond_eps=1e-8
 cond_relative=True

@@ -28,7 +28,6 @@ AutoSpec/
     ├── train_linsolve_embedding.py
     ├── train_eigs_backbone.py
     └── train_eigs_embedding.py
-    
 ```
 
 - `checkpoints/`: packaged trained checkpoint used by the example evaluation workflow, containing a trained 10-layer AutoSpec model `./checkpoints/linsolve_model_10_layer.pth`.
@@ -46,6 +45,12 @@ AutoSpec/
 ### Step 1: Training Backbone Model (Pre-training)
 To run the training script for the backbone model, simply run the following command:
 ```bash
+# To train a 10-layer backbone
+export BACKBONE_LAYERS="10" BACKBONE_LR="0.0005" BACKBONE_EPOCHS="1300" BACKBONE_LOSS="log_ratio_exp_cond_8" \
+CUDA_VISIBLE_DEVICES=0 bash ./src/scripts/train_linsolve_backbone.sh
+
+# To train a 15-layer backbone
+export BACKBONE_LAYERS="15" BACKBONE_LR="0.0002" BACKBONE_EPOCHS="1500" BACKBONE_LOSS="log_ratio_exp_cond_16" \
 CUDA_VISIBLE_DEVICES=0 bash ./src/scripts/train_linsolve_backbone.sh
 ```
 You can also specify hyperparameters in `train_linsolve_backbone.sh`, such as `lr`, 'epochs', `loss`, `input_dim`, `num_coeffs`, etc. The current configurations are set to the hyperparameters for training a good backbone model, which can be further tuned for better performance. 
@@ -53,6 +58,12 @@ You can also specify hyperparameters in `train_linsolve_backbone.sh`, such as `l
 ### Step 2: Training Embedding Layer (Post-training)
 To run the training script for the embedding layer, simply run the following command:
 ```bash
+# Train the embedding layer for the 10-layer backbone
+export BACKBONE_LAYERS="10" BACKBONE_LR="0.0005" BACKBONE_EPOCHS="1300" BACKBONE_LOSS="log_ratio_exp_cond_8" HEAD_LR="0.001" HEAD_EPOCHS="500" HEAD_LOSS="log_ratio_exp_cond_8" HEAD_INPUT_DIM="20" \
+CUDA_VISIBLE_DEVICES=0 bash ./src/scripts/train_linsolve_embedding.sh
+
+# Train the embedding layer for the 15-layer backbone
+export BACKBONE_LAYERS="15" BACKBONE_LR="0.0002" BACKBONE_EPOCHS="1500" BACKBONE_LOSS="log_ratio_exp_cond_16" HEAD_LR="0.001" HEAD_EPOCHS="500" HEAD_LOSS="log_ratio_exp_cond_2" HEAD_INPUT_DIM="20" \
 CUDA_VISIBLE_DEVICES=0 bash ./src/scripts/train_linsolve_embedding.sh
 ```
 Same as the backbone training script, you can also specify hyperparameters in `train_linsolve_embedding.sh`. The current configurations are set to the hyperparameters for training a good embedding layer, which can be further tuned for better performance.
