@@ -3,8 +3,6 @@ import math
 import torch
 import torch.nn as nn
 
-from utils.train_utils import extend_tensor_rows_nonuniform
-
 
 class LinsolveEmbeddingLayer(nn.Module):
     def __init__(self, in_features, k=5):

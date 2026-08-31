@@ -849,9 +849,9 @@ def main():
         help='input dimension used by the AutoSpec backbone model '
         '(default: 5)')
     parser.add_argument(
-        '--autospec_num_coeffs', type=int, default=4,
+        '--autospec_num_coeffs', type=int, default=5,
         help='number of coefficients predicted by the AutoSpec model '
-        '(default: 4)')
+        '(default: 5)')
     parser.add_argument(
         '--autospec_run_scipy_cg', action='store_true',
         help='also run SciPy CG with the AutoSpec linear operator '

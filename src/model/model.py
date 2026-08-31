@@ -91,7 +91,7 @@ class LinsolveBackbone(nn.Module):
             all_X: A list of all intermediate states.
         """
         num_actual_iters = actual_iters if actual_iters is not None else self.T
-        tmp = A.clone().to(device)
+        tmp = A.clone()
 
         dim = tmp.shape[-1]
         coeffs_list = []
@@ -240,7 +240,7 @@ class EigsBackbone(nn.Module):
             coeffs_list: A list of the coefficient outputs from each iteration.
         """
         num_actual_iters = actual_iters if actual_iters is not None else self.T
-        tmp = A.clone().to(device)
+        tmp = A.clone()
 
         if not train:
             tmp_norm = aq_norm(tmp, rand_proj, theta)
