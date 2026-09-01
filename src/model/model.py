@@ -25,7 +25,7 @@ def aq_norm(tmp, rand_proj, theta):
     Args:
         tmp (torch.Tensor): Input tensor of shape (batch_size, n), representing a batch of diagonal matrices.
         rand_proj (torch.Tensor): Random projection matrix of shape (batch_size, n, m).
-        theta (torch.Tensor): Orthogonal matrix of shape (batch_size, m, m).
+        theta (torch.Tensor): Gaussian sketch of shape (batch_size, n, 4*m).
     Returns:
         torch.Tensor: The AQ norm of the input tensor tmp.
     """
