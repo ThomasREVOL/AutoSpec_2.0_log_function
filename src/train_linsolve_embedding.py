@@ -633,7 +633,7 @@ def train_model():
                     pa_cond_no_eps = max_autospec_pa / min_autospec_pa
                     p_cond_no_eps = max_p / min_p
                     a_cond_no_eps = max_a / min_a
-                    cond_ratio = p_cond_no_eps * pa_cond_no_eps / a_cond_no_eps
+                    cond_ratio = p_cond * pa_cond / a_cond
                     # if not all(cond_ratio >= 1):
                     #     print(f"Warning: Condition ratio should be always greater or equal than 1., but get min {cond_ratio.min().item()} at step {all_train_step}, total number of <1 samples: {len(torch.where(cond_ratio < 1)[0])}.")
                     # # check if X_final has negative values
