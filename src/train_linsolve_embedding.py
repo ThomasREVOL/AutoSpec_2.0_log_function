@@ -694,7 +694,7 @@ def train_model():
 
         test_loss_obj_list = torch.log(autospec_residual_errorss) / log_neumann_error
         test_log_objective = torch.mean(test_loss_obj_list)
-        test_num_negative = torch.sum(ori_residual_error > 1).item()
+        test_num_negative = torch.sum(autospec_residual_errorss > 1).item()
 
         print('=' * 80)
         print(f"Evaluation: Epoch {epoch:4d} | Loss: {mean_loss:.6f} | AutoSpec Residual Error Mean: {torch.mean(autospec_residual_errorss):.6f} | AutoSpec Log Improvement: {test_log_objective.item():.6f} # Failure samples: {test_num_negative}/{len(test_loss_obj_list)} | Chebyshev Log Improvement: {cheb_log_objective.item():.6f}")
