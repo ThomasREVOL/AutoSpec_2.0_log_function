@@ -613,14 +613,9 @@ def train_model():
             sample_count += batch.shape[0]
 
             if all_train_step % 50 == 0:
-                # check if model has iterative_mlps
-                if hasattr(model, 'iterative_mlps'):
-                    iter_model = model
-                else:
-                    assert hasattr(model, 'base_model'), "Model should have either iterative_mlps or base_model."
-                    iter_model = model.base_model
+                grad_target = model.combinator if hasattr(model, 'combinator') else model
                 # compute gradient norm
-                total_norm, grad_norm_list = compute_grad_norm(iter_model, norm_type=2)
+                total_norm, grad_norm_list = compute_grad_norm(grad_target, norm_type=2)
 
                 loss_obj_list, p_cond_penalty, loss_cond_penalty, a_cond, p_cond, pa_cond, autospec_pa = loss_dict['loss_obj_list'], loss_dict['p_cond_penalty'], loss_dict['loss_cond_penalty'], loss_dict['a_cond'], loss_dict['p_cond'], loss_dict['pa_cond'], loss_dict['autospec_pa']
 
@@ -629,7 +624,7 @@ def train_model():
                 curr_lr = scheduler.get_last_lr()[0] if scheduler is not None else args.lr
 
                 train_log_str = f"Training Step {all_train_step} | Epoch {epoch:4d} | Loss: {mean_loss:.6f} | Objective Loss: {loss_obj:.6f} | Regularization Loss: {loss_reg.item():.6f} | Train Objective: {train_objective:.6f} | No cond(P) penalty | # negative: {total_negative_sample}/{sample_count} | LR: {curr_lr:.6f}"
-                # print(f"Gradient Norms: {grad_norm_list}")
+                print(f"Gradient Norms: {grad_norm_list}")
                 if 'cond' in args.head_loss:
                     train_log_str = train_log_str.replace("No cond(P) penalty", f"cond(P) penalty: {p_cond_penalty.item():.4f}, weighted cond(P) penalty: {loss_cond_penalty.item():.4f}")
                     max_autospec_pa, min_autospec_pa = torch.max(torch.abs(autospec_pa), dim=1).values, torch.min(torch.abs(autospec_pa), dim=1).values
