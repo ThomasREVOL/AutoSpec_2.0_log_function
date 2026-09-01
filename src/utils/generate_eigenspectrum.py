@@ -150,7 +150,7 @@ def generate_linsolve(num_batches, batch_size, dim, device='cpu', shift_ratio=0.
         if spec[1] >= min_second_eig and spec[1] <= max_second_eig:
             dataset[total_samples] = spec
             total_samples += 1
-    print(f":heavy_check_mark: Collected {num_samples} valid spectra after {tries} attempts.")
+    print(f"Collected {num_samples} valid spectra after {tries} attempts.")
     dataset = dataset.view(num_batches, batch_size, dim)
     return dataset
 
