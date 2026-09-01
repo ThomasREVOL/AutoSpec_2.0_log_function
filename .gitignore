@@ -8,3 +8,17 @@ src/autospec_eval/dump/
 
 # MATLAB evaluation outputs
 evaluation/matlab/AutoSpec_experiments_transfer/output_data/
+
+# Python bytecode cache
+__pycache__/
+*.pyc
+
+# Generated experiment checkpoints and eval outputs (config-path-encoded,
+# regenerated per run -- not the shipped pretrained .pth files elsewhere in checkpoints/)
+checkpoints/randnla/
+checkpoints/randnla_BASELINE_*/
+checkpoints/suitesparse_eval/
+checkpoints/suitesparse_eval_BASELINE_*/
+
+# Downloaded SuiteSparse matrix cache
+data/
