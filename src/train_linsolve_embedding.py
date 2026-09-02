@@ -467,7 +467,7 @@ def train_model():
     all_loss_dict = {}
     
     base_rand_proj = torch.randn(args.eval_dim, sketch_dim, device=device, dtype=train_dataset.dtype) / np.sqrt(sketch_dim)
-    base_theta = torch.randn(args.eval_dim, sketch_dim * 4, device=device, dtype=train_dataset.dtype) / np.sqrt(sketch_dim * 4) 
+    base_theta = torch.randn(args.eval_dim, sketch_dim * 4, device=device, dtype=train_dataset.dtype) / np.sqrt(sketch_dim * 4)   
 
     test_rand_proj = base_rand_proj.unsqueeze(0).expand(test_s_normalized.shape[0], -1, -1)
     test_theta = base_theta.unsqueeze(0).expand(test_s_normalized.shape[0], -1, -1)
@@ -479,7 +479,7 @@ def train_model():
     print(f"Approximated eigenvalue dataset: {approx_train_dataset.shape}")
     approx_eigs = approx_train_dataset
 
-    approx_eigs_test = compute_spectral_probe_input(test_s_normalized, args.head_input_dim, max_iters=50, l_idx_1=l_idx_1, l_idx_2=l_idx_2, approx_tol=args.approx_tol)
+    approx_eigs_test = compute_spectral_probe_input(test_s_normalized, args.head_input_dim, max_iters=50, l_idx_1=args.head_input_dim + 10, l_idx_2=args.head_input_dim + 20, approx_tol=args.approx_tol)
 
     cheb_p = chebyshev_iteration(test_s_normalized, T)
     cheb_pa = cheb_p * test_s_normalized
