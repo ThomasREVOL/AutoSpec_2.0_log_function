@@ -496,13 +496,13 @@ def extend_tensor_rows_nonuniform(vals: torch.Tensor, errors: torch.Tensor, dim2
         val_rows.append(vals_extended)
         error_rows.append(errors_extended)
 
-        if ori_vals:
+        if ori_vals is not None:
             ori_vals_sampled = ori_vals[i, k:][indices]
             ori_vals_extended = torch.cat([ori_vals[i], ori_vals_sampled])
             ori_vals_extended = ori_vals_extended[sorted_indices]
             ori_val_rows.append(ori_vals_extended)
 
-    if ori_vals:
+    if ori_vals is not None:
         return torch.stack(val_rows), torch.stack(error_rows), torch.stack(ori_val_rows)
 
     return torch.stack(val_rows), torch.stack(error_rows)
