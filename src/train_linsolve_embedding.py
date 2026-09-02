@@ -12,7 +12,6 @@ from utils.generate_eigenspectrum import generate_linsolve
 from model.model import aq_norm, LinsolveBackbone, LinsolveEmbedding
 from utils.cheb_utils import chebyshev_iteration
 from utils.train_utils import get_cosine_schedule_with_warmup, set_seed, compute_linsolve_loss, compute_spectral_probe_input, compute_grad_norm
-from utils.subspace_iter import subspace_iteration_diag
 
 # use cuda if available
 device = torch.device("mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu")

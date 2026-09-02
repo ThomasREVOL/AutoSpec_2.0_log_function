@@ -66,7 +66,7 @@ def subspace_iteration_diag(
         k: number of eigenvalues to measure the accuracy for stopping.
         l: total number of eigenvalues to approximate.
         max_iters: maximum number of iterations.
-        tol: stop when residuals < tol.
+        tol: accepted for interface compatibility.
 
     Returns:
         evals: (batch_size, k) approximate eigenvalues.
@@ -125,7 +125,7 @@ def subspace_iteration_diag(
 
         # ranked_res = torch.sort(res, dim=-1, descending=True).values
         # target_idx = int(ranked_res.shape[-1] * 0.1)
-        # no need to rank, just make sure 90% are below tol
+        # no need to rank
         target_idx = max(int(2 * k * 0.9), 5)
         
         # interval_lb = torch.max(lower_bound, dim=-1).values - torch.min(upper_bound, dim=-1).values
