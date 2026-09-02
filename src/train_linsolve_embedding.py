@@ -174,12 +174,12 @@ def train_model():
     sketch_dim = args.sketch_dim
     num_epochs = args.epochs
 
-    if args.dtype == 'single':
+    if args.head_dtype == 'single':
         model_dtype = torch.float32
-    elif args.dtype == 'double':
+    elif args.head_dtype == 'double':
         model_dtype = torch.float64
     else:
-        raise ValueError(f"Unknown dtype: {args.dtype}")
+        raise ValueError(f"Unknown dtype: {args.head_dtype}")
     
     if args.train_data_type == 'fixed':
         train_dim_str = f"{args.d}"
@@ -597,7 +597,7 @@ def train_model():
 
             X_final, coeffs_list, all_X, all_input_values = model(approx_eigs_batch, S_normalized, actual_iters=args.actual_iters, normalize=(args.normalize != 'False'))
 
-            loss_dict = compute_linsolve_loss(X_final, S_normalized, T, args, loss_name=args.head_loss)
+            loss_dict = compute_linsolve_loss(X_final, S_normalized, T, args, loss_name=args.head_loss, cond_relative=args.cond_relative_head)
             loss, loss_obj, loss_reg, autospec_residual_errors = loss_dict['loss'], loss_dict['loss_obj'], loss_dict['loss_reg'], loss_dict['autospec_residual_errors']
 
             if all_train_step % 200 == 0:
