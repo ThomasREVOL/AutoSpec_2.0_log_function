@@ -46,6 +46,7 @@ def compute_linsolve_loss(
     args,
     loss_name=None,
     step=None,
+    cond_relative=None,
 ):
     """Compute the linsolve training loss and related diagnostics.
 
@@ -54,6 +55,7 @@ def compute_linsolve_loss(
     used by the current loop for logging and diagnostics.
     """
     loss_name = loss_name if loss_name is not None else args.loss
+    cond_relative = cond_relative if cond_relative is not None else args.cond_relative
 
     neumann_residual_error = 1 - torch.abs(S_normalized_tmp[:, -1]) / torch.abs(S_normalized_tmp[:, 0])
     log_neumann_error = T * torch.log(neumann_residual_error)
@@ -102,7 +104,7 @@ def compute_linsolve_loss(
         a_max = torch.max(torch.abs(S_normalized_tmp), dim=1).values
         a_min = torch.min(torch.abs(S_normalized_tmp), dim=1).values
 
-        if args.cond_relative == 'True':
+        if cond_relative == 'True':
             p_cond = p_max / (p_min + p_max * args.cond_eps)
             a_cond = a_max / (a_min + a_max * args.cond_eps)
         else:
@@ -127,7 +129,7 @@ def compute_linsolve_loss(
             loss += loss_cond_penalty
         elif '_pcond_ratio' in loss_name:
             p_cond_pa_cond = p_cond * pa_cond
-            if args.cond_relative == 'True':
+            if cond_relative == 'True':
                 p_cond_ratio = p_cond_pa_cond / (a_cond + p_cond_pa_cond * args.cond_eps)
             else:
                 p_cond_ratio = p_cond_pa_cond / (a_cond + args.cond_eps)
