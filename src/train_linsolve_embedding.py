@@ -109,6 +109,7 @@ def parse_args():
     parser.add_argument('--actual_iters', type=int, default=10, help='Actual number of iterations to run during inference')
     parser.add_argument('--head_input_dim', type=int, default=5, help='Input dimension for the decision head')
     
+    
     args = parser.parse_args()
     return args
 
@@ -251,7 +252,7 @@ def train_model():
                 eta_min=1e-5
             )
     elif args.finetune_lr_schedule == 'step_lr':
-        scheduler = optim.lr_scheduler.StepLR(optimizer, step_size=total_steps, gamma=0.1)  # Reduce LR over time
+        scheduler = optim.lr_scheduler.StepLR(optimizer, step_size=args.finetune_step_size, gamma=0.1)  # Reduce LR over time
     else:
         scheduler = None
 
@@ -421,8 +422,12 @@ def train_model():
         
     args.eval_dim = 500
     test_data_dir = os.path.join(args.data_dir, f'eval/dtype_{args.dtype}/shift_{args.finetune_shift_ratio}/dim_{args.eval_dim}_dataset_size_40.pt')
-    test_dataset = generate_linsolve(num_batches=40, batch_size=32, dim=args.eval_dim, device=device, shift_ratio=args.finetune_shift_ratio)
-    torch.save(test_dataset, test_data_dir)
+    if os.path.exists(test_data_dir):
+        test_dataset = torch.load(test_data_dir)
+    else:
+        os.makedirs(os.path.dirname(test_data_dir), exist_ok=True)
+        test_dataset = generate_linsolve(num_batches=40, batch_size=32, dim=args.eval_dim, device=device, shift_ratio=args.finetune_shift_ratio)
+        torch.save(test_dataset, test_data_dir)
 
     test_dataset = test_dataset.view(-1, args.eval_dim).to(device).to(model_dtype)
 
