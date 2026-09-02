@@ -369,9 +369,7 @@ def train_model():
         all_loss_dict = {}
 
     base_rand_proj = torch.randn(args.eval_dim, sketch_dim, device=device, dtype=model_dtype) / np.sqrt(sketch_dim)
-    rand_proj = base_rand_proj.unsqueeze(0).expand(bs, -1, -1)
-    base_theta = torch.randn(args.eval_dim, sketch_dim * 4, device=device, dtype=model_dtype) / np.sqrt(sketch_dim * 4) # the sketching dimension for theta should be 4 times the original sketching dimension
-    theta = base_theta.unsqueeze(0).expand(bs, -1, -1)
+    base_theta = torch.randn(args.eval_dim, sketch_dim * 4, device=device, dtype=model_dtype) / np.sqrt(sketch_dim * 4) 
 
     test_rand_proj = base_rand_proj.unsqueeze(0).expand(test_s_normalized.shape[0], -1, -1)
     test_theta = base_theta.unsqueeze(0).expand(test_s_normalized.shape[0], -1, -1)
