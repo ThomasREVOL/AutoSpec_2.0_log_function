@@ -41,7 +41,7 @@ def aq_norm(tmp, rand_proj, theta):
     # L = torch.linalg.cholesky(B)    # lower tiangular matrix, B = L L^T
 
     lam, U = torch.linalg.eigh(B)  # B = U diag(lam) U^T, lam is the eigenvalues, U is the eigenvectors
-    L_ = torch.sqrt(lam).unsqueeze(-1) * U.transpose(1, 2)
+    L_ = torch.sqrt(lam.clamp_min(0)).unsqueeze(-1) * U.transpose(1, 2)
 
     # solve L^T R^{sk}-1
     # LRsk_inv = torch.linalg.solve_triangular(R_sk, L.transpose(1, 2), upper=True, left=False) # R and L_T are both upper triangular matrices
