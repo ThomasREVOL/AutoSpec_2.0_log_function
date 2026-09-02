@@ -364,7 +364,6 @@ def train_model():
             'log_cheb_objective': [],
         }
         all_loss_dict = {}
-        cond_dict = {}
 
     base_rand_proj = torch.randn(args.eval_dim, sketch_dim, device=device, dtype=model_dtype) / np.sqrt(sketch_dim)
     rand_proj = base_rand_proj.unsqueeze(0).expand(bs, -1, -1)
@@ -566,7 +565,6 @@ def train_model():
         np.save(os.path.join(save_dir, 'all_loss_dict.npy'), all_loss_dict)
         np.save(os.path.join(save_dir, 'train_stats.npy'), train_stats)
         np.save(os.path.join(save_dir, 'eval_stats.npy'), eval_stats)
-        np.save(os.path.join(save_dir, 'cond_dict.npy'), cond_dict)
 
     # save model parameters
     torch.save(model.state_dict(), os.path.join(save_dir, 'final_model.pth'))
