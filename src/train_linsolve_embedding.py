@@ -577,6 +577,8 @@ def train_model():
 
         total_negative_sample = 0
         sample_count = 0
+        epoch_loss_sum = 0.
+        epoch_loss_steps = 0
         for step, batch in enumerate(train_dataset):
             S_normalized = batch
 
@@ -606,6 +608,8 @@ def train_model():
 
             acc_loss += loss.item()
             loss_steps += 1
+            epoch_loss_sum += loss.item()
+            epoch_loss_steps += 1
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)  # Gradient clipping
 
@@ -663,7 +667,7 @@ def train_model():
                 train_stats['step'].append(all_train_step)
                 train_stats['loss'].append(mean_loss)
                 train_stats['train_objective'].append(train_objective)
-                train_stats['lr'] = curr_lr
+                train_stats['lr'].append(curr_lr)
                 train_stats['negative_ratio'].append(negative_ratio)
 
                 sample_count = 0
@@ -709,7 +713,7 @@ def train_model():
 
 
         eval_stats['step'].append(all_train_step)
-        eval_stats['loss'].append(mean_loss)
+        eval_stats['loss'].append(epoch_loss_sum / epoch_loss_steps)
         eval_stats['test_log_objective'].append(test_log_objective.item())
         eval_stats['cheb_log_objective'].append(cheb_log_objective.item())
         model.train()
