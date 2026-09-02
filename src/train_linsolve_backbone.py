@@ -345,7 +345,7 @@ def train_model():
     acc_loss = 0.
     loss_steps = 0
 
-    if args.continue_from_ckpt == 'True' and os.path.exists(os.path.join(save_dir, 'train_coeffs_list.npy')):
+    if args.continue_from_ckpt == 'True' and os.path.exists(os.path.join(save_dir, 'eval_stats.npy')):
         all_loss_dict = np.load(os.path.join(save_dir, 'all_loss_dict.npy'), allow_pickle=True).item()
         train_stats = np.load(os.path.join(save_dir, 'train_stats.npy'), allow_pickle=True).item()
         eval_stats = np.load(os.path.join(save_dir, 'eval_stats.npy'), allow_pickle=True).item()
@@ -375,7 +375,11 @@ def train_model():
     test_theta = base_theta.unsqueeze(0).expand(test_s_normalized.shape[0], -1, -1)
 
     max_train_steps = num_epochs * train_dataset.shape[0]
-    best_log_objective = float('-inf')
+    if continue_flag and eval_stats.get('test_log_objective'):
+        best_log_objective = max(eval_stats['test_log_objective'])
+        print(f"=====> Restored best_log_objective = {best_log_objective:.6f}")
+    else:
+        best_log_objective = float('-inf')
 
     for epoch in range(last_epoch + 1, num_epochs):
         # shuffle train dataset
