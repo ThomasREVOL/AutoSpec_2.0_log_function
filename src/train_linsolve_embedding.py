@@ -506,63 +506,64 @@ def train_model():
         print(f"Base-line: Neumann Error: {torch.mean(log_neumann_error):.6f}| Chebyshev Log Improvement: {cheb_log_objective.item():.6f}")
 
     # initial evaluation on test set
-    model.eval()
-    X_final, coeffs_list, all_X, all_input_values = model(approx_eigs_test, test_s_normalized, approx_inference=False, actual_iters=args.actual_iters, normalize=(args.normalize != 'False'))
-    
-    autospec_pa = X_final * test_s_normalized
-    if args.normalize == 'max':
-        autospec_pa = autospec_pa / torch.max(torch.abs(autospec_pa), dim=1).values.unsqueeze(1)
-    elif args.normalize == 'mean':
-        autospec_pa = autospec_pa / torch.mean(torch.abs(autospec_pa), dim=1, keepdim=True)
-    autospec_residual_errors = torch.max(torch.abs(1 - autospec_pa), dim=1).values
+    with torch.no_grad():
+        model.eval()
+        X_final, coeffs_list, all_X, all_input_values = model(approx_eigs_test, test_s_normalized, approx_inference=False, actual_iters=args.actual_iters, normalize=(args.normalize != 'False'))
+        
+        autospec_pa = X_final * test_s_normalized
+        if args.normalize == 'max':
+            autospec_pa = autospec_pa / torch.max(torch.abs(autospec_pa), dim=1).values.unsqueeze(1)
+        elif args.normalize == 'mean':
+            autospec_pa = autospec_pa / torch.mean(torch.abs(autospec_pa), dim=1, keepdim=True)
+        autospec_residual_errors = torch.max(torch.abs(1 - autospec_pa), dim=1).values
 
-    test_log_objective_list = torch.log(autospec_residual_errors) / log_neumann_error
-    test_log_objective = torch.mean(test_log_objective_list)
-    test_num_negative = torch.sum(autospec_residual_errors > 1).item()
+        test_log_objective_list = torch.log(autospec_residual_errors) / log_neumann_error
+        test_log_objective = torch.mean(test_log_objective_list)
+        test_num_negative = torch.sum(autospec_residual_errors > 1).item()
 
-    init_test_dict = {
-        'backbone_p': X_final.detach().cpu().numpy(),
-        'backbone_pa': autospec_pa.detach().cpu().numpy(),
-    }
+        init_test_dict = {
+            'backbone_p': X_final.detach().cpu().numpy(),
+            'backbone_pa': autospec_pa.detach().cpu().numpy(),
+        }
 
-    init_p_cond = torch.max(torch.abs(X_final), dim=1).values / torch.min(torch.abs(X_final), dim=1).values
+        init_p_cond = torch.max(torch.abs(X_final), dim=1).values / torch.min(torch.abs(X_final), dim=1).values
 
-    print(f"Initial Evaluation with exact input: cond(P): {torch.mean(init_p_cond):.6f} | Neumann Residual Error Mean: {torch.mean(log_neumann_error):.6f} | AutoSpec Residual Error Mean: {torch.mean(autospec_residual_errors).item():.6f} | AutoSpec Log Improvement: {test_log_objective.item():.6f} | # Failure samples: {test_num_negative}/{len(test_log_objective_list)} | Chebyshev Residual Error Mean: {cheb_residual_error.item():.6f} | Chebyshev Log Improvement: {cheb_log_objective.item():.6f}")
+        print(f"Initial Evaluation with exact input: cond(P): {torch.mean(init_p_cond):.6f} | Neumann Residual Error Mean: {torch.mean(log_neumann_error):.6f} | AutoSpec Residual Error Mean: {torch.mean(autospec_residual_errors).item():.6f} | AutoSpec Log Improvement: {test_log_objective.item():.6f} | # Failure samples: {test_num_negative}/{len(test_log_objective_list)} | Chebyshev Residual Error Mean: {cheb_residual_error.item():.6f} | Chebyshev Log Improvement: {cheb_log_objective.item():.6f}")
 
-    X_final, coeffs_list, all_X, all_input_values = model(approx_eigs_test, test_s_normalized, approx_inference=True, actual_iters=args.actual_iters, normalize=(args.normalize != 'False'))
-    print(f"Final output of the model (first 5 samples): {X_final[:5, :5]}, {X_final[:5, -5:]}")
-    
-    autospec_pa = X_final * test_s_normalized
-    if args.normalize == 'max':
-        autospec_pa = autospec_pa / torch.max(torch.abs(autospec_pa), dim=1).values.unsqueeze(1)
-    elif args.normalize == 'mean':
-        autospec_pa = autospec_pa / torch.mean(torch.abs(autospec_pa), dim=1, keepdim=True)
-    autospec_residual_errors = torch.max(torch.abs(1 - autospec_pa), dim=1).values
+        X_final, coeffs_list, all_X, all_input_values = model(approx_eigs_test, test_s_normalized, approx_inference=True, actual_iters=args.actual_iters, normalize=(args.normalize != 'False'))
+        print(f"Final output of the model (first 5 samples): {X_final[:5, :5]}, {X_final[:5, -5:]}")
+        
+        autospec_pa = X_final * test_s_normalized
+        if args.normalize == 'max':
+            autospec_pa = autospec_pa / torch.max(torch.abs(autospec_pa), dim=1).values.unsqueeze(1)
+        elif args.normalize == 'mean':
+            autospec_pa = autospec_pa / torch.mean(torch.abs(autospec_pa), dim=1, keepdim=True)
+        autospec_residual_errors = torch.max(torch.abs(1 - autospec_pa), dim=1).values
 
-    test_log_objective_list = torch.log(autospec_residual_errors) / log_neumann_error
-    test_log_objective = torch.mean(test_log_objective_list)
-    test_num_negative = torch.sum(autospec_residual_errors > 1).item()
+        test_log_objective_list = torch.log(autospec_residual_errors) / log_neumann_error
+        test_log_objective = torch.mean(test_log_objective_list)
+        test_num_negative = torch.sum(autospec_residual_errors > 1).item()
 
-    init_test_dict['embedding_p'] = X_final.detach().cpu().numpy()
-    init_test_dict['embedding_pa'] = autospec_pa.detach().cpu().numpy()
+        init_test_dict['embedding_p'] = X_final.detach().cpu().numpy()
+        init_test_dict['embedding_pa'] = autospec_pa.detach().cpu().numpy()
 
-    for key, x_values in init_test_dict.items():
-        plt.figure(figsize=(8, 6))
-        for plot_idx in range(10):
-            plt.plot(abs(x_values[plot_idx][::-1]), 'o-', label=f'Sample {plot_idx}', alpha=0.5)
-        plt.xlabel('Index', fontsize=20)
-        plt.ylabel('Value', fontsize=20)
-        plt.xticks(fontsize=20)
-        plt.yticks(fontsize=20)
-        plt.yscale('log')
-        plt.title(f'{key}', fontsize=20)
-        plt.savefig(os.path.join(plot_dir, f'init_test_{key}.png'), bbox_inches='tight', format='png', dpi=300)
+        for key, x_values in init_test_dict.items():
+            plt.figure(figsize=(8, 6))
+            for plot_idx in range(10):
+                plt.plot(abs(x_values[plot_idx][::-1]), 'o-', label=f'Sample {plot_idx}', alpha=0.5)
+            plt.xlabel('Index', fontsize=20)
+            plt.ylabel('Value', fontsize=20)
+            plt.xticks(fontsize=20)
+            plt.yticks(fontsize=20)
+            plt.yscale('log')
+            plt.title(f'{key}', fontsize=20)
+            plt.savefig(os.path.join(plot_dir, f'init_test_{key}.png'), bbox_inches='tight', format='png', dpi=300)
 
-    init_p_cond = torch.max(torch.abs(X_final), dim=1).values / torch.min(torch.abs(X_final), dim=1).values
+        init_p_cond = torch.max(torch.abs(X_final), dim=1).values / torch.min(torch.abs(X_final), dim=1).values
 
-    print(f"Initial Evaluation with approximate input: cond(P): {torch.mean(init_p_cond):.6f} | Neumann Residual Error Mean: {torch.mean(log_neumann_error):.6f} | AutoSpec Residual Error Mean: {torch.mean(autospec_residual_errors).item():.6f} | AutoSpec Log Improvement: {test_log_objective.item():.6f} | # Failure samples: {test_num_negative}/{len(test_log_objective_list)} | Chebyshev Residual Error Mean: {cheb_residual_error.item():.6f} | Chebyshev Log Improvement: {cheb_log_objective.item():.6f}")
+        print(f"Initial Evaluation with approximate input: cond(P): {torch.mean(init_p_cond):.6f} | Neumann Residual Error Mean: {torch.mean(log_neumann_error):.6f} | AutoSpec Residual Error Mean: {torch.mean(autospec_residual_errors).item():.6f} | AutoSpec Log Improvement: {test_log_objective.item():.6f} | # Failure samples: {test_num_negative}/{len(test_log_objective_list)} | Chebyshev Residual Error Mean: {cheb_residual_error.item():.6f} | Chebyshev Log Improvement: {cheb_log_objective.item():.6f}")
 
-    model.train()
+        model.train()
 
     best_log_objective = float('-inf')
     subspace_iter_flag = False
@@ -681,45 +682,46 @@ def train_model():
             all_train_step += 1
 
         # evaluate
-        model.eval()
+        with torch.no_grad():
+            model.eval()
 
-        X_final, coeffs_list, all_X, all_input_values = model(approx_eigs_test, test_s_normalized, actual_iters=args.actual_iters, normalize=(args.normalize != 'False'))
+            X_final, coeffs_list, all_X, all_input_values = model(approx_eigs_test, test_s_normalized, actual_iters=args.actual_iters, normalize=(args.normalize != 'False'))
 
-        autospec_pa = X_final * test_s_normalized
-        if args.normalize == 'max':
-            autospec_pa = autospec_pa / torch.max(torch.abs(autospec_pa), dim=1).values.unsqueeze(1)
-        elif args.normalize == 'mean':
-            autospec_pa = autospec_pa / torch.mean(torch.abs(autospec_pa), dim=1, keepdim=True)
-        autospec_residual_errorss = torch.max(torch.abs(1 - autospec_pa), dim=1).values
+            autospec_pa = X_final * test_s_normalized
+            if args.normalize == 'max':
+                autospec_pa = autospec_pa / torch.max(torch.abs(autospec_pa), dim=1).values.unsqueeze(1)
+            elif args.normalize == 'mean':
+                autospec_pa = autospec_pa / torch.mean(torch.abs(autospec_pa), dim=1, keepdim=True)
+            autospec_residual_errorss = torch.max(torch.abs(1 - autospec_pa), dim=1).values
 
-        ori_residual_error = 1 - torch.abs(test_s_normalized[:, -1]) / torch.abs(test_s_normalized[:, 0])
-        log_neumann_error = T * torch.log(ori_residual_error)
+            ori_residual_error = 1 - torch.abs(test_s_normalized[:, -1]) / torch.abs(test_s_normalized[:, 0])
+            log_neumann_error = T * torch.log(ori_residual_error)
 
-        test_loss_obj_list = torch.log(autospec_residual_errorss) / log_neumann_error
-        test_log_objective = torch.mean(test_loss_obj_list)
-        test_num_negative = torch.sum(autospec_residual_errorss > 1).item()
+            test_loss_obj_list = torch.log(autospec_residual_errorss) / log_neumann_error
+            test_log_objective = torch.mean(test_loss_obj_list)
+            test_num_negative = torch.sum(autospec_residual_errorss > 1).item()
 
-        print('=' * 80)
-        print(f"Evaluation: Epoch {epoch:4d} | Loss: {mean_loss:.6f} | AutoSpec Residual Error Mean: {torch.mean(autospec_residual_errorss):.6f} | AutoSpec Log Improvement: {test_log_objective.item():.6f} # Failure samples: {test_num_negative}/{len(test_loss_obj_list)} | Chebyshev Log Improvement: {cheb_log_objective.item():.6f}")
-        print('=' * 80)
-        
-        if test_log_objective.item() > best_log_objective:
-            best_log_objective = test_log_objective.item()
-            print(f"New best log objective: {best_log_objective:.6f} at step {all_train_step}")
-            torch.save(model.state_dict(), os.path.join(save_dir, 'model.pth'))
+            print('=' * 80)
+            print(f"Evaluation: Epoch {epoch:4d} | Loss: {mean_loss:.6f} | AutoSpec Residual Error Mean: {torch.mean(autospec_residual_errorss):.6f} | AutoSpec Log Improvement: {test_log_objective.item():.6f} # Failure samples: {test_num_negative}/{len(test_loss_obj_list)} | Chebyshev Log Improvement: {cheb_log_objective.item():.6f}")
+            print('=' * 80)
+            
+            if test_log_objective.item() > best_log_objective:
+                best_log_objective = test_log_objective.item()
+                print(f"New best log objective: {best_log_objective:.6f} at step {all_train_step}")
+                torch.save(model.state_dict(), os.path.join(save_dir, 'model.pth'))
 
-        torch.save({
-            'model_state_dict': model.state_dict(),
-            'optimizer_state_dict': optimizer.state_dict(),
-            'scheduler_state_dict': scheduler.state_dict(),
-            'epoch': epoch,
-        }, os.path.join(save_dir, 'last_model_ckpt.pth'))
+            torch.save({
+                'model_state_dict': model.state_dict(),
+                'optimizer_state_dict': optimizer.state_dict(),
+                'scheduler_state_dict': scheduler.state_dict(),
+                'epoch': epoch,
+            }, os.path.join(save_dir, 'last_model_ckpt.pth'))
 
 
-        eval_stats['step'].append(all_train_step)
-        eval_stats['loss'].append(epoch_loss_sum / epoch_loss_steps)
-        eval_stats['test_log_objective'].append(test_log_objective.item())
-        eval_stats['cheb_log_objective'].append(cheb_log_objective.item())
+            eval_stats['step'].append(all_train_step)
+            eval_stats['loss'].append(epoch_loss_sum / epoch_loss_steps)
+            eval_stats['test_log_objective'].append(test_log_objective.item())
+            eval_stats['cheb_log_objective'].append(cheb_log_objective.item())
         model.train()
 
         if scheduler is not None:
