@@ -92,7 +92,6 @@ def subspace_iteration_diag(
     finished_iteration = torch.zeros(batch, dtype=torch.bool, device=device)
     prev_eigs = torch.zeros(batch, l, device=device)
     eigs_diff = None
-    break_flag = False
     
     while True:
         Z = A_mv(Q)
@@ -118,10 +117,6 @@ def subspace_iteration_diag(
             
         eigs_diff = torch.abs(vals - prev_eigs)
         prev_eigs = vals
-
-        if break_flag:
-            sorted_eigs_diff = torch.take_along_dim(eigs_diff, order, dim=-1)
-            break
 
         # ranked_res = torch.sort(res, dim=-1, descending=True).values
         # target_idx = int(ranked_res.shape[-1] * 0.1)
@@ -158,14 +153,13 @@ def subspace_iteration_diag(
         stop_sign = use_stopping_criterion and (torch.all(interval_lb > 0) and torch.all(torch.sum((res[:, :l] < interval_lb.unsqueeze(-1) * 0.5).int(), dim=-1) >= target_idx) and torch.all(bound_diff < 0))
 
         if num_iters == max_iters - 1 or stop_sign:
-            break_flag = True
-
             order = torch.argsort(vals, dim=-1, descending=True)
             vals_sorted = torch.take_along_dim(vals, order, dim=-1)
             idx = order.unsqueeze(-2).expand(-1, X.shape[-2], -1)
             vecs_sorted = torch.take_along_dim(X, idx, dim=-1)
             sorted_res = torch.take_along_dim(res, order, dim=-1)
-            # break
+            sorted_eigs_diff = torch.take_along_dim(eigs_diff, order, dim=-1) 
+            break
 
         Q = X
         num_iters += 1
