@@ -70,6 +70,9 @@ def parse_args():
 
     parser.add_argument('--continue_from_ckpt', type=str, default='False', help='Whether to continue training from a checkpoint')
     parser.add_argument('--input_coeffs', type=str, default='False', help='Whether to input the previous coefficients to the model')
+    
+    parser.add_argument('--finetune_step_size', type=int, default=100, help='Epochs')
+    parser.add_argument('--step_size', type=int, default=100, help='Epochs')
 
     args = parser.parse_args()
     return args
@@ -182,7 +185,7 @@ def train_model():
                 eta_min=1e-5
             )
     elif args.lr_schedule == 'step_lr':
-        scheduler = optim.lr_scheduler.StepLR(optimizer, step_size=total_steps, gamma=0.1)  # Reduce LR over time
+        scheduler = optim.lr_scheduler.StepLR(optimizer, step_size=args.finetune_step_size, gamma=0.1)  # Reduce LR over time
     else:
         scheduler = None
 

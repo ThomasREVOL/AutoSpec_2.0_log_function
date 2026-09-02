@@ -109,6 +109,8 @@ def parse_args():
     parser.add_argument('--actual_iters', type=int, default=10, help='Actual number of iterations to run during inference')
     parser.add_argument('--head_input_dim', type=int, default=5, help='Input dimension for the decision head')
     
+    parser.add_argument('--finetune_step_size', type=int, default=100, help='Epochs')
+    parser.add_argument('--step_size', type=int, default=100, help='Epochs')
     
     args = parser.parse_args()
     return args
