@@ -38,7 +38,6 @@ SEED        = 42
 OUTFILE     = "spectra.pt"
 # --- Filtering criteria ------------------------------------------------------
 MIN_SECOND_EIGENVALUE = 0.95
-MAX_SMALLEST_EIGENVALUE = 1.0e-3
 MAX_SECOND_EIGENVALUE = 0.999999
 ###############################################################################
 # Global RNG
@@ -106,7 +105,6 @@ def _drop_random_entries(tensor: torch.Tensor, num_to_drop: int) -> torch.Tensor
 
 def generate_linsolve(num_batches, batch_size, dim, device='cpu', shift_ratio=0.0, dtype=torch.float32, spd=True) -> torch.Tensor:
     num_samples = num_batches * batch_size
-    collected = []
     dataset = torch.empty((num_samples, dim), device=device, dtype=dtype)
     tries = 0
     total_samples = 0
@@ -156,7 +154,6 @@ def generate_linsolve(num_batches, batch_size, dim, device='cpu', shift_ratio=0.
 
 def generate_eigs(num_batches, batch_size, dim, device='cpu', shift_ratio=0.0, dtype=torch.float32, spd=True) -> torch.Tensor:
     num_samples = num_batches * batch_size
-    collected = []
     dataset = torch.empty((num_samples, dim), device=device, dtype=dtype)
     tries = 0
     total_samples = 0
