@@ -111,6 +111,8 @@ def parse_args():
     parser.add_argument('--finetune_step_size', type=int, default=100, help='Epochs')
     parser.add_argument('--step_size', type=int, default=100, help='Epochs')
     
+    parser.add_argument('--backbone_ckpt', type=str, default='final', help='Checkpoint to load for the backbone model, best or final')
+    
     args = parser.parse_args()
     return args
 
@@ -199,7 +201,10 @@ def train_model():
     save_dir = f"{ckpt_src_dir}/recurr_model_normalize_{args.normalize}/dtype_{args.dtype}/{args.mlp_block}/{args.input_values}/sketch_dim_{sketch_dim}/dataset_size_{args.dataset_size}_train_dim_{train_dim_str}/shift_{args.shift_ratio}/iter_{T}_coeffs_{num_coeffs}_norm_{args.norm}_nlayers_{args.num_layers}/input_coeffs_{args.input_coeffs}/optim_{args.optim}/bs_{bs}_epochs_{num_epochs}/loss_{args.loss}/cond_eps_{args.cond_eps}_relative_{args.cond_relative}/lr_{args.lr}_schedule_{args.lr_schedule}_warmup_{args.warmup}_wd_{args.weight_decay}/input_dim_{args.input_dim}/hid_dim_{args.hid_dim}/seed_{args.seed}"
     assert os.path.exists(save_dir), f"Checkpoint directory {save_dir} does not exist."
     
-    base_ckpt_path = os.path.join(save_dir, 'final_model.pth')
+    base_ckpt_path = os.path.join(
+        save_dir,
+        'curr_best_model.pth' if args.backbone_ckpt == 'best' else 'final_model.pth'
+    )
 
     head_optim_str = f"head_optim_{args.head_optim}"
 

@@ -33,6 +33,7 @@ mlp_block=linear_norm
 lr="${BACKBONE_LR:-0.0002}"
 epochs="${BACKBONE_EPOCHS:-1500}"
 loss="${BACKBONE_LOSS:-log_ratio_exp_cond_16}"
+backbone_ckpt="${BACKBONE_CKPT:-final}"
 
 head_lr="${HEAD_LR:-0.001}"
 head_epochs="${HEAD_EPOCHS:-500}"
@@ -90,3 +91,4 @@ python ./train_linsolve_embedding.py \
     --cond_eps ${cond_eps} \
     --cond_relative ${cond_relative} \
     --cond_relative_head ${cond_relative_head} \
+    --backbone_ckpt ${backbone_ckpt} \
