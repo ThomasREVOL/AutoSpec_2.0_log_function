@@ -196,8 +196,12 @@ class LinsolveEmbedding(nn.Module):
             approx_large, approx_small = torch.sort(torch.abs(approx_large), descending=True, dim=1).values, torch.sort(torch.abs(approx_small), descending=True, dim=1).values
             input_values = torch.concat([approx_large, approx_small], dim=1)
         else:
-            input_l = torch.abs(embedding_input[:, : self.input_dim])
-            input_r = torch.abs(embedding_input[:, -self.input_dim :])
+            # probe layout: [0:20] large vals | [20:40] large res
+            #               [40:60] small vals | [60:80] small res
+            k = self.input_dim
+            half = embedding_input.shape[-1] // 4      # 20
+            input_l = torch.abs(embedding_input[:, :k])
+            input_r = torch.abs(embedding_input[:, 3 * half - k : 3 * half])
 
             input_values = torch.concat([input_l, input_r], dim=1)
 
