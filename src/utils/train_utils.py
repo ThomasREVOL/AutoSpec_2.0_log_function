@@ -315,7 +315,7 @@ def compute_spectral_probe_input(spectra, head_input_dim, max_iters, l_idx_1, l_
     if spectra.dim() != 2:
         spectra = spectra.view(-1, spectra.shape[-1])
 
-    vals_sorted, vecs_sorted, error, eigs_error, num_iters = subspace_iteration_diag(spectra, l=l_idx_1, k=head_input_dim, max_iters=20, tol=approx_tol, invert=True)
+    vals_sorted, vecs_sorted, error, eigs_error, num_iters = subspace_iteration_diag(spectra, l=l_idx_1, k=head_input_dim, max_iters=max_iters, tol=approx_tol, invert=True)
     vals_sorted_large, error_large = vals_sorted[:, : head_input_dim], error[:, : head_input_dim]
 
     # shift the matrix
