@@ -364,7 +364,13 @@ def train_model():
                         tmp = tmp / tmp_norm.unsqueeze(1)
 
                         if approx_train_dataset is not None:
-                            approx_tmp = approx_tmp / tmp_norm.unsqueeze(1)
+                            #approx_tmp = approx_tmp / tmp_norm.unsqueeze(1)
+                            # scale only the eigenvalue blocks; residual blocks keep their own convention
+                            h = approx_tmp.shape[-1] // 4          # 20
+                            approx_tmp[:, :h]        /= tmp_norm.unsqueeze(1)   # large eigenvalues
+                            approx_tmp[:, 2*h:3*h]   /= tmp_norm.unsqueeze(1)   # small eigenvalues
+                            approx_tmp[:, 3*h:]      /= tmp_norm.unsqueeze(1)   # small ABS residuals
+                            # large relative residuals [h:2h] are scale-invariant -- left untouched
 
                     if approx_train_dataset is not None:
                         approx_new_set[batch_idx] = approx_tmp

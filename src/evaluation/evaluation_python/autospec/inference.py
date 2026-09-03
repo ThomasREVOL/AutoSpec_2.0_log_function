@@ -701,7 +701,12 @@ def infer_coefficients_from_model_input(
     scaling_factor = float(1.5 * model_input[0].item())
     if scaling_factor == 0.0:
         raise ValueError('AutoSpec inference produced a zero scaling factor.')
-    normalized_input = model_input / scaling_factor
+    h = model_input.numel() // 4
+    normalized_input = model_input.clone()
+    normalized_input[:h] /= scaling_factor          # large eigenvalues
+    normalized_input[2*h:3*h] /= scaling_factor     # small eigenvalues
+    normalized_input[3*h:] /= scaling_factor        # small ABS residuals
+    # large relative residuals [h:2h] are scale-invariant -- left untouched
 
     if model_device is None:
         model_device = torch.device(
