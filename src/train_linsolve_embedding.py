@@ -299,7 +299,7 @@ def train_model():
     all_sets = []
     all_approx_sets = []
     for train_dim, (invert, (l_idx_1, l_idx_2), max_iter_list) in train_config_dict:
-        l_idx_1, l_idx_2 = args.head_input_dim + 10, args.head_input_dim + 20
+        l_idx_1, l_idx_2 = args.head_input_dim + l_idx_1, args.head_input_dim + l_idx_2
         print(f"Training dimension: {train_dim}, invert: {invert}, l_idx_1: {l_idx_1}, l_idx_2: {l_idx_2}, max_iter_list: {max_iter_list}")
         if train_dim < l_idx_1 + 10:
             print(f"Skip dimension {train_dim} since it is smaller than l_idx_1 {l_idx_1 + 10}.")
