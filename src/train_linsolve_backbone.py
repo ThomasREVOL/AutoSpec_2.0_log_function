@@ -530,6 +530,7 @@ def train_model():
             test_num_negative = torch.sum(autospec_residual_errors > 1).item()
 
             if cheb_flag == True:
+                cheb_residual_errors = cheb_residual_errors[:n_eval]
                 log_cheb_objective = torch.mean(torch.log(cheb_residual_errors) / log_neumann_error)
                 cheb_flag = False
             

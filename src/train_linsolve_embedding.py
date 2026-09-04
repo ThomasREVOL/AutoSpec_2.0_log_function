@@ -513,6 +513,9 @@ def train_model():
     n_eval = test_s_normalized.shape[0] // 2
     test_s_normalized, test_s_normalized_report = test_s_normalized[:n_eval], test_s_normalized[n_eval:]
     approx_eigs_test, approx_eigs_test_report = approx_eigs_test[:n_eval], approx_eigs_test[n_eval:]
+    # keep in sync with the same selection-half split as test_s_normalized/approx_eigs_test above,
+    # since cheb_residual_errors was computed from the full pre-split set
+    cheb_residual_errors = cheb_residual_errors[:n_eval]
 
 
     neumann_residual_error = 1 - torch.abs(test_s_normalized[:, -1]) / torch.abs(test_s_normalized[:, 0])
