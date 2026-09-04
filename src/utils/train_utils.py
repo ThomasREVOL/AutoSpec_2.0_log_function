@@ -8,6 +8,7 @@ import sys
 from torch.optim.lr_scheduler import LambdaLR
 
 from .subspace_iter import subspace_iteration_diag
+from .generate_eigenspectrum import GEN
 
 def set_seed(seed=42):
     print(f"=====> Set the random seed as {seed}")
@@ -15,6 +16,7 @@ def set_seed(seed=42):
     random.seed(seed)
     torch.manual_seed(seed)
     os.environ["PYTHONHASHSEED"] = str(seed)
+    GEN.manual_seed(seed)
 
 def get_cosine_schedule_with_warmup(
     optimizer,

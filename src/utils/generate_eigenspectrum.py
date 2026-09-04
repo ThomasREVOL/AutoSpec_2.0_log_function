@@ -120,7 +120,7 @@ def generate_linsolve(num_batches, batch_size, dim, device='cpu', shift_ratio=0.
         max_second_eig = MAX_SECOND_EIGENVALUE
         spec = make_spectrum(dim, s, k, a, g, e)
         if not spd:
-            signs = torch.bernoulli(torch.full((dim,), 0.5)).to(device) * 2 - 1
+            signs = torch.bernoulli(torch.full((dim,), 0.5), generator=GEN).to(device) * 2 - 1
             spec = spec * signs
         # 3. Normalize by Spectral Radius (Max Magnitude)
         # We divide by the largest absolute value so the range is [-1, 1]
@@ -139,7 +139,7 @@ def generate_linsolve(num_batches, batch_size, dim, device='cpu', shift_ratio=0.
         prob2 = torch.rand(1, generator=GEN).item()
         if prob2 < 0.25:
             # random number between 3 to 10
-            rand_int = torch.randint(3, 11, (1,))
+            rand_int = torch.randint(3, 11, (1,), generator=GEN)
             prob3 = torch.rand(1, generator=GEN).item()
             spec[-rand_int:] = spec[-rand_int:] + prob3 * spec[-rand_int:]
         spec = torch.sort(spec, descending=True).values
@@ -175,7 +175,7 @@ def generate_eigs(num_batches, batch_size, dim, device='cpu', shift_ratio=0.0, d
         spec = make_spectrum(dim, s, k, a, g, e)
         
         if not spd:
-            signs = torch.bernoulli(torch.full((dim,), 0.5)).to(device) * 2 - 1
+            signs = torch.bernoulli(torch.full((dim,), 0.5), generator=GEN).to(device) * 2 - 1
             spec = spec * signs
 
         # 3. Normalize by Spectral Radius (Max Magnitude)
@@ -196,7 +196,7 @@ def generate_eigs(num_batches, batch_size, dim, device='cpu', shift_ratio=0.0, d
         prob2 = torch.rand(1, generator=GEN).item()
         if prob2 < 0.25:
             # random number between 3 to 10
-            rand_int = torch.randint(3, 11, (1,))
+            rand_int = torch.randint(3, 11, (1,), generator=GEN)
             prob3 = torch.rand(1, generator=GEN).item()
             spec[-rand_int:] = spec[-rand_int:] + prob3 * spec[-rand_int:]
         
