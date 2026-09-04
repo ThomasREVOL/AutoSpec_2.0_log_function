@@ -552,8 +552,9 @@ def train_model():
 
     # plot the spectrum of the test dataset
     import matplotlib.pyplot as plt
-    # set font
-    plt.rcParams['font.family'] = 'Times New Roman'
+    # set font -- 'serif' resolves to a bundled font (DejaVu Serif) so it never
+    # warns with "Font family not found" on machines without Times New Roman installed
+    plt.rcParams['font.family'] = 'serif'
 
     for name, plot_set in zip(['train', 'test'], [train_dataset[0], test_dataset]):
         plt.figure(figsize=(8, 6))

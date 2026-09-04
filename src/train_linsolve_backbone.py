@@ -306,7 +306,7 @@ def train_model():
     new_num_batches, new_batch_size, data_dim = train_dataset.shape
     print(f"New train dataset shape: {train_dataset.shape}, num batches: {new_num_batches}, batch size: {new_batch_size}, data dim: {data_dim}")
         
-    test_data_dir = os.path.join(args.data_dir, f'eval/dtype_{args.dtype}/shift_{args.shift_ratio}/dim_{args.eval_dim}_dataset_size_40.pt')
+    test_data_dir = os.path.join(args.data_dir, f'eval/dtype_{args.dtype}/shift_{args.shift_ratio}/dim_{args.eval_dim}_dataset_size_80.pt')
     if os.path.exists(test_data_dir):
         test_dataset = torch.load(test_data_dir)
     else:
@@ -318,8 +318,9 @@ def train_model():
 
     # plot the spectrum of the test dataset
     import matplotlib.pyplot as plt
-    # set font
-    plt.rcParams['font.family'] = 'Times New Roman'
+    # set font -- 'serif' resolves to a bundled font (DejaVu Serif) so it never
+    # warns with "Font family not found" on machines without Times New Roman installed
+    plt.rcParams['font.family'] = 'serif'
 
     for name, plot_set in zip(['train', 'test'], [train_dataset[0], test_dataset]):
         plt.figure(figsize=(8, 6))
@@ -509,6 +510,8 @@ def train_model():
 
             test_tmp_norm = aq_norm(test_s_normalized, test_rand_proj, test_theta)
             test_s_normalized_tmp = test_s_normalized / test_tmp_norm.unsqueeze(1)
+            n_eval = test_s_normalized_tmp.shape[0] // 2
+            test_s_normalized_tmp, test_s_normalized_tmp_report = test_s_normalized_tmp[:n_eval], test_s_normalized_tmp[n_eval:]
 
             autospec_p, coeffs_list, all_X = model(test_s_normalized_tmp, model_input=None, normalize=(args.normalize != 'False'))
             autospec_pa = autospec_p * test_s_normalized_tmp
@@ -535,6 +538,22 @@ def train_model():
             print("=" * 100)
             print(f"Evaluation: Epoch {epoch:4d} | Loss: {mean_loss:.6f} | AutoSpec Residual Error Mean: {torch.mean(autospec_residual_errors):.6f} | Residual Log Improvement (objective): {test_log_objective.item():.6f} # Failure cases: {test_num_negative}/{len(test_log_objective_list)} | Chebyshev Log Improvement: {log_cheb_objective.item():.6f}")
             print("=" * 100)
+            
+            autospec_p_report, _, _ = model(test_s_normalized_tmp_report, model_input=None, normalize=(args.normalize != 'False'))
+            autospec_pa_report = autospec_p_report * test_s_normalized_tmp_report
+            if args.normalize == 'max':
+                autospec_pa_report = autospec_pa_report / torch.max(torch.abs(autospec_pa_report), dim=1).values.unsqueeze(1)
+            elif args.normalize == 'mean':
+                autospec_pa_report = autospec_pa_report / torch.mean(torch.abs(autospec_pa_report), dim=1, keepdim=True)
+            autospec_residual_errors_report = torch.max(torch.abs(1 - autospec_pa_report), dim=1).values
+            neumann_residual_error_report = 1 - torch.abs(test_s_normalized_tmp_report[:, -1]) / torch.abs(test_s_normalized_tmp_report[:, 0])
+            log_neumann_error_report = T * torch.log(neumann_residual_error_report)
+            test_log_objective_list_report = torch.log(autospec_residual_errors_report) / log_neumann_error_report
+            test_log_objective_report = torch.mean(test_log_objective_list_report)
+            test_num_negative_report = torch.sum(autospec_residual_errors_report > 1).item()
+
+            print(f"Held-out Evaluation: Epoch {epoch:4d} | AutoSpec Residual Error Mean: {torch.mean(autospec_residual_errors_report):.6f} | Residual Log Improvement (objective): {test_log_objective_report.item():.6f} # Failure cases: {test_num_negative_report}/{len(test_log_objective_list_report)}")
+
             
             if test_log_objective.item() > best_log_objective:
                 best_log_objective = test_log_objective.item()

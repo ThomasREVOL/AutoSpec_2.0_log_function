@@ -43,7 +43,9 @@ import inspect
 import argparse
 from pathlib import Path
 import matplotlib.pyplot as plt
-plt.rcParams['font.family'] = 'Times New Roman'
+# 'serif' resolves to a bundled font (DejaVu Serif) so it never warns with
+# "Font family not found" on machines without Times New Roman installed
+plt.rcParams['font.family'] = 'serif'
 from matplotlib.ticker import AutoMinorLocator, LogLocator, NullFormatter
 
 import matplotlib as mpl

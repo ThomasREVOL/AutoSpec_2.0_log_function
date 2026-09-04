@@ -19,8 +19,9 @@ device = torch.device("mps" if torch.backends.mps.is_available() else "cuda" if 
 from torch.optim.lr_scheduler import LambdaLR
 
 import matplotlib.pyplot as plt
-# set font
-plt.rcParams['font.family'] = 'Times New Roman'
+# set font -- 'serif' resolves to a bundled font (DejaVu Serif) so it never
+# warns with "Font family not found" on machines without Times New Roman installed
+plt.rcParams['font.family'] = 'serif'
 
 
 def parse_args():
@@ -433,12 +434,12 @@ def train_model():
     print(f"New train dataset shape: {train_dataset.shape}, num batches: {new_num_batches}, batch size: {new_batch_size}, data dim: {data_dim}")
         
     args.eval_dim = 500
-    test_data_dir = os.path.join(args.data_dir, f'eval/dtype_{args.dtype}/shift_{args.finetune_shift_ratio}/dim_{args.eval_dim}_dataset_size_40.pt')
+    test_data_dir = os.path.join(args.data_dir, f'eval/dtype_{args.dtype}/shift_{args.finetune_shift_ratio}/dim_{args.eval_dim}_dataset_size_80.pt')
     if os.path.exists(test_data_dir):
         test_dataset = torch.load(test_data_dir)
     else:
         os.makedirs(os.path.dirname(test_data_dir), exist_ok=True)
-        test_dataset = generate_linsolve(num_batches=40, batch_size=32, dim=args.eval_dim, device=device, shift_ratio=args.finetune_shift_ratio)
+        test_dataset = generate_linsolve(num_batches=80, batch_size=32, dim=args.eval_dim, device=device, shift_ratio=args.finetune_shift_ratio)
         torch.save(test_dataset, test_data_dir)
 
     test_dataset = test_dataset.view(-1, args.eval_dim).to(device).to(model_dtype)
@@ -506,6 +507,13 @@ def train_model():
     approx_eigs = approx_eigs.to(model_dtype) if approx_eigs is not None else None
     test_s_normalized = test_s_normalized.to(model_dtype)
     approx_eigs_test = approx_eigs_test.to(model_dtype) if approx_eigs_test is not None else None
+    
+    # M28: first half keeps the existing name and drives checkpoint selection exactly as before;
+    # second half is never used for selection, purely for honest, unbiased reporting.
+    n_eval = test_s_normalized.shape[0] // 2
+    test_s_normalized, test_s_normalized_report = test_s_normalized[:n_eval], test_s_normalized[n_eval:]
+    approx_eigs_test, approx_eigs_test_report = approx_eigs_test[:n_eval], approx_eigs_test[n_eval:]
+
 
     neumann_residual_error = 1 - torch.abs(test_s_normalized[:, -1]) / torch.abs(test_s_normalized[:, 0])
     log_neumann_error = T * torch.log(neumann_residual_error)
@@ -715,6 +723,22 @@ def train_model():
             print('=' * 80)
             print(f"Evaluation: Epoch {epoch:4d} | Loss: {mean_loss:.6f} | AutoSpec Residual Error Mean: {torch.mean(autospec_residual_errorss):.6f} | AutoSpec Log Improvement: {test_log_objective.item():.6f} # Failure samples: {test_num_negative}/{len(test_loss_obj_list)} | Chebyshev Log Improvement: {cheb_log_objective.item():.6f}")
             print('=' * 80)
+            
+            X_final_report, _, _, _ = model(approx_eigs_test_report, test_s_normalized_report, actual_iters=args.actual_iters, normalize=(args.normalize != 'False'))
+            autospec_pa_report = X_final_report * test_s_normalized_report
+            if args.normalize == 'max':
+                autospec_pa_report = autospec_pa_report / torch.max(torch.abs(autospec_pa_report), dim=1).values.unsqueeze(1)
+            elif args.normalize == 'mean':
+                autospec_pa_report = autospec_pa_report / torch.mean(torch.abs(autospec_pa_report), dim=1, keepdim=True)
+            autospec_residual_errors_report = torch.max(torch.abs(1 - autospec_pa_report), dim=1).values
+            ori_residual_error_report = 1 - torch.abs(test_s_normalized_report[:, -1]) / torch.abs(test_s_normalized_report[:, 0])
+            log_neumann_error_report = T * torch.log(ori_residual_error_report)
+            test_loss_obj_list_report = torch.log(autospec_residual_errors_report) / log_neumann_error_report
+            test_log_objective_report = torch.mean(test_loss_obj_list_report)
+            test_num_negative_report = torch.sum(autospec_residual_errors_report > 1).item()
+
+            print(f"Held-out Evaluation: Epoch {epoch:4d} | AutoSpec Residual Error Mean: {torch.mean(autospec_residual_errors_report):.6f} | AutoSpec Log Improvement: {test_log_objective_report.item():.6f} # Failure samples: {test_num_negative_report}/{len(test_loss_obj_list_report)}")
+
             
             if test_log_objective.item() > best_log_objective:
                 best_log_objective = test_log_objective.item()
