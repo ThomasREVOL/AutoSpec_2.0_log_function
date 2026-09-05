@@ -276,7 +276,7 @@ def subspace_iteration_sparse(
 
         # ===== Your custom convergence criterion =====
         # target_idx: ensure ~90% among first l are below tol based on interval_lb
-        target_idx = max(int(2 * k * 0.9), 5)
+        target_idx = min(max(int(2 * k * 0.9), 5), l)
 
         first_k_upper_bound = vals[:k] + res[:k]
         first_k_lower_bound = vals[:k]
@@ -422,7 +422,7 @@ def subspace_iteration_dense(
 
         # ===== Your custom convergence criterion =====
         # target_idx: ensure ~90% among first l are below tol based on interval_lb
-        target_idx = max(int(2 * k * 0.9), 5)
+        target_idx = min(max(int(2 * k * 0.9), 5), l)
 
         first_k_upper_bound = vals[:k] + res[:k]
         first_k_lower_bound = vals[:k]
