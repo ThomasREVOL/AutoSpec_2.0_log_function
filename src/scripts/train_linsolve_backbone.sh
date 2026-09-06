@@ -34,7 +34,7 @@ cond_eps=1e-8
 cond_relative=True
 
 seed="${BACKBONE_SEED:-6000}"
-mlp_block=linear_norm
+mlp_block=relu_mlp_norm
 
 wd=0.01
 
