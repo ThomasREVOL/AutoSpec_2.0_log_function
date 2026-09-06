@@ -35,7 +35,7 @@ mlp_block=linear_norm
 lr="${BACKBONE_LR:-0.0002}"
 epochs="${BACKBONE_EPOCHS:-1500}"
 loss="${BACKBONE_LOSS:-log_ratio_exp_cond_16}"
-backbone_ckpt="${BACKBONE_CKPT:-final}"
+backbone_ckpt="${BACKBONE_CKPT:-best}"
 
 head_lr="${HEAD_LR:-0.001}"
 head_epochs="${HEAD_EPOCHS:-500}"
