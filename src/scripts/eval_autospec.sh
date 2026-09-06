@@ -32,7 +32,7 @@ autospec_num_coeffs=5
 autospec_model_degree=10
 chebyshev_degree=$((autospec_model_degree + 1))
 
-out_path=${AUTOSPEC_DIR}/checkpoints/suitesparse_eval
+out_path=${AUTOSPEC_EVAL_OUT:-${AUTOSPEC_DIR}/checkpoints/suitesparse_eval}
 mkdir -p ${out_path}
 
 cd ${SRC_DIR}

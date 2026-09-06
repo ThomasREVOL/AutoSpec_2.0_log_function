@@ -33,6 +33,7 @@ normalize=max
 cond_eps=1e-8
 cond_relative=True
 
+seed="${BACKBONE_SEED:-6000}"
 mlp_block=linear_norm
 
 wd=0.01
@@ -53,7 +54,7 @@ python ./train_linsolve_backbone.py \
     --epochs ${epochs} \
     --lr ${lr} \
     --optim adamw \
-    --seed 6000 \
+    --seed ${seed} \
     --norm ${norm} \
     --warmup 0.1 \
     --weight_decay ${wd} \

@@ -28,6 +28,8 @@ num_coeffs=5
 normalize=max
 input_coeffs=False
 
+seed="${BACKBONE_SEED:-6000}"
+head_seed="${HEAD_SEED:-42}"
 mlp_block=linear_norm
 
 lr="${BACKBONE_LR:-0.0002}"
@@ -63,7 +65,7 @@ python ./train_linsolve_embedding.py \
     --epochs ${epochs} \
     --lr ${lr} \
     --optim adamw \
-    --seed 6000 \
+    --seed ${seed} \
     --norm aq_2_randperm \
     --warmup 0.1 \
     --weight_decay ${wd} \
@@ -81,7 +83,7 @@ python ./train_linsolve_embedding.py \
     --head_loss ${head_loss} \
     --head_lr ${head_lr} \
     --head_optim adamw \
-    --head_seed 42 \
+    --head_seed ${head_seed} \
     --head_shift_ratio ${head_shift_ratio} \
     --head_epochs ${head_epochs} \
     --actual_iters ${actual_iters} \
