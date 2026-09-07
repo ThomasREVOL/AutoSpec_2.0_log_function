@@ -22,3 +22,6 @@ checkpoints/suitesparse_eval_BASELINE_*/
 
 # Downloaded SuiteSparse matrix cache
 data/
+
+# evaluation result directories (outputs, not source)
+checkpoints/suitesparse_eval_*/
