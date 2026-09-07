@@ -685,6 +685,16 @@ def train_model():
                         if key not in all_loss_dict:
                             all_loss_dict[key] = []
                         all_loss_dict[key].append(value)  
+                        
+                if loss_dict.get('omega') is not None:
+                    train_log_str = train_log_str.replace(
+                        "No cond(P) penalty",
+                        f"log omega(M) penalty: {loss_dict['omega_penalty'].item():.4f}, "
+                        f"weighted: {loss_dict['loss_omega_penalty'].item():.4f}")
+                    print(f"omega(M): {torch.mean(loss_dict['omega']).item():.4f}, "
+                          f"cond(M): {torch.mean(loss_dict['pa_cond']).item():.4f}")
+        
+                
                 print(train_log_str)
                     
                 acc_loss = 0.

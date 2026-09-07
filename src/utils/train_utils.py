@@ -139,6 +139,30 @@ def compute_linsolve_loss(
             p_cond_penalty = torch.mean(torch.abs(p_cond_ratio))
             loss_cond_penalty = cond_weight * p_cond_penalty
             loss += loss_cond_penalty
+            
+    omega = None
+    log_omega = None
+    omega_penalty = None
+    loss_omega_penalty = None
+
+    if 'omega' in loss_name:
+        elements = loss_name.split('_')
+        omega_weight = int(elements[-1]) if elements[-1].isdigit() else 5
+
+        # eigenvalues of the preconditioned operator M = P(A) A, guarded away from
+        # zero because P can still be negative or vanish during training
+        pa_abs = torch.abs(autospec_pa).clamp_min(args.cond_eps)
+
+        # omega(M) = (tr(M)/n) / det(M)^(1/n) = arithmetic mean / geometric mean.
+        # Evaluated in log space, which is what makes omega numerically safer than
+        # kappa: log omega = log(mean(lambda)) - mean(log(lambda))
+        log_omega = torch.log(pa_abs.mean(dim=1)) - torch.log(pa_abs).mean(dim=1)
+        omega = torch.exp(log_omega)
+
+        omega_penalty = torch.mean(log_omega)
+        loss_omega_penalty = omega_penalty / omega_weight
+        loss += loss_omega_penalty
+
 
     return {
         'loss': loss,
@@ -157,6 +181,10 @@ def compute_linsolve_loss(
         'p_cond_ratio': p_cond_ratio,
         'p_cond_penalty': p_cond_penalty,
         'loss_cond_penalty': loss_cond_penalty,
+        'omega': omega,
+        'log_omega': log_omega,
+        'omega_penalty': omega_penalty,
+        'loss_omega_penalty': loss_omega_penalty
     }
 
 def _get_eigs_target_values(svals, args, l_indices=None):
