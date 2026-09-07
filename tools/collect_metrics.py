@@ -39,7 +39,11 @@ import numpy as np
 
 TOL = 1e-10
 METHODS = ("autospec", "chebyshev")
-CONVERGED_RANGE = 1.0   # last-300-epoch range below this counts as converged
+CONVERGED_GAP = 0.5     # best minus tail mean below this counts as converged.
+                        # The tail RANGE is a poor criterion: it measures jitter,
+                        # not whether the run settled somewhere good. Healthy runs
+                        # show gaps of 0.03-0.07; a run that drifted off its peak
+                        # showed 2.14 and an outright failure 12.52.
 TAIL = 300
 
 
@@ -158,7 +162,7 @@ def read_train_log(path):
         "best_minus_final": float(v.max() - v[-1]),
         "tail_range": float(tail.max() - tail.min()),
         "tail_mean": float(tail.mean()),
-        "converged": bool((tail.max() - tail.min()) < CONVERGED_RANGE),
+        "converged": bool((v.max() - tail.mean()) < CONVERGED_GAP),
         "failures": fails,
     }
 
@@ -172,8 +176,8 @@ def report_train(rows):
         print("  ..." + short)
         print("    epochs={0}  best={1:.3f}  final={2:.3f}  best-final={3:.3f}"
               .format(r["epochs"], r["best"], r["final"], r["best_minus_final"]))
-        print("    last {0}: mean={1:.3f}  RANGE={2:.3f}  ->  {3}   failures={4}"
-              .format(TAIL, r["tail_mean"], r["tail_range"],
+        print("    last {0}: mean={1:.3f}  range={2:.3f}  best-mean={3:.3f}  ->  {4}   failures={5}"
+              .format(TAIL, r["tail_mean"], r["tail_range"], r["best"] - r["tail_mean"],
                       "CONVERGED" if r["converged"] else "DID NOT CONVERGE", fail))
     print()
     print("A run that did not converge is not a data point about the change under "
