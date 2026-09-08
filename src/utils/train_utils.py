@@ -7,7 +7,7 @@ import sys
 
 from torch.optim.lr_scheduler import LambdaLR
 
-from .subspace_iter import subspace_iteration_diag
+from .subspace_iter import subspace_iteration_diag, _GAP_RNG  
 from .generate_eigenspectrum import GEN
 
 def set_seed(seed=42):
@@ -17,6 +17,7 @@ def set_seed(seed=42):
     torch.manual_seed(seed)
     os.environ["PYTHONHASHSEED"] = str(seed)
     GEN.manual_seed(seed)
+    _GAP_RNG.seed(seed) 
 
 def get_cosine_schedule_with_warmup(
     optimizer,
