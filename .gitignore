@@ -25,3 +25,8 @@ data/
 
 # evaluation result directories (outputs, not source)
 checkpoints/suitesparse_eval_*/
+
+# papers and notes kept alongside the code
+/*.pdf
+/*.docx
+/~$*
