@@ -10,6 +10,9 @@ import argparse
 import math
 import sys
 
+# Dedicated stream for the stopping-criterion jitter in the subspace iterations below. Drawing it from the ambient `random` module made probe values depend on how many unrelated random numbers the rest of the program had consumed. Reseeded by set_seed(), so --seed controls it -- same convention as GEN in generate_eigenspectrum.py (M31).
+_GAP_RNG = random.Random(0)
+
 def subspace_iteration(A, X, num_iters=100):
     """
     Perform subspace iteration to approximate the leading eigenvalues and eigenvectors of matrix A.
@@ -146,7 +149,7 @@ def subspace_iteration_diag(
 
         left_bound_min = torch.min(left_bound_set.abs(), dim=-1).values
         right_bound_max = torch.max(right_bound_set.abs(), dim=-1).values
-        gap_coeff = random.uniform(0, 0.5)
+        gap_coeff = _GAP_RNG.uniform(0.0, 0.5)
         bound_diff = torch.abs(left_bound_min - right_bound_max) - gap_coeff * right_bound_max
         # if torch.all(torch.sum((res[:, :k] < new_tol.unsqueeze(-1)).int(), dim=-1) >= target_idx):
 
@@ -310,7 +313,7 @@ def subspace_iteration_sparse(
             left_bound_min = torch.tensor(0.0, device=device, dtype=dtype)
             right_bound_max = torch.tensor(1.0, device=device, dtype=dtype)
 
-        gap_coeff = random.uniform(0.0, 0.5)
+        gap_coeff = _GAP_RNG.uniform(0.0, 0.5)
         bound_diff = (left_bound_min - right_bound_max).abs() - gap_coeff * right_bound_max
 
         # 90% below interval_lb * 0.5 among the first l residuals
@@ -456,7 +459,7 @@ def subspace_iteration_dense(
             left_bound_min = torch.tensor(0.0, device=device, dtype=dtype)
             right_bound_max = torch.tensor(1.0, device=device, dtype=dtype)
 
-        gap_coeff = random.uniform(0.0, 0.5)
+        gap_coeff = _GAP_RNG.uniform(0.0, 0.5)
         bound_diff = (left_bound_min - right_bound_max).abs() - gap_coeff * right_bound_max
 
         # 90% below interval_lb * 0.5 among the first l residuals

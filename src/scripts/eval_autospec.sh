@@ -41,7 +41,7 @@ python ./run_suitesparse_evaluation.py \
     --location ${SUITESPARSE}/ssget/mat \
     --problem ${problem} \
     --solver cg \
-    --preconditioners autospec chebyshev \
+    --preconditioners autospec chebyshev neumann \
     --diagonal_scaling ${diag_scaling} \
     --cg_restart none \
     --autospec_source ${autospec_source} \
