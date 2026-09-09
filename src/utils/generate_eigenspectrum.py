@@ -46,9 +46,10 @@ GEN = torch.Generator().manual_seed(SEED)
 ###############################################################################
 # Sobol hyper-sampling ########################################################
 ###############################################################################
-def sobol_hyper_samples(n: int) -> torch.Tensor:
-    engine = torch.quasirandom.SobolEngine(dimension=5, scramble=True, seed=SEED)
-    s = engine.draw(n)
+_SOBOL_ENGINE = torch.quasirandom.SobolEngine(dimension=5, scramble=True, seed=SEED)
+
+def sobol_hyper_samples(n: int, engine=None) -> torch.Tensor:
+    s = (engine or _SOBOL_ENGINE).draw(n)
     log_s_min = math.log10(SCALE_MIN)
     log_s_max = math.log10(SCALE_MAX)
     scale  = torch.pow(10.0, log_s_min + (log_s_max - log_s_min) * s[:, 0])
