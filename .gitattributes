@@ -1,0 +1,6 @@
+# Shell, python and sbatch files run on Linux. Windows core.autocrlf turns them
+# CRLF, and bash puts the trailing CR inside variable values -- which silently
+# produced empty evaluation directories with carriage returns in their names.
+*.sh text eol=lf
+*.py text eol=lf
+*.sbatch text eol=lf
