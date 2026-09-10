@@ -53,6 +53,18 @@ from evaluation.evaluation_python.autospec.inference import (  # noqa: E402
 from evaluation.evaluation_python.precond.autospec import AutoSpec  # noqa: E402
 from evaluation.evaluation_python.precond.Chebyshev import Chebyshev  # noqa: E402
 
+from evaluation.evaluation_python.precond.Jacobi import Jacobi  # noqa: E402
+
+
+def jacobi_scaled(A_sp):
+    """D^{-1/2} A D^{-1/2}: symmetric, and similar to the A D^{-1} the recurrence
+    sees when B is Jacobi, so it carries exactly the same spectrum."""
+    d = A_sp.diagonal().copy()
+    d[d == 0] = 1.0
+    r = sp.diags(1.0 / np.sqrt(d))
+    return sp.csc_matrix(r @ A_sp @ r)
+
+
 DEFAULT_MATRIX = "src/evaluation/evaluation_matlab/test_matrices/laplacian.mat"
 
 
@@ -132,6 +144,8 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--grid", type=int, default=2000, help="points at which to evaluate")
     ap.add_argument("--device", default="cpu")
+    ap.add_argument("--autospec_B", default="diag_inv", help="first-level preconditioner, as passed to eval_autospec.sh")
+
     ap.add_argument("--out", default="residual_polynomial")
     ap.add_argument("--self-test", action="store_true", dest="self_test")
     ap.add_argument("--probe", help="saved *_input_spectral_probe.npy (self-test)")
@@ -145,34 +159,51 @@ def main():
 
     A_t, A_sp, name = load_mat_operator(args.matrix)
     print(f"matrix: {name}  n={A_sp.shape[0]}  nnz={A_sp.nnz}")
-    lo = float(eigsh(A_sp, k=1, which="SA", return_eigenvectors=False)[0])
-    hi = float(eigsh(A_sp, k=1, which="LA", return_eigenvectors=False)[0])
+
+    # The solver applies AutoSpec on top of a first-level preconditioner B, and
+    # the recurrence is a polynomial in T = A B, not in A. With B = Jacobi, T is
+    # similar to D^{-1/2} A D^{-1/2} -- that is the spectrum this figure is over.
+    B = None if args.autospec_B == "identity" else Jacobi(A_t)
+    T_sp = A_sp if B is None else jacobi_scaled(A_sp)
+    lo = float(eigsh(T_sp, k=1, which="SA", return_eigenvectors=False)[0])
+    hi = float(eigsh(T_sp, k=1, which="LA", return_eigenvectors=False)[0])
+    print(f"operator: A B  with B = {args.autospec_B}")
     print(f"exact spectrum: [{lo:.6e}, {hi:.6e}]  kappa={hi/lo:.3e}")
 
     res = infer_coefficients_from_matrix(
         A_t.to(args.device), checkpoint_path=args.checkpoint, degree=args.degree,
         backbone_input_dim=args.backbone_input_dim, num_coeffs=args.num_coeffs,
         probe_iters=args.probe_iters, probe_k=args.probe_k, seed=args.seed,
-        model_device=args.device, B=None,
+        model_device=args.device, B=B,
     )
     coeffs = np.asarray(res.coeffs, dtype=float)
     s = float(res.scaling_factor)
-    print(f"scaling factor = {s:.6e}   coeffs shape = {coeffs.shape}")
+    print(f"scaling factor = {s:.6e}   (probe: lambda_min = {res.lambda_min:.6e}, "
+          f"lambda_max = {res.lambda_max:.6e})")
+    print(f"mu = lambda/s spans [{lo/s:.3e}, {hi/s:.3e}]  "
+          "-- must lie inside [0, 1] or the polynomial is out of its domain")
 
     grid = torch.linspace(lo, hi, args.grid, dtype=torch.float64)
+    g = grid.numpy().astype(float)
 
-    # AutoSpec: the solver applies P to A/s, so evaluate P on grid/s
+    # Both polynomials are evaluated on a diagonal operator holding the
+    # eigenvalues of T, with B=None -- that operator already *is* T, so no
+    # further first-level preconditioner applies.
+    #
+    # AutoSpec: CG runs on T/s, so the polynomial's variable is mu = lambda/s.
     P_auto = polynomial_on_grid(
         AutoSpec, grid / s, args.device,
         coeffs=torch.tensor(coeffs, dtype=torch.float64), B=None)
 
-    # Chebyshev at matched degree, on the untransformed spectrum
+    # Chebyshev: built on the unscaled operator from the same probe estimates
+    # the solver uses -- not from the exact eigenvalues.
     P_cheb = polynomial_on_grid(
         Chebyshev, grid, args.device,
-        degree=args.degree + 1, lambda_min=lo, lambda_max=hi, B=None)
+        degree=args.degree + 1, lambda_min=res.lambda_min,
+        lambda_max=res.lambda_max, B=None)
 
-    g = grid.numpy().astype(float)
-    r_auto = 1.0 - g * P_auto
+    mu = g / s
+    r_auto = 1.0 - mu * P_auto
     r_cheb = 1.0 - g * P_cheb
 
     np.savez(args.out + ".npz", grid=g, P_autospec=P_auto, P_chebyshev=P_cheb,
@@ -189,8 +220,8 @@ def main():
         ax[0].plot(g, r_cheb, "--", label=f"Chebyshev (degree {args.degree + 1})")
         ax[0].axhline(0.0, lw=0.6, color="0.6")
         ax[0].set_xscale("log"); ax[0].set_xlabel("lambda")
-        ax[0].set_ylabel("r(lambda) = 1 - lambda P(lambda)")
-        ax[0].set_title(f"Residual polynomials -- {name}")
+        ax[0].set_ylabel("r = 1 - mu P(mu),  mu = lambda / s")
+        ax[0].set_title(f"Residual polynomials -- {name}, B = {args.autospec_B}")
         ax[0].legend(); ax[0].grid(alpha=.25)
 
         ax[1].plot(g, g * P_auto, label="AutoSpec")
