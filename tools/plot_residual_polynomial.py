@@ -148,9 +148,9 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--grid", type=int, default=2000, help="points at which to evaluate")
     ap.add_argument("--full_spectrum", action="store_true", help="evaluate at every eigenvalue of T (dense, O(n^3)) instead of a uniform grid -- matches the MATLAB diagnostics")
+    ap.add_argument("--spectrum_file", help="npy of T's eigenvalues, to skip the dense solve; checked against the Lanczos extremes before use")
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--autospec_B", default="diag_inv", help="first-level preconditioner, as passed to eval_autospec.sh")
-
     ap.add_argument("--out", default="residual_polynomial")
     ap.add_argument("--self-test", action="store_true", dest="self_test")
     ap.add_argument("--probe", help="saved *_input_spectral_probe.npy (self-test)")
@@ -188,7 +188,13 @@ def main():
     print(f"mu = lambda/s spans [{lo/s:.3e}, {hi/s:.3e}]  "
           "-- must lie inside [0, 1] or the polynomial is out of its domain")
 
-    if args.full_spectrum:
+    if args.spectrum_file:
+        g = np.unique(np.load(args.spectrum_file))
+        print(f"evaluating at {g.size} eigenvalues from {args.spectrum_file}")
+        if not (abs(g[0] - lo) < 1e-6 * hi and abs(g[-1] - hi) < 1e-6 * hi):
+            raise ValueError(f"supplied spectrum spans [{g[0]:.6e}, {g[-1]:.6e}] "
+                             f"but T's is [{lo:.6e}, {hi:.6e}]")
+    elif args.full_spectrum:
         g = dense_eigenvalues(T_sp)
         print(f"evaluating at all {g.size} distinct eigenvalues of T")
     else:
