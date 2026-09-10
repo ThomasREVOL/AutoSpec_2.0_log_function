@@ -242,17 +242,18 @@ def main():
         ax[0].set_xscale("log"); ax[0].set_xlabel("lambda")
         ax[0].set_ylabel("r = 1 - mu P(mu),  mu = lambda / s")
         ax[0].set_title(f"Residual polynomials -- {name}, B = {args.autospec_B}")
-        ax[0].legend(); ax[0].grid(alpha=.25)
+        ax[0].legend(loc="lower left", fontsize=8, framealpha=.9); ax[0].grid(alpha=.25)
+
 
         ax[1].plot(g, 1.0 - r_auto, label=f"AutoSpec, kappa(AP) = {ka:.1f}")
         ax[1].plot(g, 1.0 - r_cheb, "--", label=f"Chebyshev, kappa(AP) = {kc:.1f}")
         for a in ax:
-            a.axvline(1.0, lw=0.6, color="0.8", zorder=0)
+            a.axvline(1.0, lw=0.9, color="0.45", ls=":", zorder=0)
         ax[1].axhline(1.0, lw=0.6, color="0.6")
         ax[1].set_xscale("log"); ax[1].set_xlabel("lambda")
         ax[1].set_ylabel("lambda P(lambda)")
         ax[1].set_title("Preconditioned spectrum")
-        ax[1].legend(); ax[1].grid(alpha=.25)
+        ax[1].legend(loc="upper left", fontsize=8, framealpha=.9); ax[1].grid(alpha=.25)
 
         fig.tight_layout()
         fig.savefig(args.out + ".png", dpi=160)
