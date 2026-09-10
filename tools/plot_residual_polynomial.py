@@ -64,6 +64,10 @@ def jacobi_scaled(A_sp):
     r = sp.diags(1.0 / np.sqrt(d))
     return sp.csc_matrix(r @ A_sp @ r)
 
+def dense_eigenvalues(T_sp):
+    """Every distinct eigenvalue of T. This is what the MATLAB diagnostics build
+    their diagonal spectrum matrix from; dense and O(n^3), so it is opt-in."""
+    return np.unique(np.linalg.eigvalsh(T_sp.toarray()))
 
 DEFAULT_MATRIX = "src/evaluation/evaluation_matlab/test_matrices/laplacian.mat"
 
@@ -143,6 +147,7 @@ def main():
     ap.add_argument("--probe_k", type=int, default=20)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--grid", type=int, default=2000, help="points at which to evaluate")
+    ap.add_argument("--full_spectrum", action="store_true", help="evaluate at every eigenvalue of T (dense, O(n^3)) instead of a uniform grid -- matches the MATLAB diagnostics")
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--autospec_B", default="diag_inv", help="first-level preconditioner, as passed to eval_autospec.sh")
 
@@ -183,8 +188,12 @@ def main():
     print(f"mu = lambda/s spans [{lo/s:.3e}, {hi/s:.3e}]  "
           "-- must lie inside [0, 1] or the polynomial is out of its domain")
 
-    grid = torch.linspace(lo, hi, args.grid, dtype=torch.float64)
-    g = grid.numpy().astype(float)
+    if args.full_spectrum:
+        g = dense_eigenvalues(T_sp)
+        print(f"evaluating at all {g.size} distinct eigenvalues of T")
+    else:
+        g = np.linspace(lo, hi, args.grid)
+    grid = torch.from_numpy(g)
 
     # Both polynomials are evaluated on a diagonal operator holding the
     # eigenvalues of T, with B=None -- that operator already *is* T, so no
@@ -216,8 +225,13 @@ def main():
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
         fig, ax = plt.subplots(1, 2, figsize=(11, 4.2))
-        ax[0].plot(g, r_auto, label=f"AutoSpec (degree {args.degree + 1})")
-        ax[0].plot(g, r_cheb, "--", label=f"Chebyshev (degree {args.degree + 1})")
+        ka = (1 - r_auto).max() / max((1 - r_auto).min(), 1e-30)
+        kc = (1 - r_cheb).max() / max((1 - r_cheb).min(), 1e-30)
+        ax[0].plot(g, r_auto,
+                   label=f"AutoSpec (degree {args.degree + 1}), kappa(AP) = {ka:.1f}")
+        ax[0].plot(g, r_cheb, "--",
+                   label=f"Chebyshev (degree {args.degree + 1}), kappa(AP) = {kc:.1f}")
+        ax[0].axhline(1.0, lw=0.6, color="0.85"); ax[0].axhline(-1.0, lw=0.6, color="0.85")
         ax[0].axhline(0.0, lw=0.6, color="0.6")
         ax[0].set_xscale("log"); ax[0].set_xlabel("lambda")
         ax[0].set_ylabel("r = 1 - mu P(mu),  mu = lambda / s")
