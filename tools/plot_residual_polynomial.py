@@ -1,0 +1,209 @@
+"""Residual polynomials on an operator with known spectrum -- the paper's Figure 4, in Python.
+
+Reproduces what evaluation_matlab/experiments/run_laplacian_spectrum_diagnostics.m
+produces, without MATLAB. It also avoids that path's limitation: the MATLAB-side
+loader hardcodes mlp_block="mlp_norm" (a single linear layer) and loads with
+strict=True, so it cannot read a relu_mlp_norm checkpoint. inference.py infers the
+block type from the state dict, so both old and new models work here.
+
+What it computes, for a matrix A with a known spectrum:
+
+    P(.)      the learned polynomial, evaluated on a grid of lambda
+    r(lambda) = 1 - lambda * P(lambda / s)     the residual polynomial
+    lambda * P(lambda / s)                     eigenvalues of the preconditioned operator
+
+where s is the probe-derived scaling factor, matching what the solver does:
+    A_autospec = A / s ;  M = AutoSpec(A_autospec, coeffs)
+
+The recurrence itself is not reimplemented -- the same AutoSpec and Chebyshev
+classes the solver uses are applied to a diagonal operator built from the grid,
+so what is plotted is exactly what the solver would apply.
+
+Usage
+-----
+    # verify first: reproduce a saved coefficient set from its saved probe
+    python tools/plot_residual_polynomial.py --self-test \
+        --checkpoint ~/m30_checkpoints/seed_6000_42/embedding_model.pth \
+        --probe   .../Schmid_thermal1_b_randn_autospec_input_spectral_probe.npy \
+        --coeffs  .../Schmid_thermal1_b_randn_autospec_inferred_coeffs.npy
+
+    # then the plot
+    python tools/plot_residual_polynomial.py \
+        --checkpoint ~/m30_checkpoints/seed_6000_42/embedding_model.pth \
+        --out ~/laplacian_figure4
+"""
+
+import argparse
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+
+import torch  # noqa: E402
+import scipy.io as sio  # noqa: E402
+import scipy.sparse as sp  # noqa: E402
+from scipy.sparse.linalg import eigsh  # noqa: E402
+
+from evaluation.evaluation_python.autospec.inference import (  # noqa: E402
+    infer_coefficients_from_matrix,
+    infer_coefficients_from_probe_file,
+)
+from evaluation.evaluation_python.precond.autospec import AutoSpec  # noqa: E402
+from evaluation.evaluation_python.precond.Chebyshev import Chebyshev  # noqa: E402
+
+DEFAULT_MATRIX = "src/evaluation/evaluation_matlab/test_matrices/laplacian.mat"
+
+
+def load_mat_operator(path):
+    """Read a SuiteSparse-style .mat Problem struct into a torch sparse CSC tensor."""
+    d = sio.loadmat(path)
+    A = d["Problem"][0, 0]["A"]
+    A = sp.csc_matrix(A).astype(np.float64)
+    name = str(d["Problem"][0, 0]["name"][0]) if "name" in d["Problem"].dtype.names else path
+    t = torch.sparse_csc_tensor(
+        torch.from_numpy(A.indptr.astype(np.int64)),
+        torch.from_numpy(A.indices.astype(np.int64)),
+        torch.from_numpy(A.data),
+        size=A.shape, dtype=torch.float64,
+    )
+    return t, A, name
+
+
+def diag_operator(values, device, dtype=torch.float64):
+    """A diagonal matrix over `values`, so applying a preconditioner to the all-ones
+    vector evaluates the underlying scalar polynomial at each value independently."""
+    n = values.numel()
+    idx = torch.arange(n + 1, dtype=torch.int64)
+    return torch.sparse_csc_tensor(
+        idx, torch.arange(n, dtype=torch.int64), values.to(dtype),
+        size=(n, n), dtype=dtype, device=device,
+    )
+
+
+def polynomial_on_grid(precond_cls, grid, device, **kwargs):
+    """Evaluate the polynomial a preconditioner represents, at every point of `grid`."""
+    D = diag_operator(grid, device)
+    M = precond_cls(D, **kwargs)
+    ones = torch.ones(grid.numel(), dtype=torch.float64, device=device)
+    return M.apply(ones).cpu().numpy().astype(float)
+
+
+def self_test(args):
+    """Reproduce a saved coefficient set from its saved probe. Fails loudly if the
+    pipeline here does not match the one that produced the evaluation results."""
+    saved = np.load(args.coeffs, allow_pickle=True)
+    saved = saved.item() if saved.dtype == object and saved.shape == () else saved
+    ref_coeffs = np.asarray(saved["coeffs"], dtype=float)
+    ref_scale = float(saved["scaling_factor"])
+
+    got = infer_coefficients_from_probe_file(
+        args.probe, checkpoint_path=args.checkpoint,
+        degree=args.degree, num_coeffs=args.num_coeffs,
+        backbone_input_dim=args.backbone_input_dim, model_device=args.device,
+    )
+    new_coeffs = np.asarray(got.coeffs, dtype=float).reshape(ref_coeffs.shape)
+    dc = np.abs(new_coeffs - ref_coeffs).max()
+    ds = abs(float(got.scaling_factor) - ref_scale)
+
+    print(f"\n  max |coeff difference| = {dc:.3e}")
+    print(f"  |scaling difference|   = {ds:.3e}")
+    ok = dc < 1e-5 and ds < 1e-5
+    print("  SELF-TEST PASSED -- this pipeline reproduces the saved coefficients"
+          if ok else
+          "  SELF-TEST FAILED -- do not trust the plot until this matches")
+    return 0 if ok else 1
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--checkpoint", required=True, help="embedding model.pth")
+    ap.add_argument("--matrix", default=DEFAULT_MATRIX, help=".mat file with a Problem struct")
+    ap.add_argument("--degree", type=int, default=10, help="recurrence steps; Chebyshev uses degree+1")
+    ap.add_argument("--num_coeffs", type=int, default=5)
+    ap.add_argument("--backbone_input_dim", type=int, default=5)
+    ap.add_argument("--probe_iters", type=int, default=200)
+    ap.add_argument("--probe_k", type=int, default=20)
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--grid", type=int, default=2000, help="points at which to evaluate")
+    ap.add_argument("--device", default="cpu")
+    ap.add_argument("--out", default="residual_polynomial")
+    ap.add_argument("--self-test", action="store_true", dest="self_test")
+    ap.add_argument("--probe", help="saved *_input_spectral_probe.npy (self-test)")
+    ap.add_argument("--coeffs", help="saved *_inferred_coeffs.npy (self-test)")
+    args = ap.parse_args()
+
+    if args.self_test:
+        if not (args.probe and args.coeffs):
+            ap.error("--self-test needs --probe and --coeffs")
+        sys.exit(self_test(args))
+
+    A_t, A_sp, name = load_mat_operator(args.matrix)
+    print(f"matrix: {name}  n={A_sp.shape[0]}  nnz={A_sp.nnz}")
+    lo = float(eigsh(A_sp, k=1, which="SA", return_eigenvectors=False)[0])
+    hi = float(eigsh(A_sp, k=1, which="LA", return_eigenvectors=False)[0])
+    print(f"exact spectrum: [{lo:.6e}, {hi:.6e}]  kappa={hi/lo:.3e}")
+
+    res = infer_coefficients_from_matrix(
+        A_t.to(args.device), checkpoint_path=args.checkpoint, degree=args.degree,
+        backbone_input_dim=args.backbone_input_dim, num_coeffs=args.num_coeffs,
+        probe_iters=args.probe_iters, probe_k=args.probe_k, seed=args.seed,
+        model_device=args.device, B=None,
+    )
+    coeffs = np.asarray(res.coeffs, dtype=float)
+    s = float(res.scaling_factor)
+    print(f"scaling factor = {s:.6e}   coeffs shape = {coeffs.shape}")
+
+    grid = torch.linspace(lo, hi, args.grid, dtype=torch.float64)
+
+    # AutoSpec: the solver applies P to A/s, so evaluate P on grid/s
+    P_auto = polynomial_on_grid(
+        AutoSpec, grid / s, args.device,
+        coeffs=torch.tensor(coeffs, dtype=torch.float64), B=None)
+
+    # Chebyshev at matched degree, on the untransformed spectrum
+    P_cheb = polynomial_on_grid(
+        Chebyshev, grid, args.device,
+        degree=args.degree + 1, lambda_min=lo, lambda_max=hi, B=None)
+
+    g = grid.numpy().astype(float)
+    r_auto = 1.0 - g * P_auto
+    r_cheb = 1.0 - g * P_cheb
+
+    np.savez(args.out + ".npz", grid=g, P_autospec=P_auto, P_chebyshev=P_cheb,
+             r_autospec=r_auto, r_chebyshev=r_cheb, coeffs=coeffs,
+             scaling_factor=s, lambda_min=lo, lambda_max=hi, matrix=str(name))
+    print(f"data written to {args.out}.npz")
+
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        fig, ax = plt.subplots(1, 2, figsize=(11, 4.2))
+        ax[0].plot(g, r_auto, label=f"AutoSpec (degree {args.degree + 1})")
+        ax[0].plot(g, r_cheb, "--", label=f"Chebyshev (degree {args.degree + 1})")
+        ax[0].axhline(0.0, lw=0.6, color="0.6")
+        ax[0].set_xscale("log"); ax[0].set_xlabel("lambda")
+        ax[0].set_ylabel("r(lambda) = 1 - lambda P(lambda)")
+        ax[0].set_title(f"Residual polynomials -- {name}")
+        ax[0].legend(); ax[0].grid(alpha=.25)
+
+        ax[1].plot(g, g * P_auto, label="AutoSpec")
+        ax[1].plot(g, g * P_cheb, "--", label="Chebyshev")
+        ax[1].axhline(1.0, lw=0.6, color="0.6")
+        ax[1].set_xscale("log"); ax[1].set_xlabel("lambda")
+        ax[1].set_ylabel("lambda P(lambda)")
+        ax[1].set_title("Preconditioned spectrum")
+        ax[1].legend(); ax[1].grid(alpha=.25)
+
+        fig.tight_layout()
+        fig.savefig(args.out + ".png", dpi=160)
+        print(f"figure written to {args.out}.png")
+    except ImportError:
+        print("matplotlib unavailable -- data saved, plot skipped")
+
+
+if __name__ == "__main__":
+    main()
