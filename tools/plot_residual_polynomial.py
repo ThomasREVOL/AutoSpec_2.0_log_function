@@ -250,7 +250,7 @@ def main():
         for a in ax:
             a.axvline(1.0, lw=0.9, color="0.45", ls=":", zorder=0)
         ax[1].axhline(1.0, lw=0.6, color="0.6")
-        ax[1].set_xscale("log"); ax[1].set_xlabel("lambda")
+        ax[1].set_xscale("log"); ax[1].set_yscale("log"); ax[1].set_xlabel("lambda")
         ax[1].set_ylabel("lambda P(lambda)")
         ax[1].set_title("Preconditioned spectrum")
         ax[1].legend(loc="upper left", fontsize=8, framealpha=.9); ax[1].grid(alpha=.25)
