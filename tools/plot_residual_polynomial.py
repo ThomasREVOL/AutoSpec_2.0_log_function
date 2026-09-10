@@ -105,11 +105,14 @@ def self_test(args):
     )
     new_coeffs = np.asarray(got.coeffs, dtype=float).reshape(ref_coeffs.shape)
     dc = np.abs(new_coeffs - ref_coeffs).max()
+    scale = max(float(np.abs(ref_coeffs).max()), 1e-30)
+    rel = dc / scale
     ds = abs(float(got.scaling_factor) - ref_scale)
 
-    print(f"\n  max |coeff difference| = {dc:.3e}")
+    print(f"\n  max |coeff difference| = {dc:.3e}   (largest coefficient: {scale:.3e})")
+    print(f"  relative difference    = {rel:.3e}   [float32 epsilon is ~1.2e-07]")
     print(f"  |scaling difference|   = {ds:.3e}")
-    ok = dc < 1e-5 and ds < 1e-5
+    ok = rel < 1e-5 and ds < 1e-5
     print("  SELF-TEST PASSED -- this pipeline reproduces the saved coefficients"
           if ok else
           "  SELF-TEST FAILED -- do not trust the plot until this matches")
