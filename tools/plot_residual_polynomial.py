@@ -172,17 +172,21 @@ def compare(args):
         ap = np.abs(1.0 - r)
         centre = float(np.sqrt(ap.max() * ap.min()))
         Pa = np.abs(P)
-        return ap / centre, ap.max() / ap.min(), Pa.max() / Pa.min(), centre
+        p_centre = float(np.sqrt(Pa.max() * Pa.min()))
+        return (ap / centre, Pa / p_centre,
+                ap.max() / ap.min(), Pa.max() / Pa.min(), centre)
 
-    fig, ax = plt.subplots(1, 2, figsize=(12, 4.6))
+    fig, ax = plt.subplots(1, 3, figsize=(16.5, 4.6))
     print(f"\n{'run':<28}{'kappa(AP)':>11}{'kappa(P)':>11}{'raw scale':>12}")
     print("-" * 62)
     series = [(lab, d["r_autospec"], d["P_autospec"], None) for lab, d in runs]
     series.append(("Chebyshev", runs[0][1]["r_chebyshev"],
                    runs[0][1]["P_chebyshev"], "k--"))
     for label, r, P, style in series:
-        ap, ka, kp, centre = prepare(r, P)
+        ap, pn, ka, kp, centre = prepare(r, P)
         print(f"{label:<28}{ka:11.1f}{kp:11.1f}{centre:12.3f}")
+        args_p = (g, pn, style) if style else (g, pn)
+        ax[2].plot(*args_p, **(dict(lw=1.1) if style else dict(lw=1.4)))
         kw = dict(lw=1.1) if style else dict(lw=1.4)
         args_ = (g, ap, style) if style else (g, ap)
         ax[1].plot(*args_, **kw)
@@ -197,6 +201,10 @@ def compare(args):
     ax[1].set_yscale("log")
     ax[1].set_ylabel("lambda P(lambda) / sqrt(max*min)")
     ax[1].set_title("Preconditioned spectrum, scale-normalised")
+    ax[2].axhline(1.0, lw=0.6, color="0.6")
+    ax[2].set_yscale("log")
+    ax[2].set_ylabel("P(mu) / sqrt(max*min)")
+    ax[2].set_title("The preconditioner itself, scale-normalised")
     for a in ax:
         a.set_xscale("log"); a.set_xlabel("lambda")
         a.axvline(1.0, lw=0.9, color="0.45", ls=":", zorder=0)
