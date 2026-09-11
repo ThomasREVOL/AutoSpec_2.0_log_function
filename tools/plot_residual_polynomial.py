@@ -313,7 +313,7 @@ def main():
     # the solver uses -- not from the exact eigenvalues.
     P_cheb = polynomial_on_grid(
         Chebyshev, grid, args.device,
-        degree=args.degree + 1, lambda_min=res.lambda_min,
+        degree=args.degree + 2, lambda_min=res.lambda_min,
         lambda_max=res.lambda_max, B=None)
 
     mu = g / s
