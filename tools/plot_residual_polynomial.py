@@ -280,11 +280,6 @@ def main():
         hi = float(eigsh(T_sp, k=1, which="LA", return_eigenvectors=False)[0])
         print(f"exact spectrum: [{lo:.6e}, {hi:.6e}]  kappa={hi/lo:.3e}")
 
-    print(f"scaling factor = {s:.6e}   (probe: lambda_min = {res.lambda_min:.6e}, "
-          f"lambda_max = {res.lambda_max:.6e})")
-    print(f"mu = lambda/s spans [{lo/s:.3e}, {hi/s:.3e}]  "
-          "-- must lie inside [0, 1] or the polynomial is out of its domain")
-
     coeffs = np.asarray(res.coeffs, dtype=float)
     s = float(res.scaling_factor)
     print(f"scaling factor = {s:.6e}   (probe: lambda_min = {res.lambda_min:.6e}, "
