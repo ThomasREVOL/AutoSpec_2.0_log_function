@@ -228,6 +228,7 @@ def main():
     ap.add_argument("--grid", type=int, default=2000, help="points at which to evaluate")
     ap.add_argument("--full_spectrum", action="store_true", help="evaluate at every eigenvalue of T (dense, O(n^3)) instead of a uniform grid -- matches the MATLAB diagnostics")
     ap.add_argument("--spectrum_file", help="npy of T's eigenvalues, to skip the dense solve; checked against the Lanczos extremes before use")
+    ap.add_argument("--probe_extremes", action="store_true", help="take the spectral interval from the Lanczos probe instead of eigsh -- needed on large matrices where eigsh(SA) stalls")
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--autospec_B", default="diag_inv", help="first-level preconditioner, as passed to eval_autospec.sh")
     ap.add_argument("--out", default="residual_polynomial")
@@ -256,10 +257,7 @@ def main():
     # similar to D^{-1/2} A D^{-1/2} -- that is the spectrum this figure is over.
     B = None if args.autospec_B == "identity" else Jacobi(A_t)
     T_sp = A_sp if B is None else jacobi_scaled(A_sp)
-    lo = float(eigsh(T_sp, k=1, which="SA", return_eigenvectors=False)[0])
-    hi = float(eigsh(T_sp, k=1, which="LA", return_eigenvectors=False)[0])
     print(f"operator: A B  with B = {args.autospec_B}")
-    print(f"exact spectrum: [{lo:.6e}, {hi:.6e}]  kappa={hi/lo:.3e}")
 
     res = infer_coefficients_from_matrix(
         A_t.to(args.device), checkpoint_path=args.checkpoint, degree=args.degree,
@@ -267,6 +265,26 @@ def main():
         probe_iters=args.probe_iters, probe_k=args.probe_k, seed=args.seed,
         model_device=args.device, B=B,
     )
+    coeffs = np.asarray(res.coeffs, dtype=float)
+    s = float(res.scaling_factor)
+
+    if args.probe_extremes:
+        # eigsh(which="SA") converges very slowly on a large ill-conditioned
+        # operator. The Lanczos probe already estimated both ends, and it is what
+        # the solver itself uses to build the Chebyshev baseline, so taking the
+        # interval from there is both faster and more faithful to the solve.
+        lo, hi = float(res.lambda_min), float(res.lambda_max)
+        print(f"spectrum from the Lanczos probe: [{lo:.6e}, {hi:.6e}]  kappa={hi/lo:.3e}")
+    else:
+        lo = float(eigsh(T_sp, k=1, which="SA", return_eigenvectors=False)[0])
+        hi = float(eigsh(T_sp, k=1, which="LA", return_eigenvectors=False)[0])
+        print(f"exact spectrum: [{lo:.6e}, {hi:.6e}]  kappa={hi/lo:.3e}")
+
+    print(f"scaling factor = {s:.6e}   (probe: lambda_min = {res.lambda_min:.6e}, "
+          f"lambda_max = {res.lambda_max:.6e})")
+    print(f"mu = lambda/s spans [{lo/s:.3e}, {hi/s:.3e}]  "
+          "-- must lie inside [0, 1] or the polynomial is out of its domain")
+
     coeffs = np.asarray(res.coeffs, dtype=float)
     s = float(res.scaling_factor)
     print(f"scaling factor = {s:.6e}   (probe: lambda_min = {res.lambda_min:.6e}, "
