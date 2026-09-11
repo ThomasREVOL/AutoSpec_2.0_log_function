@@ -134,11 +134,82 @@ def self_test(args):
           "  SELF-TEST FAILED -- do not trust the plot until this matches")
     return 0 if ok else 1
 
+def compare(args):
+    """Overlay several saved runs on one pair of axes.
+
+    Takes "label=path.npz" pairs and draws every AutoSpec variant against a
+    single Chebyshev reference. No model is loaded and no probe is run: this
+    only re-reads what earlier plot runs already wrote.
+
+    Each run's preconditioned spectrum is divided by sqrt(max*min) first. Nothing
+    in training pins the scale of P -- the loss normalises autospec_pa by its max
+    before measuring anything -- so runs drift to scales differing by orders of
+    magnitude, while CG is invariant to scaling the preconditioner. Without this
+    the plot would compare an artifact. After it, each curve's vertical extent is
+    exactly log kappa(AP), which is the quantity that matters.
+    """
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    runs = []
+    for spec in args.compare:
+        if "=" not in spec:
+            raise ValueError(f'expected "LABEL=FILE.npz", got {spec!r}')
+        label, path = spec.split("=", 1)
+        runs.append((label.strip(),
+                     np.load(os.path.expanduser(path.strip()), allow_pickle=True)))
+
+    g = runs[0][1]["grid"]
+    for label, d in runs[1:]:
+        if d["grid"].shape != g.shape or not np.allclose(d["grid"], g):
+            raise ValueError(f"{label}: grid differs from the first run -- every run "
+                             "must be evaluated on the same spectrum")
+
+    def prepare(r, P):
+        """Centred preconditioned spectrum, its condition number, kappa(P), and the
+        raw scale that was divided out."""
+        ap = np.abs(1.0 - r)
+        centre = float(np.sqrt(ap.max() * ap.min()))
+        Pa = np.abs(P)
+        return ap / centre, ap.max() / ap.min(), Pa.max() / Pa.min(), centre
+
+    fig, ax = plt.subplots(1, 2, figsize=(12, 4.6))
+    print(f"\n{'run':<28}{'kappa(AP)':>11}{'kappa(P)':>11}{'raw scale':>12}")
+    print("-" * 62)
+    series = [(lab, d["r_autospec"], d["P_autospec"], None) for lab, d in runs]
+    series.append(("Chebyshev", runs[0][1]["r_chebyshev"],
+                   runs[0][1]["P_chebyshev"], "k--"))
+    for label, r, P, style in series:
+        ap, ka, kp, centre = prepare(r, P)
+        print(f"{label:<28}{ka:11.1f}{kp:11.1f}{centre:12.3f}")
+        kw = dict(lw=1.1) if style else dict(lw=1.4)
+        args_ = (g, ap, style) if style else (g, ap)
+        ax[1].plot(*args_, **kw)
+        args_ = (g, 1.0 - ap, style) if style else (g, 1.0 - ap)
+        ax[0].plot(*args_, label=f"{label}   kappa(AP)={ka:.1f}, kappa(P)={kp:.0f}", **kw)
+
+    ax[0].axhline(0.0, lw=0.6, color="0.6")
+    ax[0].set_ylabel("1 - mu P(mu),  P rescaled to centre the spectrum on 1")
+    ax[0].set_title("Residual polynomials, scale-normalised")
+    ax[0].legend(loc="lower left", fontsize=7.5, framealpha=.9)
+    ax[1].axhline(1.0, lw=0.6, color="0.6")
+    ax[1].set_yscale("log")
+    ax[1].set_ylabel("lambda P(lambda) / sqrt(max*min)")
+    ax[1].set_title("Preconditioned spectrum, scale-normalised")
+    for a in ax:
+        a.set_xscale("log"); a.set_xlabel("lambda")
+        a.axvline(1.0, lw=0.9, color="0.45", ls=":", zorder=0)
+        a.grid(alpha=.25)
+    fig.tight_layout()
+    fig.savefig(args.out + ".png", dpi=160)
+    print(f"\nfigure written to {args.out}.png")
+    return 0
+
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--checkpoint", required=True, help="embedding model.pth")
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--checkpoint", help="embedding model.pth (not needed with --compare)")
     ap.add_argument("--matrix", default=DEFAULT_MATRIX, help=".mat file with a Problem struct")
     ap.add_argument("--degree", type=int, default=10, help="recurrence steps; Chebyshev uses degree+1")
     ap.add_argument("--num_coeffs", type=int, default=5)
@@ -155,12 +226,19 @@ def main():
     ap.add_argument("--self-test", action="store_true", dest="self_test")
     ap.add_argument("--probe", help="saved *_input_spectral_probe.npy (self-test)")
     ap.add_argument("--coeffs", help="saved *_inferred_coeffs.npy (self-test)")
+    ap.add_argument("--compare", nargs="+", metavar="LABEL=FILE.npz", help="overlay saved runs on one figure instead of computing a new one")
     args = ap.parse_args()
+
+    if args.compare:
+        sys.exit(compare(args))
+    if not args.checkpoint:
+        ap.error("--checkpoint is required unless --compare is given")
 
     if args.self_test:
         if not (args.probe and args.coeffs):
             ap.error("--self-test needs --probe and --coeffs")
         sys.exit(self_test(args))
+
 
     A_t, A_sp, name = load_mat_operator(args.matrix)
     print(f"matrix: {name}  n={A_sp.shape[0]}  nnz={A_sp.nnz}")
