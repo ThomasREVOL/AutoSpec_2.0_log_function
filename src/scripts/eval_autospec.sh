@@ -30,7 +30,13 @@ seed=$5
 
 autospec_num_coeffs=5
 autospec_model_degree=10
+<<<<<<< HEAD
 chebyshev_degree=$((autospec_model_degree + 2))
+=======
+chebyshev_degree=$((autospec_model_degree + 1))
+cg_restart="${EVAL_CG_RESTART:-none}"
+rhs="${EVAL_RHS:-b_randn}"
+>>>>>>> d4a0f7a (@)
 
 out_path=${AUTOSPEC_EVAL_OUT:-${AUTOSPEC_DIR}/checkpoints/suitesparse_eval}
 mkdir -p ${out_path}
@@ -43,7 +49,8 @@ python ./run_suitesparse_evaluation.py \
     --solver cg \
     --preconditioners autospec chebyshev \
     --diagonal_scaling ${diag_scaling} \
-    --cg_restart none \
+    --rhs ${rhs} \
+    --cg_restart ${cg_restart} \
     --autospec_source ${autospec_source} \
     --seed ${seed} \
     --autospec_B ${autospec_B} \
