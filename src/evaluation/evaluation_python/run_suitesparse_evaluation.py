@@ -901,9 +901,23 @@ def main():
                 'AutoSpec uses one initial matvec plus learned recurrence '
                 'steps, so aligned AutoSpec runs require '
                 '--chebyshev_degree >= 2.')
-    # AutoSpec performs one initial matvec before its learned recurrence, so
-    # the model recurrence depth is one less than the requested matvec degree.
-    assert args.autospec_model_degree == args.chebyshev_degree - 1, f"autospec_model_degree should be chebyshev_degree - 1, but got autospec_model_degree={args.autospec_model_degree} vs chebyshev_degree={args.chebyshev_degree}"
+    # AutoSpec applies the matrix once before its learned recurrence and once
+    # per step, so autospec_model_degree=D costs D+1 matvecs. The Chebyshev
+    # class runs degree-1 iterations of one matvec each, so matching the work
+    # needs chebyshev_degree = autospec_model_degree + 2. The original +1
+    # convention gives Chebyshev one matvec fewer; it is still accepted so that
+    # earlier results can be reproduced, but it is not a like-for-like test.
+    _matvec_gap = (args.chebyshev_degree - 1) - (args.autospec_model_degree + 1)
+    if _matvec_gap not in (0, -1):
+        parser.error(
+            'chebyshev_degree must be autospec_model_degree + 2 (matched '
+            'matvecs) or + 1 (legacy), but got chebyshev_degree='
+            f'{args.chebyshev_degree} against autospec_model_degree='
+            f'{args.autospec_model_degree}.')
+    if _matvec_gap == -1:
+        print('WARNING: Chebyshev is given one fewer matrix-vector product '
+              'than AutoSpec at this degree; the comparison is not '
+              'like-for-like.')
     if args.autospec_seed is None:
         args.autospec_seed = args.seed
     set_global_seed(args.seed)
