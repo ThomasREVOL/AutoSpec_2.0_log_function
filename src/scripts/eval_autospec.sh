@@ -30,11 +30,10 @@ seed=$5
 
 autospec_num_coeffs=5
 autospec_model_degree=10
-<<<<<<< HEAD
+
 chebyshev_degree=$((autospec_model_degree + 2))
 cg_restart="${EVAL_CG_RESTART:-none}"
 rhs="${EVAL_RHS:-b_randn}"
->>>>>>> d4a0f7a (@)
 
 out_path=${AUTOSPEC_EVAL_OUT:-${AUTOSPEC_DIR}/checkpoints/suitesparse_eval}
 mkdir -p ${out_path}
