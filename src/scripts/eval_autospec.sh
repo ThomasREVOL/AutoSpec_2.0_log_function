@@ -32,8 +32,6 @@ autospec_num_coeffs=5
 autospec_model_degree=10
 <<<<<<< HEAD
 chebyshev_degree=$((autospec_model_degree + 2))
-=======
-chebyshev_degree=$((autospec_model_degree + 1))
 cg_restart="${EVAL_CG_RESTART:-none}"
 rhs="${EVAL_RHS:-b_randn}"
 >>>>>>> d4a0f7a (@)
