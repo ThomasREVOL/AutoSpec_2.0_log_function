@@ -31,7 +31,8 @@ seed=$5
 autospec_num_coeffs=5
 autospec_model_degree=10
 
-chebyshev_degree=$((autospec_model_degree + 2))
+# Chebyshev's residual polynomial must be ODD-degree: above the probe interval, it grows with sign (-1)^degree, so an even degree makes the preconditioner indefinite. AutoSpec costs autospec_model_degree+1 matvecs; the nearest safe Chebyshev degrees give one fewer (+1) or one more (+3).
+chebyshev_degree="${EVAL_CHEB_DEGREE:-$((autospec_model_degree + 1))}"
 cg_restart="${EVAL_CG_RESTART:-none}"
 rhs="${EVAL_RHS:-b_randn}"
 

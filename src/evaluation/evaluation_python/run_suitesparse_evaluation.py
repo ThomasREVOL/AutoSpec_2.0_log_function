@@ -901,23 +901,22 @@ def main():
                 'AutoSpec uses one initial matvec plus learned recurrence '
                 'steps, so aligned AutoSpec runs require '
                 '--chebyshev_degree >= 2.')
-    # AutoSpec applies the matrix once before its learned recurrence and once
-    # per step, so autospec_model_degree=D costs D+1 matvecs. The Chebyshev
-    # class runs degree-1 iterations of one matvec each, so matching the work
-    # needs chebyshev_degree = autospec_model_degree + 2. The original +1
-    # convention gives Chebyshev one matvec fewer; it is still accepted so that
-    # earlier results can be reproduced, but it is not a like-for-like test.
-    _matvec_gap = (args.chebyshev_degree - 1) - (args.autospec_model_degree + 1)
-    if _matvec_gap not in (0, -1):
-        parser.error(
-            'chebyshev_degree must be autospec_model_degree + 2 (matched '
-            'matvecs) or + 1 (legacy), but got chebyshev_degree='
-            f'{args.chebyshev_degree} against autospec_model_degree='
-            f'{args.autospec_model_degree}.')
-    if _matvec_gap == -1:
-        print('WARNING: Chebyshev is given one fewer matrix-vector product '
-              'than AutoSpec at this degree; the comparison is not '
-              'like-for-like.')
+    # AutoSpec applies the matrix once before its recurrence and once per step,
+    # so autospec_model_degree=D costs D+1 matvecs; the Chebyshev class runs
+    # chebyshev_degree-1 iterations of one matvec each. The counts cannot be
+    # matched, because Chebyshev's degree must stay odd: above the probe's
+    # interval its polynomial grows with sign (-1)^degree, and the probe always
+    # underestimates the largest eigenvalue, so an even degree yields an
+    # indefinite preconditioner.
+    _cheb_matvecs = args.chebyshev_degree - 1
+    _auto_matvecs = args.autospec_model_degree + 1
+    if args.chebyshev_degree % 2 == 0:
+        print(f'WARNING: chebyshev_degree={args.chebyshev_degree} is even; the '
+              'Chebyshev preconditioner is indefinite above the probe interval '
+              'and its iteration counts are not meaningful. Use an odd degree.')
+    if _cheb_matvecs != _auto_matvecs:
+        print(f'NOTE: Chebyshev gets {_cheb_matvecs} matrix-vector products per '
+              f"application against AutoSpec's {_auto_matvecs}.")
     if args.autospec_seed is None:
         args.autospec_seed = args.seed
     set_global_seed(args.seed)
