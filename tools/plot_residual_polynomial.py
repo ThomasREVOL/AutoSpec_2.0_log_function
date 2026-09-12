@@ -220,6 +220,7 @@ def main():
     ap.add_argument("--checkpoint", help="embedding model.pth (not needed with --compare)")
     ap.add_argument("--matrix", default=DEFAULT_MATRIX, help=".mat file with a Problem struct")
     ap.add_argument("--degree", type=int, default=10, help="recurrence steps; Chebyshev uses degree+1")
+    ap.add_argument("--cheb_degree", type=int, default=None, help="Chebyshev degree; default is --degree + 2, which matches AutoSpec's matrix-vector count")
     ap.add_argument("--num_coeffs", type=int, default=5)
     ap.add_argument("--backbone_input_dim", type=int, default=5)
     ap.add_argument("--probe_iters", type=int, default=200)
@@ -313,7 +314,9 @@ def main():
     # the solver uses -- not from the exact eigenvalues.
     P_cheb = polynomial_on_grid(
         Chebyshev, grid, args.device,
-        degree=args.degree + 2, lambda_min=res.lambda_min,
+        degree=(args.cheb_degree if args.cheb_degree is not None else args.degree + 2),
+        lambda_min=res.lambda_min,
+
         lambda_max=res.lambda_max, B=None)
 
     mu = g / s
