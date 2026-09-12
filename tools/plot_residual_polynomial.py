@@ -221,7 +221,7 @@ def main():
     ap.add_argument("--matrix", default=DEFAULT_MATRIX, help=".mat file with a Problem struct")
     ap.add_argument("--degree", type=int, default=10, help="recurrence steps; Chebyshev uses degree+1")
     ap.add_argument("--cheb_degree", type=int, default=None, help="Chebyshev degree; default is --degree + 2, which matches AutoSpec's matrix-vector count")
-    ap.add_argument("--num_coeffs", type=int, default=5)
+    ap.add_argument("--num_coeffs", type=int, default=None, help="left unset, the checkpoint decides")
     ap.add_argument("--backbone_input_dim", type=int, default=5)
     ap.add_argument("--probe_iters", type=int, default=200)
     ap.add_argument("--probe_k", type=int, default=20)
