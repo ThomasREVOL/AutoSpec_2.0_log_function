@@ -6,6 +6,7 @@ import scipy.io as sio
 from scipy import sparse
 from scipy.sparse.linalg import spsolve_triangular
 from ssgetpy import fetch
+import scipy.sparse as sp
 
 
 #-----------------------------------------------------------------------------
