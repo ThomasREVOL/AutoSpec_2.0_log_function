@@ -291,7 +291,7 @@ def main():
           "-- must lie inside [0, 1] or the polynomial is out of its domain")
 
     if args.spectrum_file:
-        g = np.unique(np.load(args.spectrum_file))
+        g, mult = np.unique(np.load(args.spectrum_file), return_counts=True)
         print(f"evaluating at {g.size} eigenvalues from {args.spectrum_file}")
         if not (abs(g[0] - lo) < 1e-6 * hi and abs(g[-1] - hi) < 1e-6 * hi):
             raise ValueError(f"supplied spectrum spans [{g[0]:.6e}, {g[-1]:.6e}] "
@@ -301,6 +301,10 @@ def main():
         print(f"evaluating at all {g.size} distinct eigenvalues of T")
     else:
         g = np.linspace(lo, hi, args.grid)
+    
+        mult = mult if "mult" in locals() else np.ones(g.size)
+    is_spectrum = bool(args.spectrum_file or args.full_spectrum)    
+    
     grid = torch.from_numpy(g)
 
     # Both polynomials are evaluated on a diagonal operator holding the
@@ -334,7 +338,7 @@ def main():
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
-        fig, ax = plt.subplots(1, 2, figsize=(11, 4.2))
+        fig, ax = plt.subplots(1, 3, figsize=(11, 4.2))
         ka = (1 - r_auto).max() / max((1 - r_auto).min(), 1e-30)
         kc = (1 - r_cheb).max() / max((1 - r_cheb).min(), 1e-30)
         ax[0].plot(g, r_auto,
@@ -358,6 +362,31 @@ def main():
         ax[1].set_ylabel("lambda P(lambda)")
         ax[1].set_title("Preconditioned spectrum")
         ax[1].legend(loc="upper left", fontsize=8, framealpha=.9); ax[1].grid(alpha=.25)
+        
+                # --- third panel: where the preconditioned eigenvalues actually sit ---
+        if is_spectrum:
+            ap_a = np.abs(1.0 - r_auto); ap_c = np.abs(1.0 - r_cheb)
+            na = ap_a / np.sqrt(ap_a.max() * ap_a.min())
+            nc = ap_c / np.sqrt(ap_c.max() * ap_c.min())
+            edges = np.logspace(np.log10(min(na.min(), nc.min())),
+                                np.log10(max(na.max(), nc.max())), 45)
+            ax[2].hist(na, bins=edges, weights=mult, histtype="step", lw=1.6,
+                       label=f"AutoSpec   kappa = {ap_a.max()/ap_a.min():.1f}")
+            ax[2].hist(nc, bins=edges, weights=mult, histtype="step", lw=1.3, ls="--",
+                       label=f"Chebyshev  kappa = {ap_c.max()/ap_c.min():.1f}")
+            ax[2].axvline(1.0, lw=0.8, color="0.45", ls=":")
+            ax[2].set_xscale("log"); ax[2].set_yscale("log")
+            ax[2].set_xlabel("lambda P(lambda), scale-normalised")
+            ax[2].set_ylabel("eigenvalues per bin")
+            ax[2].set_title("Where the preconditioned spectrum sits")
+            ax[2].legend(fontsize=8, framealpha=.9); ax[2].grid(alpha=.25)
+        else:
+            ax[2].text(0.5, 0.5,
+                       "no histogram --\nthe evaluation points are a uniform grid,\n"
+                       "not this matrix's eigenvalues",
+                       ha="center", va="center", fontsize=9, color="0.45",
+                       transform=ax[2].transAxes)
+            ax[2].set_xticks([]); ax[2].set_yticks([])
 
         fig.tight_layout()
         fig.savefig(args.out + ".png", dpi=160)
