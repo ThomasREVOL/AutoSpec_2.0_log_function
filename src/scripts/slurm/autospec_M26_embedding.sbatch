@@ -1,0 +1,33 @@
+#!/bin/bash
+#SBATCH --job-name=autospec-M26-embedding
+#SBATCH --account=students
+#SBATCH --partition=3090
+#SBATCH --qos=qos-student
+#SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=16G
+#SBATCH --time=03:00:00
+#SBATCH --output=/home/infres/revol-24/autospec_project/logs/M26_embedding_%j.out
+#SBATCH --error=/home/infres/revol-24/autospec_project/logs/M26_embedding_%j.err
+
+source "$HOME/.venvs/autospec/bin/activate"
+cd "$HOME/autospec_project/autospec_dev"
+export PYTHONUNBUFFERED=1
+
+echo "===== Embedding training (M26) ====="
+export BACKBONE_LAYERS="10" BACKBONE_LR="0.0005" BACKBONE_EPOCHS="1300" BACKBONE_LOSS="log_ratio_exp_cond_8"
+export HEAD_LR="0.001" HEAD_EPOCHS="500" HEAD_LOSS="log_ratio_exp_cond_8" HEAD_INPUT_DIM="20"
+bash ./src/scripts/train_linsolve_embedding.sh
+
+echo "===== SuiteSparse evaluation sweep ====="
+EMBEDDING_CKPT=$(find checkpoints/randnla -path "*head_epochs_500/*" -path "*seed_42/*" -name model.pth | head -1)
+echo "Evaluating checkpoint: $EMBEDDING_CKPT"
+export AUTOSPEC_INFERENCE_CHECKPOINT_PATH="$HOME/autospec_project/autospec_dev/$EMBEDDING_CKPT"
+
+bash ./src/scripts/eval_autospec.sh Schmid/thermal2 jacobi 200 2000 42
+bash ./src/scripts/eval_autospec.sh Schmid/thermal1 jacobi 200 2000 42
+bash ./src/scripts/eval_autospec.sh UTEP/Dubcova2 jacobi 200 2000 42
+bash ./src/scripts/eval_autospec.sh Wissgott/parabolic_fem jacobi 200 2000 42
+bash ./src/scripts/eval_autospec.sh AMD/G2_circuit jacobi 200 2000 42
+
+python tools/collect_results.py --csv "$HOME/autospec_eval_results_M26_$(date +%Y%m%d).csv"
