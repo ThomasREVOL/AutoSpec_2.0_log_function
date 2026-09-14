@@ -239,6 +239,8 @@ def main():
     ap.add_argument("--compare", nargs="+", metavar="LABEL=FILE.npz", help="overlay saved runs on one figure instead of computing a new one")
     args = ap.parse_args()
 
+    cheb_deg = args.cheb_degree if args.cheb_degree is not None else args.degree + 1
+
     if args.compare:
         sys.exit(compare(args))
     if not args.checkpoint:
@@ -314,7 +316,7 @@ def main():
     # the solver uses -- not from the exact eigenvalues.
     P_cheb = polynomial_on_grid(
         Chebyshev, grid, args.device,
-        degree=(args.cheb_degree if args.cheb_degree is not None else args.degree + 1),
+        degree=cheb_deg,
         lambda_min=res.lambda_min,
 
         lambda_max=res.lambda_max, B=None)
@@ -336,9 +338,9 @@ def main():
         ka = (1 - r_auto).max() / max((1 - r_auto).min(), 1e-30)
         kc = (1 - r_cheb).max() / max((1 - r_cheb).min(), 1e-30)
         ax[0].plot(g, r_auto,
-                   label=f"AutoSpec (degree {args.degree + 1}), kappa(AP) = {ka:.1f}")
+                   label=f"AutoSpec ({args.degree + 1} matvecs), kappa(AP) = {ka:.1f}")
         ax[0].plot(g, r_cheb, "--",
-                   label=f"Chebyshev (degree {args.degree + 1}), kappa(AP) = {kc:.1f}")
+                   label=f"Chebyshev ({cheb_deg - 1} matvecs), kappa(AP) = {kc:.1f}")
         ax[0].axhline(1.0, lw=0.6, color="0.85"); ax[0].axhline(-1.0, lw=0.6, color="0.85")
         ax[0].axhline(0.0, lw=0.6, color="0.6")
         ax[0].set_xscale("log"); ax[0].set_xlabel("lambda")
