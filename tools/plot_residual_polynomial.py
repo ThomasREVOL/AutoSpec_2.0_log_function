@@ -220,7 +220,7 @@ def main():
     ap.add_argument("--checkpoint", help="embedding model.pth (not needed with --compare)")
     ap.add_argument("--matrix", default=DEFAULT_MATRIX, help=".mat file with a Problem struct")
     ap.add_argument("--degree", type=int, default=10, help="recurrence steps; Chebyshev uses degree+1")
-    ap.add_argument("--cheb_degree", type=int, default=None, help="Chebyshev degree; default is --degree + 2, which matches AutoSpec's matrix-vector count")
+    ap.add_argument("--cheb_degree", type=int, default=None, help="Chebyshev degree; must be ODD. Default is --degree + 1 snapped down to odd, matching AutoSpec's matrix-vector count")
     ap.add_argument("--num_coeffs", type=int, default=None, help="left unset, the checkpoint decides")
     ap.add_argument("--backbone_input_dim", type=int, default=5)
     ap.add_argument("--probe_iters", type=int, default=200)
@@ -239,7 +239,19 @@ def main():
     ap.add_argument("--compare", nargs="+", metavar="LABEL=FILE.npz", help="overlay saved runs on one figure instead of computing a new one")
     args = ap.parse_args()
 
+    # Chebyshev's degree must be ODD. At even degree the polynomial changes sign
+    # just outside the probe interval, the preconditioner becomes indefinite and
+    # CG's guarantees are void. degree+1 is odd for the 10-layer model (11) but
+    # even for the 15-layer one (16), so the default cannot be trusted blindly.
     cheb_deg = args.cheb_degree if args.cheb_degree is not None else args.degree + 1
+    if cheb_deg % 2 == 0:
+        if args.cheb_degree is not None:
+            ap.error(f"--cheb_degree must be odd (got {cheb_deg}); "
+                     f"bracket with {cheb_deg - 1} and {cheb_deg + 1}")
+        print(f"[parity] Chebyshev degree {cheb_deg} would be even; using "
+              f"{cheb_deg - 1}. Rerun with --cheb_degree {cheb_deg + 1} "
+              f"for the upper bracket.")
+        cheb_deg -= 1
 
     if args.compare:
         sys.exit(compare(args))
