@@ -75,7 +75,29 @@ def compute_linsolve_loss(
     pa_min = torch.min(torch.abs(autospec_pa), dim=1).values
     pa_cond = pa_max / (pa_min + 1e-8)
 
-    loss_obj_list = torch.clamp(log_neumann_error / (log_autospec_error + 1e-8), min=0.0)
+    log_omega_pa = None
+    log_omega_ref = None
+
+    if 'wobj' in loss_name:
+        # Main objective on omega(AP) instead of the sup-norm residual.
+        # omega is scale invariant, so args.normalize does not affect it.
+        pa_w = torch.abs(autospec_pa).clamp_min(args.cond_eps)
+        log_omega_pa = torch.log(pa_w.mean(dim=1)) - torch.log(pa_w).mean(dim=1)
+
+        if 'wobj_neumann' in loss_name:
+            # reference: the degree-T Neumann polynomial, 1 - (1 - lam/lam_max)^T
+            lam = torch.abs(S_normalized_tmp)
+            ref_pa = (1.0 - (1.0 - lam / lam[:, :1]) ** T).clamp_min(args.cond_eps)
+        else:
+            # reference: the unpreconditioned operator itself
+            ref_pa = torch.abs(S_normalized_tmp).clamp_min(args.cond_eps)
+
+        # the reference carries no gradient: it depends only on the input spectrum
+        log_omega_ref = (torch.log(ref_pa.mean(dim=1))
+                         - torch.log(ref_pa).mean(dim=1)).clamp_min(0.05)
+        loss_obj_list = log_omega_pa / log_omega_ref
+    else:
+        loss_obj_list = torch.clamp(log_neumann_error / (log_autospec_error + 1e-8), min=0.0)
 
     if args.normalize == 'max':
         loss_reg_list = torch.exp(15 * (autospec_residual_errors - 1))
@@ -185,7 +207,9 @@ def compute_linsolve_loss(
         'omega': omega,
         'log_omega': log_omega,
         'omega_penalty': omega_penalty,
-        'loss_omega_penalty': loss_omega_penalty
+        'loss_omega_penalty': loss_omega_penalty,
+        'log_omega_pa': log_omega_pa,
+        'log_omega_ref': log_omega_ref
     }
 
 def _get_eigs_target_values(svals, args, l_indices=None):
