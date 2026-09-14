@@ -314,7 +314,7 @@ def main():
     # the solver uses -- not from the exact eigenvalues.
     P_cheb = polynomial_on_grid(
         Chebyshev, grid, args.device,
-        degree=(args.cheb_degree if args.cheb_degree is not None else args.degree + 2),
+        degree=(args.cheb_degree if args.cheb_degree is not None else args.degree + 1),
         lambda_min=res.lambda_min,
 
         lambda_max=res.lambda_max, B=None)
