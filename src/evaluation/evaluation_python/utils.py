@@ -14,7 +14,21 @@ from ssgetpy import fetch
 # Return torch.sparse_csc_tensor in torch.float64 precision in device.
 # For the python interface of SuiteSparse, see https://github.com/drdarshan/ssgetpy
 def load_suitesparse(location, problem, device):
-    
+
+    # A matrix supplied locally rather than drawn from the SuiteSparse
+    # collection: if the file is already in place, load it directly instead of
+    # asking ssgetpy for something it has never heard of.
+    local = os.path.join(os.path.abspath(os.path.expanduser(location)),
+                         problem + '.mat')
+    if os.path.exists(local):
+        try:
+            A = sio.loadmat(local)['Problem']['A'][0][0]
+        except NotImplementedError:
+            A = mat73.loadmat(local)['Problem']['A']
+        A = sp.csc_matrix(A)
+        return torch.sparse_csc_tensor(A.indptr, A.indices, A.data, A.shape,
+                                       dtype=torch.float64).to(device)
+
     matrix = fetch(problem, format='MAT', dry_run=True)
     
     if len(matrix) != 0:
