@@ -7,8 +7,8 @@
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=32G
 #SBATCH --time=12:00:00
-#SBATCH --output=/home/infres/revol-24/autospec_logs/wobj_emb_%j.out
-#SBATCH --error=/home/infres/revol-24/autospec_logs/wobj_emb_%j.err
+#SBATCH --output=/home/infres/revol-24/autospec_project/logs/wobj_emb_%j.out
+#SBATCH --error=/home/infres/revol-24/autospec_project/logs/wobj_emb_%j.err
 
 set -u
 source "$HOME/.venvs/autospec/bin/activate"
