@@ -69,7 +69,7 @@ if [ "$SKIP_COLLISION" != "--skip-collision" ]; then
 fi
 
 # --- 5. environment --------------------------------------------------------
-[ -d "$HOME/autospec_logs" ] && ok "log directory exists" || no "missing $HOME/autospec_logs"
+[ -d "$HOME/autospec_project/logs" ] && ok "log directory exists" || no "missing $HOME/autospec_project/logs"
 [ -f "$HOME/.venvs/autospec/bin/activate" ] && ok "venv present" || no "venv missing"
 python -c "import torch;assert torch.cuda.is_available()" 2>/dev/null \
   && ok "CUDA visible" || echo "  NOTE  no GPU on this node (fine from the login node)"
