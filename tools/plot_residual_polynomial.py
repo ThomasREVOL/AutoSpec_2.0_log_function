@@ -375,28 +375,40 @@ def main():
         ax[0].grid(alpha=.25)
 
 
-        # Figure 4b convention: the actual preconditioned eigenvalues as points.
-        # A continuous curve here would imply the operator has a spectrum
-        # everywhere between the eigenvalues, which it does not. Fall back to a
-        # line only when the x values are a synthetic grid rather than a spectrum.
+        # Figure 4b convention, panel (b) of the paper: the actual preconditioned
+        # eigenvalues as points, both axes linear and both spanning [0, 1].
+        #
+        # lambda P(lambda) is defined only up to an overall constant -- scaling
+        # the preconditioner leaves the Krylov space, and therefore CG, unchanged.
+        # The two methods normalise differently: Chebyshev pins its residual to 1
+        # at the origin, AutoSpec has no such constraint and carries a learned
+        # scaling factor. Plotting them raw puts one cloud five times above the
+        # other for a reason no solver can see. Dividing each by its own maximum
+        # is what the paper does, and it makes the panel compare spread rather
+        # than offset.
+        pa_a = np.abs(1.0 - r_auto)
+        pa_c = np.abs(1.0 - r_cheb)
+        na1 = pa_a / pa_a.max()
+        nc1 = pa_c / pa_c.max()
+
+        # A continuous curve would imply the operator has a spectrum everywhere
+        # between the eigenvalues, which it does not. Fall back to a line only
+        # when the x values are a synthetic grid rather than a real spectrum.
         if is_spectrum:
-            ax[1].plot(gn, 1.0 - r_auto, "o", ms=2.4, alpha=.55, mew=0,
+            ax[1].plot(gn, na1, "o", ms=2.4, alpha=.55, mew=0,
                        label=f"AutoSpec, kappa(AP) = {ka:.1f}")
-            ax[1].plot(gn, 1.0 - r_cheb, "s", ms=2.4, alpha=.55, mew=0,
+            ax[1].plot(gn, nc1, "s", ms=2.4, alpha=.55, mew=0,
                        label=f"Chebyshev, kappa(AP) = {kc:.1f}")
         else:
-            ax[1].plot(gn, 1.0 - r_auto, label=f"AutoSpec, kappa(AP) = {ka:.1f}")
-            ax[1].plot(gn, 1.0 - r_cheb, "--",
-                       label=f"Chebyshev, kappa(AP) = {kc:.1f}")
-            pass
+            ax[1].plot(gn, na1, label=f"AutoSpec, kappa(AP) = {ka:.1f}")
+            ax[1].plot(gn, nc1, "--", label=f"Chebyshev, kappa(AP) = {kc:.1f}")
 
-        for a in ax[:2]:
-            a.axvline(1.0, lw=0.9, color="0.45", ls=":", zorder=0)
-        ax[1].axhline(1.0, lw=0.6, color="0.6")
-        ax[1].set_xscale("log"); ax[1].set_yscale("log")
+        ax[0].axvline(1.0, lw=0.9, color="0.45", ls=":", zorder=0)
+        ax[1].set_xscale("linear"); ax[1].set_yscale("linear")
         ax[1].set_xlabel("lambda / lambda_max")
-        ax[1].set_xlim(right=1.15)
-        ax[1].set_ylabel("lambda P(lambda)")
+        ax[1].set_ylabel("lambda P(lambda) / max")
+        ax[1].set_xlim(-0.02, 1.02)
+        ax[1].set_ylim(-0.02, 1.05)
         ax[1].set_title("Preconditioned spectrum", fontsize=11)
         ax[1].grid(alpha=.25)
         

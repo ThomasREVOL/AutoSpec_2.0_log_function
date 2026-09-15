@@ -820,8 +820,7 @@ def main():
         '(default: 1.0)')
     parser.add_argument(
         '--chebyshev_degree', type=int, default=11,
-        help='number of matrix-vector products used by Chebyshev, AutoSpec, '
-        'and Neumann preconditioner applications (default: 11)')
+        help='Chebyshev recurrence length. The preconditioner performs degree-1 matrix-vector products, NOT degree (Chebyshev.py sets num_iters = degree - 1). So 11 costs 10 matvecs against AutoSpec\'s 11. Must be ODD. (default: 11)')
     parser.add_argument(
         '--autospec_source', choices=['infer', 'file'], default='infer',
         help='how to obtain AutoSpec coefficients (default: infer)')
