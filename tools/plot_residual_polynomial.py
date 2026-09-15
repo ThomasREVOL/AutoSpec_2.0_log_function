@@ -316,6 +316,11 @@ def main():
     
         mult = mult if "mult" in locals() else np.ones(g.size)
     is_spectrum = bool(args.spectrum_file or args.full_spectrum)    
+    # Figure 4b plots eigenvalues normalised so the largest is 1. This makes the
+    # x-axis comparable across matrices, and puts the reference line at exactly
+    # lambda_max instead of near it.
+    gn = g / hi
+
     
     grid = torch.from_numpy(g)
 
@@ -353,27 +358,47 @@ def main():
         fig, ax = plt.subplots(1, 3, figsize=(11, 4.2))
         ka = (1 - r_auto).max() / max((1 - r_auto).min(), 1e-30)
         kc = (1 - r_cheb).max() / max((1 - r_cheb).min(), 1e-30)
-        ax[0].plot(g, r_auto,
+        ax[0].plot(gn, r_auto,
                    label=f"AutoSpec ({args.degree + 1} matvecs), kappa(AP) = {ka:.1f}")
-        ax[0].plot(g, r_cheb, "--",
+        ax[0].plot(gn, r_cheb, "--",
                    label=f"Chebyshev ({cheb_deg - 1} matvecs), kappa(AP) = {kc:.1f}")
         ax[0].axhline(1.0, lw=0.6, color="0.85"); ax[0].axhline(-1.0, lw=0.6, color="0.85")
         ax[0].axhline(0.0, lw=0.6, color="0.6")
-        ax[0].set_xscale("log"); ax[0].set_xlabel("lambda")
+        ax[0].set_xscale("log"); ax[0].set_xlabel("lambda / lambda_max")
+        ax[0].set_xlim(right=1.15)
         ax[0].set_ylabel("r = 1 - mu P(mu),  mu = lambda / s")
-        ax[0].set_title(f"Residual polynomials -- {name}, B = {args.autospec_B}")
-        ax[0].legend(loc="lower left", fontsize=8, framealpha=.9); ax[0].grid(alpha=.25)
+        ax[0].set_title(f"Residual polynomials -- {name}", fontsize=11)
+        leg0 = ax[0].legend(loc="lower left", fontsize=8, framealpha=.92)
+        leg0.set_zorder(5)
+        ax[0].grid(alpha=.25)
 
 
-        ax[1].plot(g, 1.0 - r_auto, label=f"AutoSpec, kappa(AP) = {ka:.1f}")
-        ax[1].plot(g, 1.0 - r_cheb, "--", label=f"Chebyshev, kappa(AP) = {kc:.1f}")
-        for a in ax:
+        # Figure 4b convention: the actual preconditioned eigenvalues as points.
+        # A continuous curve here would imply the operator has a spectrum
+        # everywhere between the eigenvalues, which it does not. Fall back to a
+        # line only when the x values are a synthetic grid rather than a spectrum.
+        if is_spectrum:
+            ax[1].plot(gn, 1.0 - r_auto, "o", ms=2.4, alpha=.55, mew=0,
+                       label=f"AutoSpec, kappa(AP) = {ka:.1f}")
+            ax[1].plot(gn, 1.0 - r_cheb, "s", ms=2.4, alpha=.55, mew=0,
+                       label=f"Chebyshev, kappa(AP) = {kc:.1f}")
+            leg1 = ax[1].legend(loc="upper left", fontsize=8, framealpha=.92,
+                                markerscale=3)
+        else:
+            ax[1].plot(gn, 1.0 - r_auto, label=f"AutoSpec, kappa(AP) = {ka:.1f}")
+            ax[1].plot(gn, 1.0 - r_cheb, "--",
+                       label=f"Chebyshev, kappa(AP) = {kc:.1f}")
+            leg1 = ax[1].legend(loc="upper left", fontsize=8, framealpha=.92)
+        leg1.set_zorder(5)
+        for a in ax[:2]:
             a.axvline(1.0, lw=0.9, color="0.45", ls=":", zorder=0)
         ax[1].axhline(1.0, lw=0.6, color="0.6")
-        ax[1].set_xscale("log"); ax[1].set_yscale("log"); ax[1].set_xlabel("lambda")
+        ax[1].set_xscale("log"); ax[1].set_yscale("log")
+        ax[1].set_xlabel("lambda / lambda_max")
+        ax[1].set_xlim(right=1.15)
         ax[1].set_ylabel("lambda P(lambda)")
-        ax[1].set_title("Preconditioned spectrum")
-        ax[1].legend(loc="upper left", fontsize=8, framealpha=.9); ax[1].grid(alpha=.25)
+        ax[1].set_title("Preconditioned spectrum", fontsize=11)
+        ax[1].grid(alpha=.25)
         
                 # --- third panel: where the preconditioned eigenvalues actually sit ---
         if is_spectrum:
@@ -401,7 +426,7 @@ def main():
             ax[2].set_xticks([]); ax[2].set_yticks([])
 
         fig.tight_layout()
-        fig.savefig(args.out + ".png", dpi=160)
+        fig.savefig(args.out + ".png", dpi=160, bbox_inches="tight")
         print(f"figure written to {args.out}.png")
     except ImportError:
         print("matplotlib unavailable -- data saved, plot skipped")
