@@ -49,3 +49,4 @@ if [ -z "$BB_DIR" ]; then
 fi
 echo "backbone: ${BB_DIR}"
 
+CUDA_VISIBLE_DEVICES=0 bash ./src/scripts/train_linsolve_embedding.sh
