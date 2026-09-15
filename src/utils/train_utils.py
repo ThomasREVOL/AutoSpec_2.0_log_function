@@ -81,6 +81,12 @@ def compute_linsolve_loss(
     if 'wobj' in loss_name:
         # Main objective on omega(AP) instead of the sup-norm residual.
         # omega is scale invariant, so args.normalize does not affect it.
+        # A trailing integer in the loss name multiplies this term. It is needed
+        # because the raw omega objective produces a gradient 46-243x weaker than
+        # the objective it replaces, which leaves weight decay dominating and the
+        # model underfitting. No suffix means 1.0, so existing runs are unchanged.
+        elements = loss_name.split('_')
+        wobj_weight = float(elements[-1]) if elements[-1].isdigit() else 1.0
         pa_w = torch.abs(autospec_pa).clamp_min(args.cond_eps)
         log_omega_pa = torch.log(pa_w.mean(dim=1)) - torch.log(pa_w).mean(dim=1)
 
@@ -95,7 +101,7 @@ def compute_linsolve_loss(
         # the reference carries no gradient: it depends only on the input spectrum
         log_omega_ref = (torch.log(ref_pa.mean(dim=1))
                          - torch.log(ref_pa).mean(dim=1)).clamp_min(0.05)
-        loss_obj_list = log_omega_pa / log_omega_ref
+        loss_obj_list = wobj_weight * log_omega_pa / log_omega_ref
     else:
         loss_obj_list = torch.clamp(log_neumann_error / (log_autospec_error + 1e-8), min=0.0)
 
