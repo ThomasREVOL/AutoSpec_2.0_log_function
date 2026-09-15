@@ -65,9 +65,10 @@ def jacobi_scaled(A_sp):
     return sp.csc_matrix(r @ A_sp @ r)
 
 def dense_eigenvalues(T_sp):
-    """Every distinct eigenvalue of T. This is what the MATLAB diagnostics build
-    their diagonal spectrum matrix from; dense and O(n^3), so it is opt-in."""
-    return np.unique(np.linalg.eigvalsh(T_sp.toarray()))
+    """Every distinct eigenvalue of T, with how many times each occurs. The
+    multiplicities are what the histogram weights by, and discarding them made
+    every eigenvalue count once. Dense and O(n^3), so it is opt-in."""
+    return np.unique(np.linalg.eigvalsh(T_sp.toarray()), return_counts=True)
 
 DEFAULT_MATRIX = "src/evaluation/evaluation_matlab/test_matrices/laplacian.mat"
 
@@ -302,6 +303,9 @@ def main():
     print(f"mu = lambda/s spans [{lo/s:.3e}, {hi/s:.3e}]  "
           "-- must lie inside [0, 1] or the polynomial is out of its domain")
 
+    # Every branch binds both g and mult. The previous version set mult once,
+    # after the block and indented inside the else, so --full_spectrum left it
+    # unbound and only crashed on the path nothing had exercised yet.
     if args.spectrum_file:
         g, mult = np.unique(np.load(args.spectrum_file), return_counts=True)
         print(f"evaluating at {g.size} eigenvalues from {args.spectrum_file}")
@@ -309,12 +313,12 @@ def main():
             raise ValueError(f"supplied spectrum spans [{g[0]:.6e}, {g[-1]:.6e}] "
                              f"but T's is [{lo:.6e}, {hi:.6e}]")
     elif args.full_spectrum:
-        g = dense_eigenvalues(T_sp)
-        print(f"evaluating at all {g.size} distinct eigenvalues of T")
+        g, mult = dense_eigenvalues(T_sp)
+        print(f"evaluating at all {g.size} distinct eigenvalues of T, "
+              f"{int(mult.sum())} with multiplicity")
     else:
         g = np.linspace(lo, hi, args.grid)
-    
-        mult = mult if "mult" in locals() else np.ones(g.size)
+        mult = np.ones(g.size)
     is_spectrum = bool(args.spectrum_file or args.full_spectrum)    
     # Figure 4b plots eigenvalues normalised so the largest is 1. This makes the
     # x-axis comparable across matrices, and puts the reference line at exactly
