@@ -20,11 +20,14 @@ bash ./src/scripts/slurm/preflight_wobj.sh "$LOSS" --skip-collision || exit 1
 
 echo "=== embedding | loss=${LOSS} | seeds ${BB_SEED:-6000}/${HD_SEED:-42} ==="
 
-# BACKBONE_LOSS here SELECTS the backbone checkpoint to load: it must match
-# the name the backbone was trained under, or the load fails.
+# BACKBONE_LR and BACKBONE_EPOCHS do NOT configure the head here -- together
+# with the loss and seed they reconstruct the backbone's checkpoint path
+# (train_linsolve_embedding.py line 202). They must match the backbone run
+# exactly. The head's own settings are HEAD_LR and HEAD_EPOCHS below.
 export BACKBONE_LAYERS="${BB_LAYERS:-10}" \
-       BACKBONE_LR="0.0002" \
-       BACKBONE_EPOCHS="1500" \
+       BACKBONE_LR="0.0005" \
+       BACKBONE_EPOCHS="1300" \
+
        BACKBONE_SEED="${BB_SEED:-6000}" \
        BACKBONE_LOSS="${LOSS}" \
        BACKBONE_CKPT="best" \
