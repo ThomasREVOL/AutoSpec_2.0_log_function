@@ -372,8 +372,6 @@ def main():
         ax[0].set_xlim(right=1.15)
         ax[0].set_ylabel("r = 1 - mu P(mu),  mu = lambda / s")
         ax[0].set_title(f"Residual polynomials -- {name}", fontsize=11)
-        leg0 = ax[0].legend(loc="lower left", fontsize=8, framealpha=.92)
-        leg0.set_zorder(5)
         ax[0].grid(alpha=.25)
 
 
@@ -386,14 +384,12 @@ def main():
                        label=f"AutoSpec, kappa(AP) = {ka:.1f}")
             ax[1].plot(gn, 1.0 - r_cheb, "s", ms=2.4, alpha=.55, mew=0,
                        label=f"Chebyshev, kappa(AP) = {kc:.1f}")
-            leg1 = ax[1].legend(loc="upper left", fontsize=8, framealpha=.92,
-                                markerscale=3)
         else:
             ax[1].plot(gn, 1.0 - r_auto, label=f"AutoSpec, kappa(AP) = {ka:.1f}")
             ax[1].plot(gn, 1.0 - r_cheb, "--",
                        label=f"Chebyshev, kappa(AP) = {kc:.1f}")
-            leg1 = ax[1].legend(loc="upper left", fontsize=8, framealpha=.92)
-        leg1.set_zorder(5)
+            pass
+
         for a in ax[:2]:
             a.axvline(1.0, lw=0.9, color="0.45", ls=":", zorder=0)
         ax[1].axhline(1.0, lw=0.6, color="0.6")
@@ -420,7 +416,7 @@ def main():
             ax[2].set_xlabel("lambda P(lambda), scale-normalised")
             ax[2].set_ylabel("eigenvalues per bin")
             ax[2].set_title("Where the preconditioned spectrum sits")
-            ax[2].legend(fontsize=8, framealpha=.9); ax[2].grid(alpha=.25)
+            ax[2].grid(alpha=.25)
         else:
             ax[2].text(0.5, 0.5,
                        "no histogram --\nthe evaluation points are a uniform grid,\n"
@@ -429,7 +425,13 @@ def main():
                        transform=ax[2].transAxes)
             ax[2].set_xticks([]); ax[2].set_yticks([])
 
-        fig.tight_layout()
+        # One legend for the whole figure. All three panels carry the same two
+        # series in the same two colours, so three boxes repeated the same key
+        # three times and each one sat on top of its own curve.
+        fig.tight_layout(rect=(0, 0.08, 1, 1))
+        handles, labels = ax[0].get_legend_handles_labels()
+        fig.legend(handles, labels, loc="lower center", ncol=2, fontsize=9.5,
+                   frameon=False)
         fig.savefig(args.out + ".png", dpi=160, bbox_inches="tight")
         print(f"figure written to {args.out}.png")
     except ImportError:
