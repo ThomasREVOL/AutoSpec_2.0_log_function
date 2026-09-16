@@ -1592,6 +1592,17 @@ def main():
         'hist_time': np.asarray(hist_time, dtype=np.float64),
         'hist_iters': np.arange(len(hist_rel_res), dtype=np.int64),
     }
+    # Provenance: which model produced these numbers. The checkpoint path
+    # encodes the architecture, the loss, the layer count and both seeds, so
+    # recording it here means a result no longer has to be traced back through
+    # SLURM logs that nothing preserves.
+    _ckpt = args.autospec_checkpoint_path
+    _ckpt_parts = Path(_ckpt).parts if _ckpt is not None else ()
+    _loss_name = next(
+        (p[len('loss_'):] for p in _ckpt_parts if p.startswith('loss_')), None)
+    _mlp_block = next(
+        (p for p in _ckpt_parts if p in ('relu_mlp_norm', 'linear_norm')), None)
+
     rel_res_step_threshold = 1e-10
     summary = {
         'problem': args.problem,
@@ -1608,6 +1619,13 @@ def main():
         'chebyshev_matvecs_per_apply': int(args.chebyshev_degree),
         'neumann_matvecs_per_apply': int(args.neumann_degree),
         'autospec_source': args.autospec_source,
+        'autospec_checkpoint_path': _ckpt,
+        'autospec_loss_name': _loss_name,
+        'autospec_mlp_block': _mlp_block,
+        'autospec_probe_iters': int(args.autospec_probe_iters),
+        'autospec_probe_k': int(args.autospec_probe_k),
+        'autospec_scale_margin': float(
+            os.environ.get('AUTOSPEC_SCALE_MARGIN', '1.5')),
         'autospec_B': args.autospec_B,
         'autospec_model_degree': int(args.autospec_model_degree),
         'autospec_backbone_input_dim': int(args.autospec_backbone_input_dim),
