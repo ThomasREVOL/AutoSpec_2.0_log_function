@@ -221,6 +221,7 @@ def main():
     ap.add_argument("--checkpoint", help="embedding model.pth (not needed with --compare)")
     ap.add_argument("--matrix", default=DEFAULT_MATRIX, help=".mat file with a Problem struct")
     ap.add_argument("--degree", type=int, default=10, help="recurrence steps; Chebyshev uses degree+1")
+    ap.add_argument("--allow_even_cheb", action="store_true", help="permit an even --cheb_degree. ONLY for comparing polynomial shapes at matched matrix-vector count; such a preconditioner is indefinite above the probe interval and must never be used for a solver comparison")
     ap.add_argument("--cheb_degree", type=int, default=None, help="Chebyshev degree; must be ODD. Default is --degree + 1 snapped down to odd, matching AutoSpec's matrix-vector count")
     ap.add_argument("--num_coeffs", type=int, default=None, help="left unset, the checkpoint decides")
     ap.add_argument("--backbone_input_dim", type=int, default=5)
@@ -246,13 +247,21 @@ def main():
     # even for the 15-layer one (16), so the default cannot be trusted blindly.
     cheb_deg = args.cheb_degree if args.cheb_degree is not None else args.degree + 1
     if cheb_deg % 2 == 0:
-        if args.cheb_degree is not None:
+        if args.cheb_degree is not None and args.allow_even_cheb:
+            print(f"[parity] EVEN Chebyshev degree {cheb_deg} at your request: "
+                  f"{cheb_deg - 1} matvecs, matching AutoSpec exactly. This "
+                  f"preconditioner is indefinite above the probe interval, so "
+                  f"the figure compares polynomial shapes only -- never quote "
+                  f"solver numbers from this setting.")
+        elif args.cheb_degree is not None:
             ap.error(f"--cheb_degree must be odd (got {cheb_deg}); "
-                     f"bracket with {cheb_deg - 1} and {cheb_deg + 1}")
-        print(f"[parity] Chebyshev degree {cheb_deg} would be even; using "
-              f"{cheb_deg - 1}. Rerun with --cheb_degree {cheb_deg + 1} "
-              f"for the upper bracket.")
-        cheb_deg -= 1
+                     f"bracket with {cheb_deg - 1} and {cheb_deg + 1}, or pass "
+                     f"--allow_even_cheb for a shape-only comparison")
+        else:
+            print(f"[parity] Chebyshev degree {cheb_deg} would be even; using "
+                  f"{cheb_deg - 1}. Rerun with --cheb_degree {cheb_deg + 1} "
+                  f"for the upper bracket.")
+            cheb_deg -= 1
 
     if args.compare:
         sys.exit(compare(args))
