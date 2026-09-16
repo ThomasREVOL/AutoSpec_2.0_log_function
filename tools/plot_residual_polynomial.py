@@ -362,18 +362,61 @@ def main():
         fig, ax = plt.subplots(1, 3, figsize=(11, 4.2))
         ka = (1 - r_auto).max() / max((1 - r_auto).min(), 1e-30)
         kc = (1 - r_cheb).max() / max((1 - r_cheb).min(), 1e-30)
-        ax[0].plot(gn, r_auto,
-                   label=f"AutoSpec ({args.degree + 1} matvecs), kappa(AP) = {ka:.1f}")
-        ax[0].plot(gn, r_cheb, "--",
-                   label=f"Chebyshev ({cheb_deg - 1} matvecs), kappa(AP) = {kc:.1f}")
-        ax[0].axhline(1.0, lw=0.6, color="0.85"); ax[0].axhline(-1.0, lw=0.6, color="0.85")
-        ax[0].axhline(0.0, lw=0.6, color="0.6")
-        ax[0].set_xscale("log"); ax[0].set_xlabel("lambda / lambda_max")
-        ax[0].set_xlim(right=1.15)
-        ax[0].set_ylabel("r = 1 - mu P(mu),  mu = lambda / s")
-        ax[0].set_title(f"Residual polynomials -- {name}", fontsize=11)
-        ax[0].grid(alpha=.25)
+        
+        
+        # ---- Figure 4a: is AutoSpec a Chebyshev polynomial in disguise? ----
+        # The paper claims AutoSpec trained without the structural term can be
+        # post-fitted by an affine shift and scale, C(lambda) = a r(b lambda + c) + d,
+        # onto a Chebyshev polynomial. Fit those four parameters against Chebyshev's
+        # own residual and plot both; if the claim holds the curves coincide.
+        #
+        # x is the Chebyshev-normalised variable t = (2 lambda - (hi + lo))/(hi - lo),
+        # which spans [-1, 1] across the spectrum. Outside it both polynomials grow
+        # steeply, which is what the paper's [-2, 2] range exists to show.
+        from scipy.optimize import least_squares
 
+        mid, rad = 0.5 * (hi + lo), 0.5 * (hi - lo)
+        t_ext = np.linspace(-2.0, 2.0, 1600)
+        lam_ext = mid + rad * t_ext
+
+        Pa_ext = polynomial_on_grid(
+            AutoSpec, torch.from_numpy(lam_ext) / s, args.device,
+            coeffs=torch.tensor(coeffs, dtype=torch.float64), B=None)
+        Pc_ext = polynomial_on_grid(
+            Chebyshev, torch.from_numpy(lam_ext), args.device,
+            degree=cheb_deg, lambda_min=res.lambda_min,
+            lambda_max=res.lambda_max, B=None)
+        ra_ext = 1.0 - (lam_ext / s) * Pa_ext
+        rc_ext = 1.0 - lam_ext * Pc_ext
+
+        def _affine(p, lam):
+            a, b, c, d = p
+            return a * np.interp(b * lam + c, lam_ext, ra_ext,
+                                 left=ra_ext[0], right=ra_ext[-1]) + d
+
+        lam_fit = np.linspace(lo, hi, 800)
+        rc_fit = np.interp(lam_fit, lam_ext, rc_ext)
+        fit = least_squares(lambda p: _affine(p, lam_fit) - rc_fit,
+                            x0=np.array([1.0, 1.0, 0.0, 0.0]), max_nfev=20000)
+        C_ext = _affine(fit.x, lam_ext)
+        misfit = float(np.sqrt(np.mean((_affine(fit.x, lam_fit) - rc_fit) ** 2)))
+        print(f"affine fit: a={fit.x[0]:.4f} b={fit.x[1]:.4f} "
+              f"c={fit.x[2]:.4e} d={fit.x[3]:.4f}   rms misfit = {misfit:.4e}")
+
+        ax[0].semilogy(t_ext, np.abs(C_ext), color="C1",
+                       label=f"AutoSpec ({args.degree + 1} matvecs), "
+                             f"kappa(AP) = {ka:.1f}")
+        ax[0].semilogy(t_ext, np.abs(rc_ext), "--", color="C0",
+                       label=f"Chebyshev ({cheb_deg - 1} matvecs), "
+                             f"kappa(AP) = {kc:.1f}")
+        ax[0].axvline(-1.0, lw=0.8, color="0.6", ls=":")
+        ax[0].axvline(1.0, lw=0.8, color="0.6", ls=":")
+        ax[0].set_xlim(-2.0, 2.0)
+        ax[0].set_ylim(1e-3, 1e7)
+        ax[0].set_xlabel("normalised lambda   (spectrum spans [-1, 1])")
+        ax[0].set_ylabel("|C(lambda)|,  AutoSpec affine-fitted")
+        ax[0].set_title(f"Post-fitted residual polynomials -- {name}", fontsize=11)
+        ax[0].grid(alpha=.25)
 
         # Figure 4b convention, panel (b) of the paper: the actual preconditioned
         # eigenvalues as points, both axes linear and both spanning [0, 1].
@@ -394,16 +437,18 @@ def main():
         # A continuous curve would imply the operator has a spectrum everywhere
         # between the eigenvalues, which it does not. Fall back to a line only
         # when the x values are a synthetic grid rather than a real spectrum.
+        # Colours match the paper's Figure 4: AutoSpec orange, Chebyshev blue.
         if is_spectrum:
-            ax[1].plot(gn, na1, "o", ms=2.4, alpha=.55, mew=0,
+            ax[1].plot(gn, na1, "o", ms=2.4, alpha=.55, mew=0, color="C1",
                        label=f"AutoSpec, kappa(AP) = {ka:.1f}")
-            ax[1].plot(gn, nc1, "s", ms=2.4, alpha=.55, mew=0,
+            ax[1].plot(gn, nc1, "s", ms=2.4, alpha=.55, mew=0, color="C0",
                        label=f"Chebyshev, kappa(AP) = {kc:.1f}")
         else:
-            ax[1].plot(gn, na1, label=f"AutoSpec, kappa(AP) = {ka:.1f}")
-            ax[1].plot(gn, nc1, "--", label=f"Chebyshev, kappa(AP) = {kc:.1f}")
+            ax[1].plot(gn, na1, color="C1",
+                       label=f"AutoSpec, kappa(AP) = {ka:.1f}")
+            ax[1].plot(gn, nc1, "--", color="C0",
+                       label=f"Chebyshev, kappa(AP) = {kc:.1f}")
 
-        ax[0].axvline(1.0, lw=0.9, color="0.45", ls=":", zorder=0)
         ax[1].set_xscale("linear"); ax[1].set_yscale("linear")
         ax[1].set_xlabel("lambda / lambda_max")
         ax[1].set_ylabel("lambda P(lambda) / max")
@@ -414,18 +459,22 @@ def main():
         
                 # --- third panel: where the preconditioned eigenvalues actually sit ---
         if is_spectrum:
-            ap_a = np.abs(1.0 - r_auto); ap_c = np.abs(1.0 - r_cheb)
-            na = ap_a / np.sqrt(ap_a.max() * ap_a.min())
-            nc = ap_c / np.sqrt(ap_c.max() * ap_c.min())
+            # Same normalisation as the middle panel -- each method divided by its
+            # own maximum -- so the two can be read against each other. This panel
+            # previously centred on sqrt(max*min) while the middle one used the
+            # max, and both were labelled "normalised".
+            na = pa_a / pa_a.max()
+            nc = pa_c / pa_c.max()
             edges = np.logspace(np.log10(min(na.min(), nc.min())),
                                 np.log10(max(na.max(), nc.max())), 45)
             ax[2].hist(na, bins=edges, weights=mult, histtype="step", lw=1.6,
-                       label=f"AutoSpec   kappa = {ap_a.max()/ap_a.min():.1f}")
+                       color="C1",
+                       label=f"AutoSpec   kappa = {pa_a.max()/pa_a.min():.1f}")
             ax[2].hist(nc, bins=edges, weights=mult, histtype="step", lw=1.3, ls="--",
-                       label=f"Chebyshev  kappa = {ap_c.max()/ap_c.min():.1f}")
-            ax[2].axvline(1.0, lw=0.8, color="0.45", ls=":")
+                       color="C0",
+                       label=f"Chebyshev  kappa = {pa_c.max()/pa_c.min():.1f}")
             ax[2].set_xscale("log"); ax[2].set_yscale("log")
-            ax[2].set_xlabel("lambda P(lambda), scale-normalised")
+            ax[2].set_xlabel("lambda P(lambda) / max")
             ax[2].set_ylabel("eigenvalues per bin")
             ax[2].set_title("Where the preconditioned spectrum sits")
             ax[2].grid(alpha=.25)
