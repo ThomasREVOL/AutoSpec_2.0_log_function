@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import numpy as np
 import torch
 import scipy.io as sio
+import os
 
 from model.model import LinsolveBackbone, LinsolveEmbedding
 
@@ -698,7 +699,13 @@ def infer_coefficients_from_model_input(
     backbone_input_dim=5, num_coeffs=5, model_device=None,
 ):
     model_input = torch.as_tensor(model_input, dtype=torch.float64).reshape(-1)
-    scaling_factor = float(1.5 * model_input[0].item())
+    # Margin between the probed largest eigenvalue and the top of the polynomial's
+    # domain. At 1.5 the spectrum occupies only the lower two-thirds of [0, 1], so
+    # any oscillation the model places above that is spent where no eigenvalue is.
+    # Training perturbs the scale over roughly [0.57, 1.75], so this range is
+    # inside what the model was taught to tolerate.
+    _margin = float(os.environ.get("AUTOSPEC_SCALE_MARGIN", "1.5"))
+    scaling_factor = float(_margin * model_input[0].item())
     if scaling_factor == 0.0:
         raise ValueError('AutoSpec inference produced a zero scaling factor.')
     h = model_input.numel() // 4
