@@ -33,15 +33,18 @@ export HEAD_LR=0.001 HEAD_EPOCHS=500 HEAD_LOSS="$LOSS" HEAD_INPUT_DIM=20
 
 echo "===== backbone ====="
 bash ./src/scripts/train_linsolve_backbone.sh
-BB=$(find checkpoints/randnla -path "*loss_${LOSS}/*" -path "*seed_${BS}/*" \
-          -path "*epochs_1300*" -name stdout.log ! -path "*embedding*" | head -1)
+BB=$(find checkpoints/randnla -path "*nlayers_${LAYERS:-10}/*" -path "*loss_${LOSS}/*" \
+          -path "*seed_${BS}/*" -path "*epochs_1300*" -name stdout.log ! -path "*embedding*")
+[ "$(echo "$BB" | wc -l)" -eq 1 ] || { echo "AMBIGUOUS BACKBONE:"; echo "$BB"; exit 1; }
 
 echo "===== embedding ====="
 bash ./src/scripts/train_linsolve_embedding.sh
 
 echo "===== evaluation ====="
-CKPT=$(find checkpoints/randnla -path "*loss_${LOSS}/*" -path "*seed_${BS}/*" \
-            -path "*head_epochs_500/*" -path "*seed_${HS}/*" -name model.pth | head -1)
+CKPT=$(find checkpoints/randnla -path "*nlayers_${LAYERS:-10}/*" -path "*loss_${LOSS}/*" \
+            -path "*seed_${BS}/*" -path "*head_epochs_500/*" -path "*seed_${HS}/*" -name model.pth)
+[ -z "$CKPT" ] && { echo "NO CHECKPOINT"; exit 1; }
+[ "$(echo "$CKPT" | wc -l)" -eq 1 ] || { echo "AMBIGUOUS CHECKPOINT:"; echo "$CKPT"; exit 1; }
 [ -z "$CKPT" ] && { echo "NO CHECKPOINT"; exit 1; }
 export AUTOSPEC_INFERENCE_CHECKPOINT_PATH="${ROOT}/${CKPT}"
 export EVAL_CG_RESTART=1e-8 EVAL_RHS=b_randn

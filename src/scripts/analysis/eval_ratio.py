@@ -13,10 +13,14 @@ import glob
 import json
 import os
 import sys
+import re
 
 import numpy as np
 
-AUTOSPEC_MATVECS = 12          # 1 (A.p) + 11 preconditioner applications
+# AutoSpec's cost is one A.p plus its recurrence length, which is recorded in the
+# result path as autospec_model_degree_N. Hardcoding 12 silently overcharged the
+# 9-layer matched-cost run by 20%.
+DEFAULT_AUTOSPEC_MATVECS = 12
 TOLS = (1e-9, 1e-10)
 
 
@@ -57,10 +61,14 @@ def collect(patterns):
             with open(sfile) as fh:
                 cheb_cost = int(json.load(fh).get('chebyshev_degree', 11))
 
+        m = re.search(r'autospec_model_degree_(\d+)', f)
+        auto_cost = int(m.group(1)) + 1 if m else DEFAULT_AUTOSPEC_MATVECS
+
         runs.setdefault((tag, matrix), {})[seed] = {
             'auto': np.asarray(d['hist_rel_res_autospec'], dtype=float),
             'cheb': np.asarray(d['hist_rel_res_chebyshev'], dtype=float),
             'cheb_cost': cheb_cost,
+            'auto_cost': auto_cost,
         }
     return runs
 
@@ -73,9 +81,10 @@ def main():
 
     for (tag, matrix), seeds in sorted(runs.items()):
         cheb_cost = next(iter(seeds.values()))['cheb_cost']
+        auto_cost = next(iter(seeds.values()))['auto_cost']
         print('\n%s  |  %s' % (tag, matrix))
         print('  cost/iter: autospec %d matvecs, chebyshev %d (degree %d)'
-              % (AUTOSPEC_MATVECS, cheb_cost, cheb_cost))
+              % (auto_cost, cheb_cost, cheb_cost))
 
         for tol in TOLS:
             pa, pc, dropped = [], [], []
@@ -97,7 +106,7 @@ def main():
                 print('  tol %-7.0e  NO PAIRED SEED CONVERGED' % tol)
             else:
                 ma, mc = float(np.mean(pa)), float(np.mean(pc))
-                ratio = (ma * AUTOSPEC_MATVECS) / (mc * cheb_cost)
+                ratio = (ma * auto_cost) / (mc * cheb_cost)
                 print('  tol %-7.0e  autospec %6.1f it  chebyshev %6.1f it '
                       ' ->  work ratio %.3f   [%d/%d seeds]'
                       % (tol, ma, mc, ratio, len(pa), len(seeds)))
