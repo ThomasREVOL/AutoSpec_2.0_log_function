@@ -25,7 +25,10 @@ echo "########## no structural term -- seed ${BS}/${HS}, loss ${LOSS} ##########
 rm -rf data/randnla/linsolve_train_datasets/train
 
 export BACKBONE_SEED=$BS HEAD_SEED=$HS
-export BACKBONE_LAYERS=10 BACKBONE_LR=0.0005 BACKBONE_EPOCHS=1300 BACKBONE_LOSS="$LOSS"
+export BACKBONE_LAYERS="${LAYERS:-10}" BACKBONE_LR=0.0005 BACKBONE_EPOCHS=1300 BACKBONE_LOSS="$LOSS"
+# the evaluation must read the same layer count, or it loads a model whose
+# recurrence length differs from the one it thinks it is running
+export EVAL_MODEL_DEGREE="${LAYERS:-10}"
 export HEAD_LR=0.001 HEAD_EPOCHS=500 HEAD_LOSS="$LOSS" HEAD_INPUT_DIM=20
 
 echo "===== backbone ====="
@@ -44,7 +47,7 @@ export AUTOSPEC_INFERENCE_CHECKPOINT_PATH="${ROOT}/${CKPT}"
 export EVAL_CG_RESTART=1e-8 EVAL_RHS=b_randn
 
 for RHS_SEED in 42 43 44 45 46; do
-  DEST="${ROOT}/checkpoints/suitesparse_eval_NOSTRUCT_${BS}_${HS}_rhs${RHS_SEED}"
+  DEST="${ROOT}/checkpoints/suitesparse_eval_${TAG:-NOSTRUCT}_${BS}_${HS}_rhs${RHS_SEED}"
   rm -rf "$DEST"; export AUTOSPEC_EVAL_OUT="$DEST"
   for M in Schmid/thermal1 UTEP/Dubcova2 AMD/G2_circuit Wissgott/parabolic_fem; do
     bash ./src/scripts/eval_autospec.sh "$M" jacobi 200 6000 "$RHS_SEED" \
