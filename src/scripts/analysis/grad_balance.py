@@ -25,15 +25,24 @@ def main():
     args = types.SimpleNamespace(normalize="max", cond_eps=1e-8,
                                  cond_relative="True", loss="x")
 
-    print("%-30s %12s %12s %12s" % ("loss", "|d obj|", "|d reg|", "obj/reg"))
+    # One fixed input for every row, or the comparison measures the random draw
+    # rather than the loss.
+    X0 = torch.rand(B, n) + 0.5
+
+    print("%-30s %11s %11s %11s %10s"
+          % ("loss", "|d obj|", "|d reg|", "|d struct|", "obj/struct"))
     for name in NAMES:
-        X = (torch.rand(B, n) + 0.5).requires_grad_(True)
+        X = X0.clone().requires_grad_(True)
         d = compute_linsolve_loss(X, lam, T, args, loss_name=name)
         go = torch.autograd.grad(d["loss_obj"], X, retain_graph=True)[0]
         gr = torch.autograd.grad(d["loss_reg"], X, retain_graph=True)[0]
+        ns = 0.0
+        if d.get("loss_cond_penalty") is not None:
+            gs = torch.autograd.grad(d["loss_cond_penalty"], X, retain_graph=True)[0]
+            ns = float(gs.norm())
         no, nr = float(go.norm()), float(gr.norm())
-        print("%-30s %12.4e %12.4e %12.3f"
-              % (name, no, nr, no / max(nr, 1e-30)))
+        print("%-30s %11.4e %11.4e %11.4e %10s"
+              % (name, no, nr, ns, ("%.1f" % (no / ns)) if ns > 0 else "--"))
 
 
 if __name__ == "__main__":
