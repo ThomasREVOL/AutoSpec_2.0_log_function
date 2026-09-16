@@ -14,7 +14,8 @@ import torch
 sys.path.insert(0, "src")
 from utils.train_utils import compute_linsolve_loss
 
-NAMES = ["log_ratio_exp", "log_ratio_exp_wobj_neumann", "log_ratio_exp_wobj", "log_ratio_exp_wobj_neumann_10", "log_ratio_exp_wobj_neumann_50"]
+NAMES = ["log_ratio_exp", "log_ratio_exp_cond_8", "log_ratio_exp_cond_16", "log_ratio_exp_cond_32"]
+
 
 
 def main():

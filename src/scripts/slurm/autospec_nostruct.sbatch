@@ -19,7 +19,7 @@ grep -q $'\r' src/scripts/eval_autospec.sh && { echo "CRLF -- aborting"; exit 1;
 grep -q "_SOBOL_ENGINE" src/utils/generate_eigenspectrum.py || { echo "M30 missing"; exit 1; }
 
 BS=${BACKBONE_SEED:?}; HS=${HEAD_SEED:?}
-LOSS=log_ratio_exp
+LOSS="${LOSS:-log_ratio_exp}"
 echo "########## no structural term -- seed ${BS}/${HS}, loss ${LOSS} ##########"
 
 rm -rf data/randnla/linsolve_train_datasets/train
