@@ -32,11 +32,18 @@ echo "########## eval only -- ${TAG}, seed ${BS}/${HS}, loss ${LOSS} ##########"
 if [ -n "${CKPT_PATH}" ]; then
   CKPT="${CKPT_PATH}"
 else
-  CKPT=$(find checkpoints/randnla -path "*relu_mlp_norm*" -path "*epochs_1300*" \
+  # The layer filter is required, not optional: several models now share a loss
+  # name and seed pair and differ only in recurrence length. Without it the
+  # search returns whichever the filesystem lists first, and the evaluator then
+  # refuses a checkpoint whose degree does not match EVAL_MODEL_DEGREE.
+  CKPT=$(find checkpoints/randnla -path "*relu_mlp_norm*" \
+              -path "*nlayers_${EVAL_MODEL_DEGREE:-10}/*" -path "*epochs_1300*" \
               -path "*loss_${LOSS}/*" -path "*seed_${BS}/*" \
-              -path "*head_epochs_500/*" -path "*seed_${HS}/*" -name model.pth | head -1)
+              -path "*head_epochs_500/*" -path "*seed_${HS}/*" -name model.pth)
 fi
 [ -z "$CKPT" ] && { echo "NO CHECKPOINT"; exit 1; }
+[ "$(echo "$CKPT" | wc -l)" -eq 1 ] || { echo "AMBIGUOUS CHECKPOINT:"; echo "$CKPT"; exit 1; }
+
 
 echo "CKPT         = ${CKPT}"
 echo "PROBE_ITERS  = ${PROBE_ITERS:-200}"
