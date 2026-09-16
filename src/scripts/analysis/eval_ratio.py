@@ -62,7 +62,8 @@ def collect(patterns):
                 cheb_cost = int(json.load(fh).get('chebyshev_degree', 11))
 
         m = re.search(r'autospec_model_degree_(\d+)', f)
-        auto_cost = int(m.group(1)) + 1 if m else DEFAULT_AUTOSPEC_MATVECS
+        # layers + 1 preconditioner matvecs, plus one more for the solver's own A.p
+        auto_cost = int(m.group(1)) + 2 if m else DEFAULT_AUTOSPEC_MATVECS
 
         runs.setdefault((tag, matrix), {})[seed] = {
             'auto': np.asarray(d['hist_rel_res_autospec'], dtype=float),
