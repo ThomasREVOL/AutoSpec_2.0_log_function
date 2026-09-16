@@ -361,7 +361,8 @@ def main():
 
     np.savez(args.out + ".npz", grid=g, P_autospec=P_auto, P_chebyshev=P_cheb,
              r_autospec=r_auto, r_chebyshev=r_cheb, coeffs=coeffs,
-             scaling_factor=s, lambda_min=lo, lambda_max=hi, matrix=str(name))
+             scaling_factor=s, lambda_min=lo, lambda_max=hi, matrix=str(name),
+             t_ext=t_ext, r_auto_ext=ra_ext, r_cheb_ext=rc_ext)
     print(f"data written to {args.out}.npz")
 
     try:
