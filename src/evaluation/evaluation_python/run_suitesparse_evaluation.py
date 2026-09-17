@@ -1375,10 +1375,21 @@ def main():
         try:
             tic = time.time()
             probe = get_spectral_probe_result()
+            # Bergamaschi & Martinez section 4, "the optimal parameters are not
+            # optimal": scaling theta while holding delta fixed shifts the
+            # spectral interval upward, abandoning the smallest eigenvalues to
+            # CG's own deflation and giving the top end a safety margin. On
+            # their Table 4.1 -- the same Laplacian and the same interval our
+            # probe reports -- theta * 1.01 takes degree 16 from 30 iterations
+            # to 17. Default 1.0 reproduces every existing number exactly.
+            _cheb_theta = float(os.environ.get('CHEB_THETA_SCALE', '1.0'))
+            _lo = probe.theta_small[0].item()
+            _hi = probe.theta_large[0].item()
+            _shift = (_cheb_theta - 1.0) * 0.5 * (_lo + _hi)
             M = Chebyshev(
                 A, degree=args.chebyshev_degree,
-                lambda_min=probe.theta_small[0].item(),
-                lambda_max=probe.theta_large[0].item(),
+                lambda_min=_lo + _shift,
+                lambda_max=_hi + _shift,
                 B=autospec_B)
         except ValueError as e:
             print('ValueError:', e)
