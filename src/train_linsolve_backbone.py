@@ -314,7 +314,7 @@ def train_model():
     new_num_batches, new_batch_size, data_dim = train_dataset.shape
     print(f"New train dataset shape: {train_dataset.shape}, num batches: {new_num_batches}, batch size: {new_batch_size}, data dim: {data_dim}")
         
-    test_data_dir = os.path.join(args.data_dir, f'eval/dtype_{args.dtype}/shift_{args.shift_ratio}/dim_{args.eval_dim}_dataset_size_80.pt')
+    test_data_dir = os.path.join(args.data_dir, f'eval/dtype_{args.dtype}/shift_{args.shift_ratio}{spike_tag}/dim_{args.eval_dim}_dataset_size_80.pt')
     if os.path.exists(test_data_dir):
         test_dataset = torch.load(test_data_dir)
     else:
