@@ -100,11 +100,41 @@ def _drop_random_entries(tensor: torch.Tensor, num_to_drop: int) -> torch.Tensor
     return tensor[keep_indices]
 
 
+def _add_low_spikes(spec: torch.Tensor) -> torch.Tensor:
+    """Detach a few of the smallest eigenvalues from the bulk.
+
+    make_spectrum produces smooth decays, so a model trained on them has never
+    seen an isolated outlier. Real SPD systems routinely have a handful of
+    eigenvalues well below the rest, and those dominate CG's convergence. What
+    is added here is a *gap*, not merely a larger condition number -- the
+    generator already spans kappa up to 1e4 through its own parameter, and a
+    smooth spectrum of high kappa is not the case in question.
+
+    The spike is placed at the bottom deliberately. It leaves the two largest
+    entries untouched, so the spec[1] acceptance filter in the callers still
+    applies unchanged. A spike at the top would make spec[0] an outlier,
+    collapse spec[1] below the filter's floor, and be rejected on every
+    attempt -- the generation loop would never terminate.
+
+    `spec` must be sorted descending.
+    """
+    n_spike = int(torch.randint(1, 5, (1,), generator=GEN).item())
+    n_spike = min(n_spike, spec.numel() - 3)
+    if n_spike < 1:
+        return spec
+    # gap factor log-uniform over [10, 1000]
+    u = torch.rand(1, generator=GEN).item()
+    gap = 10.0 ** (1.0 + 2.0 * u)
+    spec = spec.clone()
+    spec[-n_spike:] = spec[-n_spike:] / gap
+    return spec
+
+
 ###############################################################################
 # Dataset generation ##########################################################
 ###############################################################################
 
-def generate_linsolve(num_batches, batch_size, dim, device='cpu', shift_ratio=0.0, dtype=torch.float32, spd=True) -> torch.Tensor:
+def generate_linsolve(num_batches, batch_size, dim, device='cpu', shift_ratio=0.0, dtype=torch.float32, spd=True, spike_ratio=0.0) -> torch.Tensor:
     num_samples = num_batches * batch_size
     dataset = torch.empty((num_samples, dim), device=device, dtype=dtype)
     tries = 0
@@ -143,6 +173,10 @@ def generate_linsolve(num_batches, batch_size, dim, device='cpu', shift_ratio=0.
             rand_int = torch.randint(3, 11, (1,), generator=GEN)
             prob3 = torch.rand(1, generator=GEN).item()
             spec[-rand_int:] = spec[-rand_int:] + prob3 * spec[-rand_int:]
+        # After the block above, which pulls the smallest entries up. The spike
+        # pushes them back down and must win, so it goes last.
+        if spike_ratio > 0.0 and torch.rand(1, generator=GEN).item() < spike_ratio:
+            spec = _add_low_spikes(spec)
         spec = torch.sort(spec, descending=True).values
         spec = spec / spec[0]
         # spec = spec / (1.0001 + 0.1 * torch.rand(1, generator=GEN).item())

@@ -57,6 +57,9 @@ def parse_args():
 
     parser.add_argument('--shift_ratio', type=float, default=0.0, help='Shift ratio for the input matrix')
 
+    parser.add_argument('--spike_ratio', type=float, default=0.0, help='Fraction of training spectra given isolated small eigenvalues detached from the bulk')
+
+
     parser.add_argument('--normalize', type=str, default='True', help='Whether to normalize the input')
     parser.add_argument('--cond_eps', type=float, default=1e-8, help='Epsilon value to avoid division by zero when calculating condition number')
     parser.add_argument('--cond_relative', type=str, default='False', help='Whether to compute the eps relatively')
@@ -112,7 +115,11 @@ def train_model():
         )
     )
     ckpt_src_dir = os.environ.get('CKPT_SRC_DIR', default_ckpt_src_dir)
-    save_dir = f"{ckpt_src_dir}/recurr_model_normalize_{args.normalize}/dtype_{args.dtype}/{args.mlp_block}/{args.input_values}/sketch_dim_{sketch_dim}/dataset_size_{args.dataset_size}_train_dim_{train_dim_str}/shift_{args.shift_ratio}/iter_{T}_coeffs_{num_coeffs}_norm_{args.norm}_nlayers_{args.num_layers}/input_coeffs_{args.input_coeffs}/optim_{args.optim}/bs_{bs}_epochs_{num_epochs}/loss_{args.loss}/cond_eps_{args.cond_eps}_relative_{args.cond_relative}/lr_{args.lr}_schedule_{args.lr_schedule}_warmup_{args.warmup}_wd_{args.weight_decay}/input_dim_{args.input_dim}/hid_dim_{args.hid_dim}/seed_{args.seed}"
+    # Appended only when spikes are on, so every existing checkpoint and cache
+    # path is byte-identical to before and nothing on disk is orphaned -- while
+    # a spiked run can never land in an unspiked run's directory.
+    spike_tag = '' if args.spike_ratio == 0.0 else f'_spike_{args.spike_ratio}'
+    save_dir = f"{ckpt_src_dir}/recurr_model_normalize_{args.normalize}/dtype_{args.dtype}/{args.mlp_block}/{args.input_values}/sketch_dim_{sketch_dim}/dataset_size_{args.dataset_size}_train_dim_{train_dim_str}/shift_{args.shift_ratio}{spike_tag}/iter_{T}_coeffs_{num_coeffs}_norm_{args.norm}_nlayers_{args.num_layers}/input_coeffs_{args.input_coeffs}/optim_{args.optim}/bs_{bs}_epochs_{num_epochs}/loss_{args.loss}/cond_eps_{args.cond_eps}_relative_{args.cond_relative}/lr_{args.lr}_schedule_{args.lr_schedule}_warmup_{args.warmup}_wd_{args.weight_decay}/input_dim_{args.input_dim}/hid_dim_{args.hid_dim}/seed_{args.seed}"
     os.makedirs(save_dir, exist_ok=True)
     
     if args.continue_from_ckpt == 'True':
@@ -209,7 +216,7 @@ def train_model():
     def get_train_data_path(train_dim, shift_ratio):
         return os.path.join(
             args.data_dir,
-            f'train/dtype_{args.dtype}/shift_{shift_ratio}/dim_{train_dim}_dataset_size_{args.dataset_size}_bs_{args.bs}.pt'
+            f'train/dtype_{args.dtype}/shift_{shift_ratio}{spike_tag}/dim_{train_dim}_dataset_size_{args.dataset_size}_bs_{args.bs}.pt'
         )
 
     def load_or_generate_train_dataset(train_dim, shift_ratio):
@@ -224,6 +231,7 @@ def train_model():
             dim=train_dim,
             device=device,
             shift_ratio=shift_ratio,
+            spike_ratio=args.spike_ratio,
             dtype=model_dtype,
         )
         torch.save(train_dataset, train_data_path)
@@ -311,7 +319,8 @@ def train_model():
         test_dataset = torch.load(test_data_dir)
     else:
         os.makedirs(os.path.dirname(test_data_dir), exist_ok=True)
-        test_dataset = generate_linsolve(num_batches=40, batch_size=32, dim=args.eval_dim, device=device, shift_ratio=args.shift_ratio, dtype=model_dtype)
+        test_dataset = generate_linsolve(num_batches=40, batch_size=32, dim=args.eval_dim, device=device, shift_ratio=args.shift_ratio, dtype=model_dtype, spike_ratio=args.spike_ratio)
+
         torch.save(test_dataset, test_data_dir)
 
     test_dataset = test_dataset.view(-1, args.eval_dim)
