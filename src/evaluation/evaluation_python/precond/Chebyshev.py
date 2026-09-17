@@ -125,7 +125,12 @@ class Chebyshev:
         #
         # Note: since x_old = r/theta, A(x_old) = A(r/theta).
         # This matches the intended recurrence.
-        x = (2.0 * rhos[0] / delta) * (2.0 * r - self._apply_AB(x_old))
+        # Bergamaschi & Martinez Algorithm 2, line 3: this step uses rho_1, not
+        # rho_0. With rho_0 the recurrence produces a small perturbation of the
+        # Chebyshev polynomial rather than the polynomial itself -- 2e-3 off the
+        # closed form (3.2), which costs about 3% of kappa(AP) at degree 11.
+        x = (2.0 * rhos[1] / delta) * (2.0 * r - self._apply_AB(x_old))
+
 
         # MATLAB:
         # for k = 2:cheb_deg
