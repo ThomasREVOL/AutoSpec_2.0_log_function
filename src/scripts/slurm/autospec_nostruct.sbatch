@@ -17,10 +17,22 @@ ROOT="$HOME/autospec_project/autospec_dev"
 
 grep -q $'\r' src/scripts/eval_autospec.sh && { echo "CRLF -- aborting"; exit 1; }
 grep -q "_SOBOL_ENGINE" src/utils/generate_eigenspectrum.py || { echo "M30 missing"; exit 1; }
+grep -q -- "--spike_ratio" src/scripts/train_linsolve_backbone.sh \
+  || { echo "spike flag missing from backbone wrapper -- aborting"; exit 1; }
+grep -q -- "--spike_ratio" src/scripts/train_linsolve_embedding.sh \
+  || { echo "spike flag missing from embedding wrapper -- aborting"; exit 1; }
 
 BS=${BACKBONE_SEED:?}; HS=${HEAD_SEED:?}
 LOSS="${LOSS:-log_ratio_exp}"
-echo "########## no structural term -- seed ${BS}/${HS}, loss ${LOSS} ##########"
+export SPIKE_RATIO="${SPIKE_RATIO:-0.0}"
+# The checkpoint path gains a _spike_ component only when spikes are on, so the
+# searches below must know which of the two to look for. Note that "*shift_0.0/*"
+# does NOT match "shift_0.0_spike_0.9" -- the slash has to follow -- so the
+# unspiked default disambiguates itself.
+SHIFT_TAG="shift_0.0"
+[ "$SPIKE_RATIO" != "0.0" ] && SHIFT_TAG="shift_0.0_spike_${SPIKE_RATIO}"
+echo "########## seed ${BS}/${HS}, loss ${LOSS}, spike_ratio ${SPIKE_RATIO} ##########"
+echo "########## path component: ${SHIFT_TAG} ##########"
 
 rm -rf data/randnla/linsolve_train_datasets/train
 
@@ -33,7 +45,8 @@ export HEAD_LR=0.001 HEAD_EPOCHS=500 HEAD_LOSS="$LOSS" HEAD_INPUT_DIM=20
 
 echo "===== backbone ====="
 bash ./src/scripts/train_linsolve_backbone.sh
-BB=$(find checkpoints/randnla -path "*nlayers_${LAYERS:-10}/*" -path "*loss_${LOSS}/*" \
+BB=$(find checkpoints/randnla -path "*/${SHIFT_TAG}/*" \
+          -path "*nlayers_${LAYERS:-10}/*" -path "*loss_${LOSS}/*" \
           -path "*seed_${BS}/*" -path "*epochs_1300*" -name stdout.log ! -path "*embedding*")
 [ "$(echo "$BB" | wc -l)" -eq 1 ] || { echo "AMBIGUOUS BACKBONE:"; echo "$BB"; exit 1; }
 
@@ -41,7 +54,8 @@ echo "===== embedding ====="
 bash ./src/scripts/train_linsolve_embedding.sh
 
 echo "===== evaluation ====="
-CKPT=$(find checkpoints/randnla -path "*nlayers_${LAYERS:-10}/*" -path "*loss_${LOSS}/*" \
+CKPT=$(find checkpoints/randnla -path "*/${SHIFT_TAG}/*" \
+            -path "*nlayers_${LAYERS:-10}/*" -path "*loss_${LOSS}/*" \
             -path "*seed_${BS}/*" -path "*head_epochs_500/*" -path "*seed_${HS}/*" -name model.pth)
 [ -z "$CKPT" ] && { echo "NO CHECKPOINT"; exit 1; }
 [ "$(echo "$CKPT" | wc -l)" -eq 1 ] || { echo "AMBIGUOUS CHECKPOINT:"; echo "$CKPT"; exit 1; }
