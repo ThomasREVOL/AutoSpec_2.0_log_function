@@ -22,7 +22,7 @@ import numpy as np
 TOL = 1e-10
 DEFAULT_AUTOSPEC_MATVECS = 12
 # register column order
-MATRIX_ORDER = ['thermal1', 'Dubcova2', 'G2_circuit', 'parabolic_fem']
+MATRIX_ORDER = ['thermal1', 'Dubcova2', 'circuit', 'fem']
 
 
 def first_below(hist, tol):
@@ -34,7 +34,7 @@ def short(matrix):
     return matrix.split('_')[-1] if '_' in matrix else matrix
 
 
-def collect(patterns):
+def collect(patterns, assume=None):
     """(model, probe, matrix) -> {seed: run}."""
     runs = {}
     for f in sorted(glob.glob('checkpoints/**/*stats.npz', recursive=True)):
@@ -50,15 +50,25 @@ def collect(patterns):
         tag, seed = tag.rsplit('_rhs', 1)
 
         m = re.search(r'PROBE(\d+)', tag, re.IGNORECASE)
-        if m is None:                      # not part of a probe sweep
+        if m is not None:
+            probe = int(m.group(1))
+        elif assume is not None:
+            # A board run. Its probe budget is in neither the tag nor, for
+            # anything predating the provenance edit, the summary -- so it is
+            # admitted only on an explicit --assume-probe, and flagged below.
+            probe = assume
+        else:
             continue
-        probe = int(m.group(1))
         # whatever is left of the tag identifies the model; the original
         # sweep recorded no model at all, hence the fallback label.
         model = re.sub(r'_?PROBE\d+_?', '_', tag, flags=re.IGNORECASE)
         model = re.sub(r'_\d+_\d+$', '', model).strip('_')
         model = model or 'NOSTRUCT(legacy)'
-        if patterns and not any(w.upper() in model.upper() for w in patterns):
+        if m is None:
+            model += '~'
+        # matched against the full tag, which still carries the training seed:
+        # 'NOSTRUCT' alone would pull in both seed pairs and merge them.
+        if patterns and not any(w.upper() in tag.upper() for w in patterns):
             continue
 
         try:
@@ -83,7 +93,11 @@ def collect(patterns):
         mm = re.search(r'autospec_model_degree_(\d+)', f)
         auto_cost = int(mm.group(1)) + 2 if mm else DEFAULT_AUTOSPEC_MATVECS
 
-        runs.setdefault((model, probe, short(matrix)), {})[seed] = {
+        bucket = runs.setdefault((model, probe, short(matrix)), {})
+        if seed in bucket:
+            print('  WARNING: two runs map to %s / probe %d / %s / rhs%s -- '
+                  'narrow the pattern' % (model, probe, short(matrix), seed))
+        bucket[seed] = {
             'auto': np.asarray(d['hist_rel_res_autospec'], dtype=float),
             'cheb': np.asarray(d['hist_rel_res_chebyshev'], dtype=float),
             'auto_cost': auto_cost,
@@ -139,11 +153,17 @@ def table(runs, charge_probe, title):
                     mark = '' if drop == 0 else '*'
                     cells.append('%14s' % ('%.3f%s [%d]' % (r, mark, n)))
             print('%-18s %6d' % (model, probe) + ''.join(cells))
-    print('\n[n] = converged seed pairs; * = at least one seed dropped')
+    print('\n[n] = converged seed pairs; * = at least one seed dropped; ~ = probe budget assumed, not recorded')
 
 
 def main():
-    runs = collect(sys.argv[1:])
+    argv = list(sys.argv[1:])
+    assume = None
+    if '--assume-probe' in argv:
+        i = argv.index('--assume-probe')
+        assume = int(argv[i + 1])
+        del argv[i:i + 2]
+    runs = collect(argv, assume)
     if not runs:
         print('no probe-sweep runs found under checkpoints/')
         return
