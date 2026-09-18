@@ -36,7 +36,10 @@ echo "########## path component: ${SHIFT_TAG} ##########"
 
 # scoped to this run's own cache -- deleting the whole train/ tree races when
 # several jobs run concurrently with different cache keys
-rm -rf "data/randnla/linsolve_train_datasets/train/dtype_single/${SHIFT_TAG}"
+# No cache deletion here. The cache key now includes the spike ratio, so reuse
+# is correct and desirable -- two jobs at the same ratio share one generation.
+# Delete by hand when the generator itself changes.
+
 
 echo "===== backbone ====="
 
