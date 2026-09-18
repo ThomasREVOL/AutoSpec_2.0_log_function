@@ -34,7 +34,11 @@ SHIFT_TAG="shift_0.0"
 echo "########## seed ${BS}/${HS}, loss ${LOSS}, spike_ratio ${SPIKE_RATIO} ##########"
 echo "########## path component: ${SHIFT_TAG} ##########"
 
-rm -rf data/randnla/linsolve_train_datasets/train
+# scoped to this run's own cache -- deleting the whole train/ tree races when
+# several jobs run concurrently with different cache keys
+rm -rf "data/randnla/linsolve_train_datasets/train/dtype_single/${SHIFT_TAG}"
+
+echo "===== backbone ====="
 
 export BACKBONE_SEED=$BS HEAD_SEED=$HS
 export BACKBONE_LAYERS="${LAYERS:-10}" BACKBONE_LR=0.0005 BACKBONE_EPOCHS=1300 BACKBONE_LOSS="$LOSS"

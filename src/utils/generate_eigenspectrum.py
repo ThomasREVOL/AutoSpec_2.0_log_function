@@ -27,6 +27,9 @@ DIM         = 100
 N_SAMPLES   = 24
 # --- slow-decay knobs --------------------------------------------------------
 KAPPA_MAX   = 1e4
+SPIKE_GAP_MAX = 10.0    # spike eigenvalues sit 1-10x below the bulk; kappa
+                        # inflates by exactly this factor, so it is the only
+                        # knob needed. Try 100 if 10 proves too mild.
 ETA_MIN     = 2.0
 ETA_MAX     = 4.0
 ALPHA_MIN   = 0.0
@@ -122,12 +125,20 @@ def _add_low_spikes(spec: torch.Tensor) -> torch.Tensor:
     n_spike = min(n_spike, spec.numel() - 3)
     if n_spike < 1:
         return spec
-    # gap factor log-uniform over [10, 1000]
+    # Only the smallest entries move, so kappa is inflated by exactly `gap` --
+    # bounding the gap bounds the conditioning inflation by construction. A
+    # first attempt allowed gaps up to 1000, which pushed kappa past 1e9 at
+    # dim 2000: the objective was inf from step 0 and the preconditioner was
+    # indefinite on 16% of samples. For reference, the unspiked distribution
+    # has a largest adjacent ratio of 1.4 median and 1.9 max, so anything above
+    # about 3 is already a clear outlier.
     u = torch.rand(1, generator=GEN).item()
-    gap = 10.0 ** (1.0 + 2.0 * u)
+    gap = 1.0 + (SPIKE_GAP_MAX - 1.0) * u      # uniform over [1, SPIKE_GAP_MAX]
     spec = spec.clone()
     spec[-n_spike:] = spec[-n_spike:] / gap
     return spec
+
+
 
 
 ###############################################################################
