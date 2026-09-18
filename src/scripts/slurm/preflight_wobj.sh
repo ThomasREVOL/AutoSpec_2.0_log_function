@@ -63,9 +63,18 @@ PYEOF
 
 # --- 4. no checkpoint collision -------------------------------------------
 if [ "$SKIP_COLLISION" != "--skip-collision" ]; then
-  HITS=$(find checkpoints -type d -name "loss_${LOSS}" 2>/dev/null | wc -l)
-  [ "$HITS" -eq 0 ] && ok "no existing checkpoint for this name" \
-    || no "$HITS existing checkpoint dir(s) for loss_${LOSS} -- would resume/overwrite"
+  # The checkpoint path carries a spike component when SPIKE_RATIO is set, so a
+  # spiked run cannot collide with an unspiked one of the same loss name. Match
+  # the same tag the launchers build. Without this the check fires on every
+  # spiked run, and a guard that cries wolf stops being read when it is right.
+  # Note "*/shift_0.0/*" does not match "shift_0.0_spike_0.9" -- the slash has
+  # to follow -- so the unspiked case separates itself.
+  SHIFT_TAG="shift_0.0"
+  [ -n "${SPIKE_RATIO}" ] && [ "${SPIKE_RATIO}" != "0.0" ] \
+    && SHIFT_TAG="shift_0.0_spike_${SPIKE_RATIO}"
+  HITS=$(find checkpoints -type d -name "loss_${LOSS}" -path "*/${SHIFT_TAG}/*" 2>/dev/null | wc -l)
+  [ "$HITS" -eq 0 ] && ok "no existing checkpoint for this name at ${SHIFT_TAG}" \
+    || no "$HITS existing checkpoint dir(s) for loss_${LOSS} at ${SHIFT_TAG} -- would resume/overwrite"
 fi
 
 # --- 5. environment --------------------------------------------------------
