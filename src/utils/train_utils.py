@@ -178,14 +178,25 @@ def compute_linsolve_loss(
         elements = loss_name.split('_')
         omega_weight = int(elements[-1]) if elements[-1].isdigit() else 5
 
-        # eigenvalues of the preconditioned operator M = P(A) A, guarded away from
-        # zero because P can still be negative or vanish during training
-        pa_abs = torch.abs(autospec_pa).clamp_min(args.cond_eps)
+        # 'omegap' evaluates omega on the preconditioner P itself -- the direct
+        # analogue of the kappa structural term, which also uses X_final. Plain
+        # 'omega' evaluates it on the preconditioned operator P(A)A, making it a
+        # second objective term rather than a structural one; the two omega
+        # models in the register were trained that way, and their kappa(P) came
+        # out worse than the no-term model's, as one would expect from a term
+        # that never looks at P.
+        #
+        # Guarded away from zero because P can still be negative or vanish
+        # during training.
+        if 'omegap' in loss_name:
+            omega_src = torch.abs(X_final).clamp_min(args.cond_eps)
+        else:
+            omega_src = torch.abs(autospec_pa).clamp_min(args.cond_eps)
 
         # omega(M) = (tr(M)/n) / det(M)^(1/n) = arithmetic mean / geometric mean.
         # Evaluated in log space, which is what makes omega numerically safer than
         # kappa: log omega = log(mean(lambda)) - mean(log(lambda))
-        log_omega = torch.log(pa_abs.mean(dim=1)) - torch.log(pa_abs).mean(dim=1)
+        log_omega = torch.log(omega_src.mean(dim=1)) - torch.log(omega_src).mean(dim=1)
         omega = torch.exp(log_omega)
 
         omega_penalty = torch.mean(log_omega)
