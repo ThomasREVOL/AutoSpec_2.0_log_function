@@ -445,10 +445,8 @@ def train_model():
         test_dataset = torch.load(test_data_dir)
     else:
         os.makedirs(os.path.dirname(test_data_dir), exist_ok=True)
-        test_dataset = generate_linsolve(num_batches=80, batch_size=32, dim=args.eval_dim, device=device, shift_ratio=args.finetune_shift_ratio)
-        torch.save(test_dataset, test_data_dir)
-
         test_dataset = generate_linsolve(num_batches=80, batch_size=32, dim=args.eval_dim, device=device, shift_ratio=args.finetune_shift_ratio, spike_ratio=args.spike_ratio)
+        torch.save(test_dataset, test_data_dir)
 
     for name, plot_set in zip(['train', 'test'], [train_dataset[0], test_dataset]):
         plt.figure(figsize=(8, 6))
