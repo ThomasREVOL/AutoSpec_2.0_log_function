@@ -40,11 +40,7 @@ def load(spike):
     return m.eval()
 
 
-lam = generate_linsolve(1, B, DIM, spike_ratio=0.0).view(-1, DIM)
-true_in = torch.cat([lam[:, :IDIM], lam[:, -IDIM:]], dim=1)
-
-
-def stats(model, model_input):
+def stats(model, lam, model_input):
     with torch.no_grad():
         P, _, _ = model(lam, model_input=model_input, actual_iters=T)
     pa = P * lam
@@ -53,24 +49,21 @@ def stats(model, model_input):
     return P.abs().max().item(), err.mean().item(), (err > 1).float().mean().item()
 
 
-print("%-12s %-18s %12s %10s %8s" % ("backbone", "summary given", "max|P|", "err mean", "err>1"))
-for spike in (None, 0.5, 0.9):
-    mdl = load(spike)
-    name = "unspiked" if spike is None else f"spike {spike}"
-    mp, em, fr = stats(mdl, true_in)
-    print("%-12s %-18s %12.3e %10.4f %7.0f%%" % (name, "true extremes", mp, em, 100 * fr))
-
-    # Sweep only the small-end estimate, keeping the five largest correct. This
-    # is the quantity the hypothesis is about: a spike-trained backbone has seen
-    # much smaller lambda_min and may respond differently to an underestimate.
-    # The untrained head underestimates lambda_max by about 5x (0.2 against
-    # 1.07 measured on the real probe), so the polynomial is built for an
-    # interval whose top is far below the spectrum it is then applied to --
-    # the same failure as an out-of-interval Chebyshev. Vary the LARGE end.
-    for mult in (1.0, 0.5, 0.2, 0.1, 0.05, 0.02):
-        ri = true_in.clone()
-        ri[:, :IDIM] = true_in[:, :IDIM] * mult
-        mp, em, fr = stats(mdl, ri)
-        print("%-12s %-18s %12.3e %10.4f %7.0f%%"
-              % (name, "small end x%-8g" % mult, mp, em, 100 * fr))
-
+# Training runs at dim 2000; the first version of this script only looked at
+# 500, which may be why it could not reproduce the healthy run's 87/200.
+for dim in (500, 2000):
+    lam = generate_linsolve(1, B, dim, spike_ratio=0.0).view(-1, dim)
+    true_in = torch.cat([lam[:, :IDIM], lam[:, -IDIM:]], dim=1)
+    print("\n=== dim %d ===" % dim)
+    print("%-12s %-18s %12s %10s %8s" % ("backbone", "large end", "max|P|", "err mean", "err>1"))
+    for spike in (None, 0.5, 0.9):
+        mdl = load(spike)
+        name = "unspiked" if spike is None else f"spike {spike}"
+        # fine steps: the real head sits near x0.19, and the cliff was somewhere
+        # between x1 and x0.5 at dim 500
+        for mult in (1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.3, 0.2, 0.1):
+            ri = true_in.clone()
+            ri[:, :IDIM] = true_in[:, :IDIM] * mult
+            mp, em, fr = stats(mdl, lam, ri)
+            print("%-12s %-18s %12.3e %10.4f %7.0f%%"
+                  % (name, "x%-8g" % mult, mp, em, fr * 100))
