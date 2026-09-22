@@ -63,9 +63,13 @@ for spike in (None, 0.5, 0.9):
     # Sweep only the small-end estimate, keeping the five largest correct. This
     # is the quantity the hypothesis is about: a spike-trained backbone has seen
     # much smaller lambda_min and may respond differently to an underestimate.
-    for mult in (100.0, 10.0, 1.0, 0.1, 0.01, 1e-3, 1e-4):
+    # The untrained head underestimates lambda_max by about 5x (0.2 against
+    # 1.07 measured on the real probe), so the polynomial is built for an
+    # interval whose top is far below the spectrum it is then applied to --
+    # the same failure as an out-of-interval Chebyshev. Vary the LARGE end.
+    for mult in (1.0, 0.5, 0.2, 0.1, 0.05, 0.02):
         ri = true_in.clone()
-        ri[:, IDIM:] = true_in[:, IDIM:] * mult
+        ri[:, :IDIM] = true_in[:, :IDIM] * mult
         mp, em, fr = stats(mdl, ri)
         print("%-12s %-18s %12.3e %10.4f %7.0f%%"
               % (name, "small end x%-8g" % mult, mp, em, 100 * fr))
