@@ -61,9 +61,9 @@ for dim in (500, 2000):
         name = "unspiked" if spike is None else f"spike {spike}"
         # fine steps: the real head sits near x0.19, and the cliff was somewhere
         # between x1 and x0.5 at dim 500
-        for mult in (1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.3, 0.2, 0.1):
+        for mult in (1.0, 0.5, 0.2, 0.1, 0.02):
             ri = true_in.clone()
-            ri[:, :IDIM] = true_in[:, :IDIM] * mult
+            ri = ri * mult                      # BOTH ends -- kappa preserved
             mp, em, fr = stats(mdl, lam, ri)
             print("%-12s %-18s %12.3e %10.4f %7.0f%%"
                   % (name, "x%-8g" % mult, mp, em, fr * 100))
