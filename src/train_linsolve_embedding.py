@@ -761,6 +761,7 @@ def train_model():
             
             if test_log_objective.item() > best_log_objective:
                 best_log_objective = test_log_objective.item()
+                n_best_saves += 1
                 print(f"New best log objective: {best_log_objective:.6f} at step {all_train_step}")
                 torch.save(model.state_dict(), os.path.join(save_dir, 'model.pth'))
 
@@ -793,6 +794,15 @@ def train_model():
     np.save(os.path.join(save_dir, 'eval_stats.npy'), eval_stats)
 
     torch.save(model.state_dict(), os.path.join(save_dir, 'final_model.pth'))
+    # A held-out metric that never improves means model.pth is the first epoch's
+    # weights, which the evaluator would then load as if it were a trained model.
+    # That cost a full run on 21 Sep: the metric saturated, the selector fired
+    # once at step 418, and every evaluated right-hand side stalled near 0.6.
+    if n_best_saves <= 1:
+        print(f"WARNING: held-out objective never improved ({n_best_saves} save(s)). "
+              f"model.pth is the first-epoch checkpoint. Overwriting with the final model.")
+        torch.save(model.state_dict(), os.path.join(save_dir, 'model.pth'))
+
 
 if __name__ == '__main__':
     train_model()
