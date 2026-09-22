@@ -29,7 +29,10 @@ def load(spike):
     hits = [p for p in glob.glob("checkpoints/randnla/**/final_model.pth", recursive=True)
             if f"/{tag}/" in p and "/embedding/" not in p
             and "relu_mlp_norm" in p and "loss_log_ratio_exp/" in p
-            and "epochs_1300" in p and "/seed_6000/" in p]
+            and "epochs_1300" in p and "/seed_6000/" in p
+            # the matched-cost experiment left 9- and 11-layer models at this
+            # same path prefix; only the 10-layer one is comparable here
+            and "nlayers_10/" in p]
     assert len(hits) == 1, (tag, len(hits), hits[:3])
     m = LinsolveBackbone(m=DIM, T=T, num_coeffs=NC, hid_dim=HID,
                          input_dim=IDIM, num_layers=NL, mlp_block="relu_mlp_norm")
