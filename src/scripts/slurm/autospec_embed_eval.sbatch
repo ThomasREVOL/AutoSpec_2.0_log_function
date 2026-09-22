@@ -50,8 +50,8 @@ bash ./src/scripts/train_linsolve_embedding.sh || { echo "EMBEDDING FAILED"; exi
 echo "===== evaluation ====="
 CKPT=$(find checkpoints/randnla -path "*/${SHIFT_TAG}/*" -path "*nlayers_${LAYERS:-10}/*" \
             -path "*loss_${LOSS}/*" -path "*/seed_${BS}/*" \
-            -path "*head_epochs_${HEAD_EPOCHS:-500}/*" -path "*/seed_${HS}/*" -name model.pth/*" \
-            -path "*head_shift_0.0${HEAD_TAG}/*")
+            -path "*head_epochs_${HEAD_EPOCHS:-500}/*" -path "*head_shift_0.0${HEAD_TAG}/*" \
+            -path "*/seed_${HS}/*" -name model.pth)
 [ "$(echo "$CKPT" | grep -c .)" -eq 1 ] || { echo "CHECKPOINT NOT UNIQUE:"; echo "$CKPT"; exit 1; }
 export AUTOSPEC_INFERENCE_CHECKPOINT_PATH="${ROOT}/${CKPT}"
 export EVAL_CG_RESTART=1e-8 EVAL_RHS=b_randn
