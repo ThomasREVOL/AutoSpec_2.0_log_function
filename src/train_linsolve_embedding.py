@@ -600,8 +600,12 @@ def train_model():
         print(f"Initial Evaluation with approximate input: cond(P): {torch.mean(init_p_cond):.6f} | Neumann Residual Error Mean: {torch.mean(log_neumann_error):.6f} | AutoSpec Residual Error Mean: {torch.mean(autospec_residual_errors).item():.6f} | AutoSpec Log Improvement: {test_log_objective.item():.6f} | # Failure samples: {test_num_negative}/{len(test_log_objective_list)} | Chebyshev Residual Error Mean: {cheb_residual_error.item():.6f} | Chebyshev Log Improvement: {cheb_log_objective.item():.6f}")
 
         model.train()
-
+        
     best_log_objective = float('-inf')
+    # Counts how many times the selector actually fired. If it only ever fires
+    # once, model.pth is the first epoch's weights and the evaluator would load
+    # them as a trained model -- see the guard beside the final_model.pth save.
+    n_best_saves = 0
     subspace_iter_flag = False
     for epoch in range(args.head_epochs):
         # shuffle train dataset
