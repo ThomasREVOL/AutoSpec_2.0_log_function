@@ -545,7 +545,9 @@ def train_model():
     with torch.no_grad():
         model.eval()
         X_final, coeffs_list, all_X, all_input_values = model(approx_eigs_test, test_s_normalized, approx_inference=False, actual_iters=args.actual_iters, normalize=(args.normalize != 'False'))
-        
+        # keep the true extremes; the approximate pass below overwrites the name
+        exact_input_values = all_input_values.detach().clone()
+       
         autospec_pa = X_final * test_s_normalized
         if args.normalize == 'max':
             autospec_pa = autospec_pa / torch.max(torch.abs(autospec_pa), dim=1).values.unsqueeze(1)
@@ -567,6 +569,24 @@ def train_model():
         print(f"Initial Evaluation with exact input: cond(P): {torch.mean(init_p_cond):.6f} | Neumann Residual Error Mean: {torch.mean(log_neumann_error):.6f} | AutoSpec Residual Error Mean: {torch.mean(autospec_residual_errors).item():.6f} | AutoSpec Log Improvement: {test_log_objective.item():.6f} | # Failure samples: {test_num_negative}/{len(test_log_objective_list)} | Chebyshev Residual Error Mean: {cheb_residual_error.item():.6f} | Chebyshev Log Improvement: {cheb_log_objective.item():.6f}")
 
         X_final, coeffs_list, all_X, all_input_values = model(approx_eigs_test, test_s_normalized, approx_inference=True, actual_iters=args.actual_iters, normalize=(args.normalize != 'False'))
+
+        # What the untrained combinator actually emits, against the truth, on the
+        # same spectra and before any training. The backbone was cleared as the
+        # cause: all three respond identically to a small end wrong by 1e-4.
+        _h, _e = all_input_values.detach(), exact_input_values
+        _k = model.base_model.input_dim
+        _hl, _hs = _h[:, :_k], _h[:, _k:]
+        _el, _es = _e[:, :_k], _e[:, _k:]
+        _inv = (_hl.min(dim=1).values < _hs.max(dim=1).values).float().mean().item()
+        print(f"[head-diag] estimated  large [{_hl.min():.3e}, {_hl.max():.3e}]  "
+              f"small [{_hs.min():.3e}, {_hs.max():.3e}]")
+        print(f"[head-diag] true       large [{_el.min():.3e}, {_el.max():.3e}]  "
+              f"small [{_es.min():.3e}, {_es.max():.3e}]")
+        print(f"[head-diag] inverted interval (min large < max small): {100 * _inv:.1f}% of samples")
+        print(f"[head-diag] estimated kappa median "
+              f"{(_hl.max(dim=1).values / _hs.min(dim=1).values).median():.3e}  "
+              f"true kappa median "
+              f"{(_el.max(dim=1).values / _es.min(dim=1).values).median():.3e}")
         print(f"Final output of the model (first 5 samples): {X_final[:5, :5]}, {X_final[:5, -5:]}")
         
         autospec_pa = X_final * test_s_normalized
