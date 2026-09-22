@@ -60,11 +60,13 @@ for spike in (None, 0.5, 0.9):
     mp, em, fr = stats(mdl, true_in)
     print("%-12s %-18s %12.3e %10.4f %7.0f%%" % (name, "true extremes", mp, em, 100 * fr))
 
-    mps, ems, frs = [], [], []
-    g = torch.Generator().manual_seed(1)          # identical draws for every backbone
-    for _ in range(R):
-        ri = 10.0 ** (-6.0 * torch.rand(B, 2 * IDIM, generator=g))   # log-uniform in [1e-6, 1]
+    # Sweep only the small-end estimate, keeping the five largest correct. This
+    # is the quantity the hypothesis is about: a spike-trained backbone has seen
+    # much smaller lambda_min and may respond differently to an underestimate.
+    for mult in (100.0, 10.0, 1.0, 0.1, 0.01, 1e-3, 1e-4):
+        ri = true_in.clone()
+        ri[:, IDIM:] = true_in[:, IDIM:] * mult
         mp, em, fr = stats(mdl, ri)
-        mps.append(mp); ems.append(em); frs.append(fr)
-    print("%-12s %-18s %12.3e %10.4f %7.0f%%" % (name, "random guess",
-          st.median(mps), st.mean(ems), 100 * st.mean(frs)))
+        print("%-12s %-18s %12.3e %10.4f %7.0f%%"
+              % (name, "small end x%-8g" % mult, mp, em, 100 * fr))
+
