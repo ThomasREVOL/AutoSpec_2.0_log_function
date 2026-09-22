@@ -24,6 +24,7 @@ num_layers=${T}
 shift_ratio=0.0
 spike_ratio="${SPIKE_RATIO:-0.0}"
 head_spike_ratio="${HEAD_SPIKE_RATIO:--1.0}"
+head_warmup_epochs="${HEAD_WARMUP_EPOCHS:-0}"
 actual_iters=${T}
 num_coeffs=5
 
@@ -80,6 +81,7 @@ python ./train_linsolve_embedding.py \
     --shift_ratio ${shift_ratio} \
     --spike_ratio ${spike_ratio} \
     --head_spike_ratio ${head_spike_ratio} \
+    --head_warmup_epochs ${head_warmup_epochs} \
     --data_used failure \
     --finetune_input_values subspace_iter \
     --objective subspace \

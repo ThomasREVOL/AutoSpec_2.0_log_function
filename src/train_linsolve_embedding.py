@@ -62,6 +62,8 @@ def parse_args():
 
     parser.add_argument('--spike_ratio', type=float, default=0.0, help='Fraction of training spectra given isolated small eigenvalues detached from the bulk. Must match the backbone: it is part of the checkpoint path.')
 
+    parser.add_argument('--head_warmup_epochs', type=int, default=0, help='Train the combinator to reproduce the probe extremes for this many epochs before switching to the solver objective. The objective has no gradient for samples whose preconditioner is worse than none, so a head that starts by underestimating lambda_max cannot recover on its own.')
+
     parser.add_argument('--head_spike_ratio', type=float, default=-1.0, help='Spike fraction for the head stage and its held-out set. Negative means follow --spike_ratio. Deliberately lower than the backbone: the objective has zero gradient for any sample whose preconditioner is worse than none, so a batch that is entirely spiked cannot train at all.')
 
     parser.add_argument('--init_process', type=str, default='False', help='Whether to add a initial processing layer')
@@ -213,6 +215,7 @@ def train_model():
     if args.head_spike_ratio < 0:
         args.head_spike_ratio = args.spike_ratio
     head_spike_tag = '' if args.head_spike_ratio == 0.0 else f'_spike_{args.head_spike_ratio}'
+    head_spike_tag += f'_wu{args.head_warmup_epochs}' if args.head_warmup_epochs else ''
     save_dir = f"{ckpt_src_dir}/recurr_model_normalize_{args.normalize}/dtype_{args.dtype}/{args.mlp_block}/{args.input_values}/sketch_dim_{sketch_dim}/dataset_size_{args.dataset_size}_train_dim_{train_dim_str}/shift_{args.shift_ratio}{spike_tag}/iter_{T}_coeffs_{num_coeffs}_norm_{args.norm}_nlayers_{args.num_layers}/input_coeffs_{args.input_coeffs}/optim_{args.optim}/bs_{bs}_epochs_{num_epochs}/loss_{args.loss}/cond_eps_{args.cond_eps}_relative_{args.cond_relative}/lr_{args.lr}_schedule_{args.lr_schedule}_warmup_{args.warmup}_wd_{args.weight_decay}/input_dim_{args.input_dim}/hid_dim_{args.hid_dim}/seed_{args.seed}"
     assert os.path.exists(save_dir), f"Checkpoint directory {save_dir} does not exist."
     
@@ -660,6 +663,22 @@ def train_model():
 
             loss_dict = compute_linsolve_loss(X_final, S_normalized, T, args, loss_name=args.head_loss, cond_relative=args.cond_relative_head)
             loss, loss_obj, loss_reg, autospec_residual_errors = loss_dict['loss'], loss_dict['loss_obj'], loss_dict['loss_reg'], loss_dict['autospec_residual_errors']
+
+            # Warm-up: teach the combinator to reproduce the probe's own extremes
+            # before asking it to optimise the solver objective. That objective
+            # clamps any sample with residual error > 1 and zeroes its gradient,
+            # and a 10% underestimate of lambda_max is already enough to put every
+            # sample there -- measured 22 Sep. These targets are exactly the values
+            # the approx_inference=False path feeds through, which give 0% failures.
+            # Log space, because the two ends differ by orders of magnitude.
+            if epoch < args.head_warmup_epochs:
+                _k = model.base_model.input_dim
+                _half = approx_eigs_batch.shape[-1] // 4
+                _tgt = torch.cat([approx_eigs_batch[:, :_k].abs(),
+                                  approx_eigs_batch[:, 3 * _half - _k: 3 * _half].abs()], dim=1)
+                loss = torch.nn.functional.mse_loss(
+                    torch.log(all_input_values.clamp_min(1e-12)),
+                    torch.log(_tgt.clamp_min(1e-12)))
 
             if all_train_step % 200 == 0:
                 if 'loss_obj' not in all_loss_dict:
