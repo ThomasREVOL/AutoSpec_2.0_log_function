@@ -39,6 +39,10 @@ export BACKBONE_SEED=$BS HEAD_SEED=$HS
 export BACKBONE_LAYERS="${LAYERS:-10}" BACKBONE_LR=0.0005 BACKBONE_EPOCHS=1300 BACKBONE_LOSS="$LOSS"
 export EVAL_MODEL_DEGREE="${LAYERS:-10}"
 export HEAD_LR=0.001 HEAD_EPOCHS="${HEAD_EPOCHS:-500}" HEAD_LOSS="$LOSS" HEAD_INPUT_DIM=20
+export HEAD_SPIKE_RATIO="${HEAD_SPIKE_RATIO:-0.3}"
+HEAD_TAG=""
+[ "$HEAD_SPIKE_RATIO" != "0.0" ] && HEAD_TAG="_spike_${HEAD_SPIKE_RATIO}"
+echo "head spike ratio = ${HEAD_SPIKE_RATIO}  (path: head_shift_0.0${HEAD_TAG})"
 
 echo "===== embedding ====="
 bash ./src/scripts/train_linsolve_embedding.sh || { echo "EMBEDDING FAILED"; exit 1; }
@@ -46,7 +50,8 @@ bash ./src/scripts/train_linsolve_embedding.sh || { echo "EMBEDDING FAILED"; exi
 echo "===== evaluation ====="
 CKPT=$(find checkpoints/randnla -path "*/${SHIFT_TAG}/*" -path "*nlayers_${LAYERS:-10}/*" \
             -path "*loss_${LOSS}/*" -path "*/seed_${BS}/*" \
-            -path "*head_epochs_${HEAD_EPOCHS:-500}/*" -path "*/seed_${HS}/*" -name model.pth)
+            -path "*head_epochs_${HEAD_EPOCHS:-500}/*" -path "*/seed_${HS}/*" -name model.pth/*" \
+            -path "*head_shift_0.0${HEAD_TAG}/*")
 [ "$(echo "$CKPT" | grep -c .)" -eq 1 ] || { echo "CHECKPOINT NOT UNIQUE:"; echo "$CKPT"; exit 1; }
 export AUTOSPEC_INFERENCE_CHECKPOINT_PATH="${ROOT}/${CKPT}"
 export EVAL_CG_RESTART=1e-8 EVAL_RHS=b_randn
