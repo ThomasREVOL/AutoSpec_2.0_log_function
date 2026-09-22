@@ -39,12 +39,16 @@ export BACKBONE_SEED=$BS HEAD_SEED=$HS
 export BACKBONE_LAYERS="${LAYERS:-10}" BACKBONE_LR=0.0005 BACKBONE_EPOCHS=1300 BACKBONE_LOSS="$LOSS"
 export EVAL_MODEL_DEGREE="${LAYERS:-10}"
 export HEAD_LR=0.001 HEAD_EPOCHS="${HEAD_EPOCHS:-500}" HEAD_LOSS="$LOSS" HEAD_INPUT_DIM=20
-export HEAD_SPIKE_RATIO="${HEAD_SPIKE_RATIO:-0.3}"
+export HEAD_SPIKE_RATIO="${HEAD_SPIKE_RATIO:-$SPIKE_RATIO}"
 export HEAD_WARMUP_EPOCHS="${HEAD_WARMUP_EPOCHS:-20}"
-[ "$HEAD_WARMUP_EPOCHS" != "0" ] && HEAD_TAG="${HEAD_TAG}_wu${HEAD_WARMUP_EPOCHS}"
+# Order matters. HEAD_TAG must be initialised before anything is appended, and
+# the suffixes must compose exactly as the trainer composes head_spike_tag.
+# Getting this wrong sent nine evaluations looking in a directory that did not
+# exist, and made the tenth silently match an older checkpoint instead.
 HEAD_TAG=""
 [ "$HEAD_SPIKE_RATIO" != "0.0" ] && HEAD_TAG="_spike_${HEAD_SPIKE_RATIO}"
-echo "head spike ratio = ${HEAD_SPIKE_RATIO}  (path: head_shift_0.0${HEAD_TAG})"
+[ "$HEAD_WARMUP_EPOCHS" != "0" ] && HEAD_TAG="${HEAD_TAG}_wu${HEAD_WARMUP_EPOCHS}"
+echo "head: spike ${HEAD_SPIKE_RATIO} | warmup ${HEAD_WARMUP_EPOCHS} | path head_shift_0.0${HEAD_TAG}"
 
 echo "===== embedding ====="
 bash ./src/scripts/train_linsolve_embedding.sh || { echo "EMBEDDING FAILED"; exit 1; }
@@ -54,7 +58,8 @@ CKPT=$(find checkpoints/randnla -path "*/${SHIFT_TAG}/*" -path "*nlayers_${LAYER
             -path "*loss_${LOSS}/*" -path "*/seed_${BS}/*" \
             -path "*head_epochs_${HEAD_EPOCHS:-500}/*" -path "*head_shift_0.0${HEAD_TAG}/*" \
             -path "*/seed_${HS}/*" -name model.pth)
-[ "$(echo "$CKPT" | grep -c .)" -eq 1 ] || { echo "CHECKPOINT NOT UNIQUE:"; echo "$CKPT"; exit 1; }
+_n=$(echo "$CKPT" | grep -c .)
+[ "$_n" -eq 1 ] || { echo "CHECKPOINT SEARCH FOUND ${_n} MATCH(ES), want 1, under head_shift_0.0${HEAD_TAG}:"; echo "$CKPT"; exit 1; }
 export AUTOSPEC_INFERENCE_CHECKPOINT_PATH="${ROOT}/${CKPT}"
 export EVAL_CG_RESTART=1e-8 EVAL_RHS=b_randn
 
