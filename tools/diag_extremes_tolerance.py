@@ -103,8 +103,11 @@ def main():
           "never the variable" % (lam.shape[0], a.dim))
 
     # hi_mult scales the five LARGEST reported eigenvalues, lo_mult the five
-    # smallest. Equal multipliers preserve kappa; unequal ones do not.
-    MULTS = (1.0, 0.7, 0.5, 0.3, 0.2, 0.1)
+    # smallest. Values above 1 overestimate the interval, which should be safe
+    # because the polynomial's domain then covers the whole spectrum; values
+    # below 1 put the true lambda_max outside the domain it was built for.
+
+    MULTS = (3.0, 2.0, 1.5, 1.2, 1.0, 0.9, 0.7, 0.5)
 
     for spike in a.spikes:
         s = None if spike == "none" else spike
