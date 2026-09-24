@@ -33,7 +33,7 @@ input_coeffs=False
 
 seed="${BACKBONE_SEED:-6000}"
 head_seed="${HEAD_SEED:-42}"
-mlp_block=relu_mlp_norm
+mlp_block="${MLP_BLOCK:-relu_mlp_norm}"
 
 lr="${BACKBONE_LR:-0.0002}"
 epochs="${BACKBONE_EPOCHS:-1500}"
