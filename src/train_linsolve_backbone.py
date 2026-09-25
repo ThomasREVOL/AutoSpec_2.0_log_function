@@ -7,6 +7,10 @@ import os
 import sys
 import argparse
 import math
+import json
+import hashlib
+import subprocess
+
 
 from utils.generate_eigenspectrum import generate_linsolve
 from torch.optim.lr_scheduler import LambdaLR
@@ -121,7 +125,36 @@ def train_model():
     spike_tag = '' if args.spike_ratio == 0.0 else f'_spike_{args.spike_ratio}'
     save_dir = f"{ckpt_src_dir}/recurr_model_normalize_{args.normalize}/dtype_{args.dtype}/{args.mlp_block}/{args.input_values}/sketch_dim_{sketch_dim}/dataset_size_{args.dataset_size}_train_dim_{train_dim_str}/shift_{args.shift_ratio}{spike_tag}/iter_{T}_coeffs_{num_coeffs}_norm_{args.norm}_nlayers_{args.num_layers}/input_coeffs_{args.input_coeffs}/optim_{args.optim}/bs_{bs}_epochs_{num_epochs}/loss_{args.loss}/cond_eps_{args.cond_eps}_relative_{args.cond_relative}/lr_{args.lr}_schedule_{args.lr_schedule}_warmup_{args.warmup}_wd_{args.weight_decay}/input_dim_{args.input_dim}/hid_dim_{args.hid_dim}/seed_{args.seed}"
     os.makedirs(save_dir, exist_ok=True)
-    
+
+    # Provenance. The checkpoint path records the block, the loss, the epochs
+    # and the seeds, but nothing about the CODE that produced the training
+    # spectra. Two models trained by different versions of the generator
+    # therefore land in identical directories and cannot be told apart
+    # afterwards, which is what made the September 2026 attribution grid
+    # unanswerable. Fingerprint the generator source and the commit, once,
+    # when the directory is created.
+    try:
+        gen_src = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                               'utils', 'generate_eigenspectrum.py')
+        with open(gen_src, 'rb') as _f:
+            gen_sha = hashlib.sha256(_f.read()).hexdigest()[:16]
+        try:
+            git_sha = subprocess.check_output(
+                ['git', 'rev-parse', '--short', 'HEAD'],
+                cwd=os.path.dirname(os.path.abspath(__file__)),
+                stderr=subprocess.DEVNULL).decode().strip()
+        except Exception:
+            git_sha = 'unknown'
+        with open(os.path.join(save_dir, 'provenance.json'), 'w') as _f:
+            json.dump({'generator_sha256_16': gen_sha,
+                       'git_commit': git_sha,
+                       'shift_ratio': args.shift_ratio,
+                       'spike_ratio': args.spike_ratio,
+                       'dataset_size': args.dataset_size,
+                       'seed': args.seed}, _f, indent=2)
+    except Exception as _e:
+        print(f"WARNING: could not write provenance.json: {_e}")
+
     if args.continue_from_ckpt == 'True':
         last_ckpt_dir = f"{save_dir}/last_model_ckpt.pth"
         assert os.path.exists(last_ckpt_dir), f"Checkpoint not found at {last_ckpt_dir}"
