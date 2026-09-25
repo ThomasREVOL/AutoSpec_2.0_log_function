@@ -14,9 +14,19 @@ source "$HOME/.venvs/autospec/bin/activate"
 cd "$HOME/autospec_project/autospec_dev"
 export PYTHONUNBUFFERED=1
 
-echo "===== Clearing stale data caches (both stages) ====="
-rm -rf data/randnla/linsolve_train_datasets/train
-rm -rf data/randnla/linsolve_train_datasets/finetune
+# Concurrent runs must not each clear the shared cache: the second job's rm
+# deletes what the first is still generating. The first run of a batch clears
+# and regenerates; the rest are launched with SKIP_DATA_CLEAR=1 once the five
+# .pt files are on disk, and reuse them. The data is seeded, so every job in
+# the batch trains on identical spectra -- which is what a seed comparison
+# requires anyway.
+if [ "${SKIP_DATA_CLEAR:-0}" = "1" ]; then
+  echo "===== Reusing existing data cache (SKIP_DATA_CLEAR=1) ====="
+else
+  echo "===== Clearing stale data caches (both stages) ====="
+  rm -rf data/randnla/linsolve_train_datasets/train
+  rm -rf data/randnla/linsolve_train_datasets/finetune
+fi
 find data/randnla/linsolve_train_datasets -name "*.pt" | head
 
 echo "===== Backbone training (M30) ====="
