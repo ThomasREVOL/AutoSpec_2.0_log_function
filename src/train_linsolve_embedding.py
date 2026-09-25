@@ -7,6 +7,9 @@ import os
 import sys
 import argparse
 import math
+import json
+import hashlib
+import subprocess
 
 from utils.generate_eigenspectrum import generate_linsolve
 from model.model import aq_norm, LinsolveBackbone, LinsolveEmbedding
@@ -229,6 +232,31 @@ def train_model():
     save_dir = os.path.join(save_dir, f'embedding/loss_{args.head_loss}/cond_relative_head_{args.cond_relative_head}/dtype_{args.head_dtype}/actual_iters_{args.actual_iters}/input_dim_{args.head_input_dim}/{head_optim_str}/head_epochs_{args.head_epochs}/head_shift_{args.head_shift_ratio}{head_spike_tag}/lr_{args.head_lr}/seed_{args.head_seed}')
     os.makedirs(save_dir, exist_ok=True)
     print(save_dir)
+
+    # Provenance, matching the block in train_linsolve_backbone.py. The
+    # embedding generates its own training spectra, so it needs its own
+    # fingerprint rather than relying on the backbone's.
+    try:
+        gen_src = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                               'utils', 'generate_eigenspectrum.py')
+        with open(gen_src, 'rb') as _f:
+            gen_sha = hashlib.sha256(_f.read()).hexdigest()[:16]
+        try:
+            git_sha = subprocess.check_output(
+                ['git', 'rev-parse', '--short', 'HEAD'],
+                cwd=os.path.dirname(os.path.abspath(__file__)),
+                stderr=subprocess.DEVNULL).decode().strip()
+        except Exception:
+            git_sha = 'unknown'
+        with open(os.path.join(save_dir, 'provenance.json'), 'w') as _f:
+            json.dump({'generator_sha256_16': gen_sha,
+                       'git_commit': git_sha,
+                       'backbone_ckpt': args.backbone_ckpt,
+                       'head_shift_ratio': args.head_shift_ratio,
+                       'backbone_seed': args.seed,
+                       'head_seed': args.head_seed}, _f, indent=2)
+    except Exception as _e:
+        print(f"WARNING: could not write provenance.json: {_e}")
 
     # Open files for stdout and stderr redirection
     stdout_file = open(os.path.join(save_dir, 'stdout.log'), 'w')

@@ -38,7 +38,19 @@ export HEAD_LR="0.001" HEAD_EPOCHS="500" HEAD_LOSS="log_ratio_exp_cond_8" HEAD_I
 bash ./src/scripts/train_linsolve_embedding.sh
 
 echo "===== SuiteSparse evaluation sweep ====="
-EMBEDDING_CKPT=$(find checkpoints/randnla -path "*head_epochs_500/*" -path "*seed_42/*" -name model.pth | head -1)
+# Build the path from the seeds this job was given rather than taking whatever
+# the filesystem lists first. On 25 September the head -1 version trained the
+# MLP at seed 6100 and then evaluated the linear seed-6000 checkpoint, writing
+# a CSV that looked entirely healthy. Resolve uniquely or abort.
+EMBEDDING_CKPT=$(find checkpoints/randnla -type f -name model.pth \
+     -path "*/${MLP_BLOCK:-relu_mlp_norm}/*" \
+     -path "*loss_${BACKBONE_LOSS}/*" \
+     -path "*seed_${BACKBONE_SEED:-6000}/embedding/*" \
+     -path "*head_epochs_${HEAD_EPOCHS}/*" \
+     -path "*seed_${HEAD_SEED:-42}/*")
+if [ "$(echo "$EMBEDDING_CKPT" | grep -c .)" -ne 1 ]; then
+  echo "ABORT: expected exactly 1 embedding checkpoint, got:"; echo "$EMBEDDING_CKPT"; exit 1
+fi
 echo "Evaluating checkpoint: $EMBEDDING_CKPT"
 export AUTOSPEC_INFERENCE_CHECKPOINT_PATH="$HOME/autospec_project/autospec_dev/$EMBEDDING_CKPT"
 

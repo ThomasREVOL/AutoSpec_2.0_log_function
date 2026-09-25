@@ -68,12 +68,23 @@ HD_DIR=$(find "${BB_DIR}/embedding" -type d -path "*head_epochs_${HEAD_EPOCHS}/*
               -name "seed_${HEAD_SEED}" | head -1)
 echo "embedding: ${HD_DIR}"
 python -c "
-import numpy as np
+import numpy as np, re, sys
 d = np.load('${HD_DIR}/all_loss_dict.npy', allow_pickle=True).item()
 o = np.asarray(d['loss_obj']).ravel(); r = np.asarray(d['loss_reg']).ravel()
 print('loss_obj  last=%.4g  median last 100=%.4g' % (o[-1], np.median(o[-100:])))
 print('loss_reg  min =%.4g  last=%.4g' % (r.min(), r[-1]))
-print('VERDICT: ' + ('usable' if r.min() < 1.0 else 'COLLAPSED -- do not evaluate'))
-"
+# Crossing e = 1 once is not the same as arriving. A healthy run reaches zero
+# held-out failures and stays there; a late escaper can finish far short of the
+# reference while still passing a min(loss_reg) < 1 test.
+fails, imp = None, None
+for line in open('${HD_DIR}/stdout.log', errors='ignore'):
+    m = re.search(r'Held-out Evaluation.*Log Improvement: *([-0-9.]+).*Failure samples: *([0-9]+)/([0-9]+)', line)
+    if m: imp, fails = float(m.group(1)), int(m.group(2))
+print('held-out  failures=%s  log improvement=%s' % (fails, imp))
+ok = (r.min() < 1.0) and (fails == 0) and (imp is not None and imp > 8.0)
+print('VERDICT: ' + ('usable' if ok else 'NOT USABLE -- do not evaluate'))
+sys.exit(0 if ok else 1)
+" || { echo '===== embedding rejected ====='; exit 1; }
 
 echo "===== done ====="
+
