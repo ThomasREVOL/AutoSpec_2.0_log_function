@@ -1,25 +1,44 @@
 #!/usr/bin/env python
-"""Quality screen for every trained model on disk, and for every evaluation tag.
+"""Usability screen for every trained model on disk, and for every evaluation tag.
 
-Why this exists. The repair catalogue established in September (M31's
-calibration note) that runs whose models reach comparable training objectives
-agree to about 1 to 2% on every matrix, while a weaker model is worse by a
-near-constant factor on all of them. Its protocol was to screen every model
-before comparing it. The attribution grid was built without that screen, and
-on 25 September three seeds of one configuration reproduced the pattern: two
-healthy runs within 2% of each other on all four matrices, one weak run worse
-by 24% on all four. This tool runs the screen across everything on disk, so
-every published number can be traced to a model whose quality is known.
+The question it answers. A training run is usable only for a reason that is
+understood, never by chance. The embedding loads the backbone's *best*
+checkpoint, so on a training curve that settled onto a plateau the saved model
+is typical of where training lives, while on a curve that never settled the
+saved model is simply the highest peak the selector happened to catch, and a
+second seed would catch a different one. The screen therefore asks, for each
+stage, whether the saved model is typical of the plateau its training reached.
 
-Two screens, one per training stage, read from logs that already exist:
+Run level, one verdict per training stage, read from logs that already exist:
 
-  backbone   the held-out objective across the backbone's training. Converged
-             means best minus the mean of the last 300 evaluations is below
-             0.5, the gate used throughout the project; below 3.0 is drifting.
-  embedding  the final held-out objective and failure count, plus the epoch at
-             which model.pth was last written. Caveat C-17: a model.pth saved
-             in the first tenth of training is an under-trained checkpoint,
-             and it is the file every evaluation loads.
+  plateau     the median of the last evaluations lies within 0.5 of the best,
+              so the saved model is typical of where training settled. The
+              median, not the mean, because a handful of collapsed epochs have
+              enormous residual error and would otherwise drag the tail to
+              -900 on a run that sat on its plateau the rest of the time.
+              Collapses (evaluations below zero, i.e. worse than no
+              preconditioner at all) are counted separately: they describe
+              instability, not whether the saved model is representative.
+  PEAK ONLY   the best lies more than 0.5 above that median: the saved model
+              is a peak the run passed through, and its quality is chance.
+
+The backbone uses its last 300 evaluations, the embedding its last 100. The
+embedding must also end with zero held-out failures, have written model.pth
+after the first tenth of training (caveat C-17), and have completed at least
+90% of its epochs. A run is usable when both stages pass.
+
+Configuration level. Runs are grouped by block, objective, training spikes,
+depth, embedding recipe and generator. A configuration REPRODUCES when at
+least two different backbone seeds are usable and their final embedding
+scores agree to within 0.5. That band corresponds to about 3% of a thermal1
+solve at the slope measured on 25 September (8.7 iterations per unit); it
+compares seeds within one configuration only, since across objectives a lower
+score can be the genuine effect of the change.
+
+The generator is read from provenance.json when a run has one. Otherwise the
+tool can only use a label in the backbone directory name such as PRE_M30, and
+unlabelled runs are grouped together on the assumption that they share the
+current generator (caveat C-15), which the output marks with a question mark.
 
 Two caveats on old logs. Before repair M1 the embedding's failure counter read
 a quantity that could never exceed its threshold, so embeddings trained before
@@ -27,14 +46,12 @@ early September print 0 failures regardless. And before the 21 September
 guard, a run whose selector fired only once left the first epoch's weights in
 model.pth; the tool flags that case by comparing timestamps.
 
-Part two maps each evaluation tag to the model it graded, where the summary
-recorded it (caveat C-15: many older ones did not), with its thermal1 mean.
-
 Usage, from the repository root on the server:
-    python tools/screen_models.py                 # both parts
-    python tools/screen_models.py --models        # model census only
+    python tools/screen_models.py                 # all three parts
+    python tools/screen_models.py --models        # run census only
+    python tools/screen_models.py --configs       # configuration verdicts only
     python tools/screen_models.py --tags          # tag mapping only
-    python tools/screen_models.py --match SPK09   # tags matching a regex
+    python tools/screen_models.py --tags --match SPK09
 """
 import argparse
 import collections
@@ -42,8 +59,12 @@ import glob
 import json
 import os
 import re
+import statistics
 
 ROOT = "checkpoints/randnla/"
+TAIL_BB, TAIL_EMB = 300, 100      # evaluations whose median defines the plateau
+GAP = 0.5                         # best may sit at most this far above that median
+AGREE = 0.5                       # usable seeds of one configuration must agree this well
 HELD = re.compile(r"Held-out Evaluation: Epoch\s+(\d+).*?Log Improvement[^:]*:\s*([-0-9.eE+]+)"
                   r".*?Failure (?:cases|samples):\s*(\d+)/(\d+)")
 BEST = re.compile(r"New best log (?:ratio|objective):\s*([-0-9.eE+]+)")
@@ -70,14 +91,21 @@ def parse_log(path):
                 n_best=n_best, n_evals=len(series))
 
 
+def plateau(series, tail_len):
+    """Best, median of the tail, the gap between them, and collapses in the tail."""
+    tail = series[-tail_len:]
+    best, med = max(series), statistics.median(tail)
+    return best, med, best - med, sum(v < 0 for v in tail)
+
+
 def backbone_quality(b):
     if b is None:
-        return None, None, None, "no log"
-    tail = b["series"][-300:]
-    best, mean = max(b["series"]), sum(tail) / len(tail)
-    gap = best - mean
-    verdict = "converged" if gap < 0.5 else ("drifting" if gap < 3.0 else "NOT CONVERGED")
-    return best, mean, gap, verdict
+        return dict(best=None, median=None, gap=None, collapses=None, verdict="no log")
+    if b["n_evals"] < TAIL_BB:
+        return dict(best=max(b["series"]), median=None, gap=None, collapses=None, verdict="too short")
+    best, med, gap, col = plateau(b["series"], TAIL_BB)
+    return dict(best=best, median=med, gap=gap, collapses=col,
+                verdict="plateau" if gap < GAP else "PEAK ONLY")
 
 
 def model_is_final(d):
@@ -88,23 +116,34 @@ def model_is_final(d):
     return abs(os.path.getmtime(a) - os.path.getmtime(b)) < 120
 
 
-def embedding_quality(e, emb_dir):
+def embedding_quality(e, emb_dir, head_ep):
     if e is None:
-        return None, None, None, "?", "no log"
-    final = e["series"][-1]
+        return dict(final=None, fails=None, total=None, saved="?", gap=None, collapses=None, verdict="no log")
     if e["n_best"] <= 1:
         saved = "final" if model_is_final(emb_dir) else "EPOCH 0"
         early = saved == "EPOCH 0"
     else:
         saved = "ep %s/%d" % (e["last_best"], e["n_evals"])
         early = e["last_best"] is not None and e["last_best"] < 0.1 * e["n_evals"]
+    q = dict(final=e["series"][-1], fails=e["fails"], total=e["total"], saved=saved, gap=None, collapses=None)
+    if head_ep and e["n_evals"] < 0.9 * head_ep:
+        q["verdict"] = "INCOMPLETE"
+        return q
+    best, med, gap, col = plateau(e["series"], TAIL_EMB)
+    q.update(gap=gap, collapses=col)
     if e["fails"]:
-        verdict = "FAILURES"
+        q["verdict"] = "FAILURES"
     elif early:
-        verdict = "EARLY CKPT"
+        q["verdict"] = "EARLY CKPT"
+    elif gap >= GAP:
+        q["verdict"] = "PEAK ONLY"
     else:
-        verdict = "healthy"
-    return final, e["fails"], e["total"], saved, verdict
+        q["verdict"] = "plateau"
+    return q
+
+
+def usable(bq, eq):
+    return bq["verdict"] == "plateau" and eq["verdict"] == "plateau"
 
 
 def _int_suffix(s):
@@ -114,23 +153,49 @@ def _int_suffix(s):
         return 0
 
 
+def _seed(component):
+    """'seed_6000_PRE_M30' -> ('6000', 'PRE_M30')."""
+    m = re.match(r"seed_(\d+)(?:_(.+))?$", component)
+    return (m.group(1), m.group(2) or "") if m else (component, "")
+
+
+def generator_label(bdir, bb_tag):
+    p = os.path.join(bdir, "provenance.json")
+    try:
+        return "gen " + json.load(open(p))["generator_sha256_16"][:8]
+    except (OSError, ValueError, KeyError):
+        return bb_tag if bb_tag else "gen ?"
+
+
 def describe(emb_dir):
     parts = emb_dir.split("/")
     i = parts.index("embedding")
-    bb = parts[:i]
+    bb, head = parts[:i], parts[i:]
     block = "mlp" if "relu_mlp_norm" in bb else ("lin" if "linear_norm" in bb else "?")
     loss = next((p[5:] for p in bb if p.startswith("loss_")), "?")
     loss = "no-term" if loss == "log_ratio_exp" else loss.replace("log_ratio_exp_", "")
     spike = next((p.replace("shift_0.0", "").lstrip("_") or "clean" for p in bb if p.startswith("shift_")), "?")
     nl = next((p.split("nlayers_")[1] for p in bb if "nlayers_" in p), "?")
-    head_ep = next((_int_suffix(p) for p in parts[i:] if p.startswith("head_epochs_")), 0)
-    return dict(block=block, loss=loss, spike=spike, nl=nl,
-                bb=parts[i - 1].replace("seed_", ""), hd=parts[-1].replace("seed_", ""),
-                head_ep=head_ep)
+    head_ep = next((_int_suffix(p) for p in head if p.startswith("head_epochs_")), 0)
+    head_loss = next((p[5:] for p in head if p.startswith("loss_")), "?")
+    head_shift = next((p.replace("head_shift_0.0", "").lstrip("_") for p in head if p.startswith("head_shift_")), "")
+    bb_seed, bb_tag = _seed(parts[i - 1])
+    hd_seed, hd_tag = _seed(parts[-1])
+    bdir = "/".join(bb)
+    recipe = "head %s%s%s" % (head_loss.replace("log_ratio_exp", "lre"),
+                              (" " + head_shift) if head_shift else "",
+                              (" " + hd_tag) if hd_tag else "")
+    return dict(block=block, loss=loss, spike=spike, nl=nl, head_ep=head_ep,
+                bb=bb_seed, bb_tag=bb_tag, hd=hd_seed, hd_tag=hd_tag,
+                gen=generator_label(bdir, bb_tag), recipe=recipe)
+
+
+def config_key(info):
+    return (info["block"], info["loss"], info["spike"], info["nl"], info["gen"], info["recipe"])
 
 
 def census(show):
-    bb_cache, quality, rows = {}, {}, []
+    bb_cache, quality = {}, {}
     for log in glob.glob(ROOT + "**/embedding/**/stdout.log", recursive=True):
         emb = os.path.dirname(log).replace(os.sep, "/")
         info = describe(emb)
@@ -139,35 +204,62 @@ def census(show):
         bdir = emb.split("/embedding/")[0]
         if bdir not in bb_cache:
             bb_cache[bdir] = backbone_quality(parse_log(os.path.join(bdir, "stdout.log")))
-        bq = bb_cache[bdir]
-        eq = embedding_quality(parse_log(log), emb)
-        quality[emb] = (info, bq, eq)
-        rows.append((info, bq, eq))
+        quality[emb] = (info, bb_cache[bdir], embedding_quality(parse_log(log), emb, info["head_ep"]))
     if show:
-        rows.sort(key=lambda r: (r[0]["block"], r[0]["loss"], r[0]["spike"], r[0]["nl"], r[0]["bb"], r[0]["hd"]))
-        print("MODEL CENSUS  %d embeddings" % len(rows))
-        print("%-3s %-17s %-9s %-2s %-12s %-13s | %6s %6s %5s %-13s | %6s %9s %-11s %s"
-              % ("blk", "loss", "spike", "nl", "backbone", "head", "best", "tail", "gap", "backbone",
-                 "final", "fails", "model.pth", "embedding"))
-        for info, bq, eq in rows:
-            best, mean, gap, bv = bq
-            final, fails, total, saved, ev = eq
-            f = lambda x, p=2: "-" if x is None else ("%.*f" % (p, x))
-            print("%-3s %-17s %-9s %-2s %-12s %-13s | %6s %6s %5s %-13s | %6s %9s %-11s %s"
-                  % (info["block"], info["loss"][:17], info["spike"][:9], info["nl"], info["bb"][:12],
-                     info["hd"][:13], f(best), f(mean), f(gap), bv, f(final),
-                     "-" if fails is None else "%d/%d" % (fails, total), saved, ev))
+        f = lambda x: "-" if x is None else "%.2f" % x
+        n = lambda x: "-" if x is None else "%d" % x
+        print("RUN CENSUS  %d embeddings" % len(quality))
+        print("%-3s %-15s %-9s %-2s %-5s %-5s | %6s %7s %5s %4s %-10s | %6s %9s %-11s %5s %4s %-10s | %s"
+              % ("blk", "loss", "spike", "nl", "bb", "head", "best", "median", "gap", "col", "backbone",
+                 "final", "fails", "model.pth", "gap", "col", "embedding", "usable"))
+        for emb, (info, bq, eq) in sorted(quality.items(), key=lambda kv: (config_key(kv[1][0]), kv[1][0]["bb"])):
+            print("%-3s %-15s %-9s %-2s %-5s %-5s | %6s %7s %5s %4s %-10s | %6s %9s %-11s %5s %4s %-10s | %s"
+                  % (info["block"], info["loss"][:15], info["spike"][:9], info["nl"], info["bb"], info["hd"],
+                     f(bq["best"]), f(bq["median"]), f(bq["gap"]), n(bq["collapses"]), bq["verdict"],
+                     f(eq["final"]), "-" if eq["fails"] is None else "%d/%d" % (eq["fails"], eq["total"]),
+                     eq["saved"], f(eq["gap"]), n(eq["collapses"]), eq["verdict"],
+                     "yes" if usable(bq, eq) else "no"))
         print()
     return quality
 
 
-def tag_map(quality, match):
+def configurations(quality, show):
+    groups = collections.defaultdict(list)
+    for info, bq, eq in quality.values():
+        groups[config_key(info)].append((info, bq, eq))
+    verdicts = {}
+    for key, runs in groups.items():
+        ok = [(i, eq["final"]) for i, bq, eq in runs if usable(bq, eq)]
+        seeds = sorted(set(i["bb"] for i, _ in ok))
+        scores = [s for _, s in ok]
+        spread = max(scores) - min(scores) if len(scores) >= 2 else None
+        if len(seeds) >= 2:
+            v = "REPRODUCES" if spread <= AGREE else "DISAGREES"
+        elif len(seeds) == 1:
+            v = "ONE SEED"
+        else:
+            v = "NO USABLE RUN"
+        verdicts[key] = (len(runs), seeds, scores, spread, v)
+    if show:
+        print("CONFIGURATIONS  usable seeds must agree to within %.1f in final embedding score" % AGREE)
+        print("%-3s %-15s %-9s %-2s %-12s %-22s | %4s  %-26s %6s  %s"
+              % ("blk", "loss", "spike", "nl", "generator", "embedding recipe", "runs", "usable seeds", "spread", "verdict"))
+        for key in sorted(verdicts):
+            nr, seeds, scores, spread, v = verdicts[key]
+            print("%-3s %-15s %-9s %-2s %-12s %-22s | %4d  %-26s %6s  %s"
+                  % (key[0], key[1][:15], key[2][:9], key[3], key[4][:12], key[5][:22], nr,
+                     ",".join(seeds)[:26] or "-", "-" if spread is None else "%.2f" % spread, v))
+        print()
+    return verdicts
+
+
+def tag_map(quality, verdicts, match):
     by_tag = collections.defaultdict(list)
     for p in glob.glob("checkpoints/suitesparse_eval_*/**/*_summary.json", recursive=True):
         p = p.replace(os.sep, "/")
         by_tag[re.sub(r"_rhs\d+$", "", p.split("/")[1])].append(p)
-    print("EVALUATION TAGS  thermal1 mean over right-hand sides, and the model behind it")
-    print("%-40s %9s %3s  %-40s | %-13s %6s %s" % ("tag", "thermal1", "n", "model", "backbone", "final", "embedding"))
+    print("EVALUATION TAGS  thermal1 mean over right-hand sides, the run behind it, and its configuration")
+    print("%-34s %8s %2s  %-34s | %-6s %s" % ("tag", "thermal1", "n", "run", "usable", "configuration"))
     for tag in sorted(by_tag):
         short = tag.replace("suitesparse_eval_", "")
         if match and not re.search(match, short):
@@ -183,33 +275,36 @@ def tag_map(quality, match):
             if d.get("problem") == "Schmid/thermal1" and it is not None:
                 t1.append(it)
         t1s = "%.1f" % (sum(t1) / len(t1)) if t1 else "-"
+        head = "%-34s %8s %2d  " % (short[:34], t1s, len(t1))
         if not ck:
-            print("%-40s %9s %3d  %-40s |" % (short, t1s, len(t1), "UNRECORDED (C-15)"))
+            print(head + "UNRECORDED (C-15)")
             continue
         if ROOT not in ck:
-            print("%-40s %9s %3d  %-40s |" % (short, t1s, len(t1), "external: " + os.path.basename(ck)))
+            print(head + "external: " + os.path.basename(ck))
             continue
         emb = os.path.dirname(ROOT + ck.split(ROOT, 1)[1])
         q = quality.get(emb)
         if q is None:
-            print("%-40s %9s %3d  %-40s |" % (short, t1s, len(t1), "not in census: " + emb[-30:]))
+            print(head + "not in census: ..." + emb[-26:])
             continue
         info, bq, eq = q
-        key = "%s %s %s nl%s %s/%s" % (info["block"], info["loss"], info["spike"], info["nl"], info["bb"], info["hd"])
-        final = "-" if eq[0] is None else "%.2f" % eq[0]
-        print("%-40s %9s %3d  %-40s | %-13s %6s %s" % (short, t1s, len(t1), key[:40], bq[3], final, eq[4]))
+        run = "%s %s %s nl%s %s/%s" % (info["block"], info["loss"], info["spike"], info["nl"], info["bb"], info["hd"])
+        why = "yes" if usable(bq, eq) else "no"
+        print(head + "%-34s | %-6s %s" % (run[:34], why, verdicts[config_key(info)][4]))
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Quality screen for every trained model and evaluation tag.")
-    ap.add_argument("--models", action="store_true", help="print the model census only")
-    ap.add_argument("--tags", action="store_true", help="print the tag mapping only")
+    ap = argparse.ArgumentParser(description="Usability screen for every trained model and evaluation tag.")
+    ap.add_argument("--models", action="store_true", help="print the run census")
+    ap.add_argument("--configs", action="store_true", help="print the configuration verdicts")
+    ap.add_argument("--tags", action="store_true", help="print the tag mapping")
     ap.add_argument("--match", help="only list tags matching this regular expression")
     a = ap.parse_args()
-    both = not (a.models or a.tags)
-    quality = census(show=a.models or both)
-    if a.tags or both:
-        tag_map(quality, a.match)
+    every = not (a.models or a.configs or a.tags)
+    quality = census(show=a.models or every)
+    verdicts = configurations(quality, show=a.configs or every)
+    if a.tags or every:
+        tag_map(quality, verdicts, a.match)
 
 
 if __name__ == "__main__":
