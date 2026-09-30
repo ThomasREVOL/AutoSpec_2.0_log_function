@@ -23,9 +23,20 @@ Run level, one verdict per training stage, read from logs that already exist:
               is a peak the run passed through, and its quality is chance.
 
 The backbone uses its last 300 evaluations, the embedding its last 100. The
-embedding must also end with zero held-out failures, have written model.pth
-after the first tenth of training (caveat C-17), and have completed at least
-90% of its epochs. A run is usable when both stages pass.
+embedding must also end with at most 1% of its held-out samples failing, have
+written model.pth after the first tenth of training (caveat C-17), and have
+completed at least 90% of its epochs. A run is usable when both stages pass.
+
+Why 1% and not zero. On 29 September zero rejected two runs that solved as
+fast as their healthy neighbours, with 1 and 3 failures out of 1280. Every
+genuinely broken embedding on disk had 124 or more; nothing lies in between.
+
+Between stages. `--check RUN_DIR` applies the rule to one backbone or one
+embedding directory, prints the reason for each verdict, writes it into the
+directory as usability.json, and exits 1 if the run is not usable (2 if there
+is no log to judge). The launchers call it after each training stage, so a
+backbone that fails is never given an embedding and an embedding that fails is
+never evaluated, and the job shows FAILED instead of COMPLETED.
 
 Configuration level. Runs are grouped by block, objective, training spikes,
 depth, embedding recipe and generator. A configuration REPRODUCES when at
@@ -65,6 +76,7 @@ ROOT = "checkpoints/randnla/"
 TAIL_BB, TAIL_EMB = 300, 100      # evaluations whose median defines the plateau
 GAP = 0.5                         # best may sit at most this far above that median
 AGREE = 0.5                       # usable seeds of one configuration must agree this well
+MAX_FAIL = 0.01                   # largest fraction of held-out samples still failing at the end
 HELD = re.compile(r"Held-out Evaluation: Epoch\s+(\d+).*?Log Improvement[^:]*:\s*([-0-9.eE+]+)"
                   r".*?Failure (?:cases|samples):\s*(\d+)/(\d+)")
 BEST = re.compile(r"New best log (?:ratio|objective):\s*([-0-9.eE+]+)")
@@ -131,7 +143,7 @@ def embedding_quality(e, emb_dir, head_ep):
         return q
     best, med, gap, col = plateau(e["series"], TAIL_EMB)
     q.update(gap=gap, collapses=col)
-    if e["fails"]:
+    if e["fails"] and e["fails"] > MAX_FAIL * e["total"]:
         q["verdict"] = "FAILURES"
     elif early:
         q["verdict"] = "EARLY CKPT"
@@ -293,13 +305,67 @@ def tag_map(quality, verdicts, match):
         print(head + "%-34s | %-6s %s" % (run[:34], why, verdicts[config_key(info)][4]))
 
 
+def _reason(q, tail):
+    """One sentence saying why this stage got its verdict."""
+    v = q["verdict"]
+    if v == "no log":
+        return "no held-out evaluations found in stdout.log, so the run cannot be judged"
+    if v == "too short":
+        return "the rule needs %d evaluations and the log has fewer" % tail
+    if v == "INCOMPLETE":
+        return "training stopped before 90% of its epochs"
+    if v == "FAILURES":
+        return "%d of %d held-out samples still fail at the end, above the %d%% limit" % (
+            q["fails"], q["total"], round(100 * MAX_FAIL))
+    if v == "EARLY CKPT":
+        return "model.pth was last written at %s, inside the first tenth of training" % q["saved"]
+    gap = q["gap"]
+    if v == "PEAK ONLY":
+        return ("the saved model is a peak the run passed through: its best sits %.2f above the "
+                "median of its last %d evaluations, more than the %.1f allowed" % (gap, tail, GAP))
+    return ("the saved model is typical of the plateau training reached: best within %.2f of the "
+            "median of its last %d evaluations (%s collapses among them)" % (gap, tail, q["collapses"]))
+
+
+def check(run_dir):
+    """Verdict for one backbone or one embedding directory; the launchers call this between stages."""
+    d = os.path.normpath(run_dir).replace(os.sep, "/").rstrip("/")
+    if "/embedding/" in d:
+        info = describe(d)
+        bdir = d.split("/embedding/")[0]
+        stages = [("backbone", backbone_quality(parse_log(os.path.join(bdir, "stdout.log"))), TAIL_BB),
+                  ("embedding", embedding_quality(parse_log(os.path.join(d, "stdout.log")), d, info["head_ep"]), TAIL_EMB)]
+    else:
+        stages = [("backbone", backbone_quality(parse_log(os.path.join(d, "stdout.log"))), TAIL_BB)]
+    ok = all(q["verdict"] == "plateau" for _, q, _ in stages)
+    judged = all(q["verdict"] != "no log" for _, q, _ in stages)
+    print("USABILITY CHECK  %s" % d)
+    report = {}
+    for name, q, tail in stages:
+        why = _reason(q, tail)
+        print("  %-9s %-11s %s" % (name, q["verdict"], why))
+        report[name] = dict(q, reason=why)
+    print("  verdict   %s" % ("USABLE" if ok else ("CANNOT JUDGE" if not judged else "NOT USABLE")))
+    try:
+        with open(os.path.join(d, "usability.json"), "w") as f:
+            json.dump(dict(usable=ok, stages=report,
+                           rule=dict(tail_backbone=TAIL_BB, tail_embedding=TAIL_EMB, gap=GAP,
+                                     max_fail_fraction=MAX_FAIL)), f, indent=2)
+    except OSError as err:
+        print("  (could not write usability.json: %s)" % err)
+    return 0 if ok else (1 if judged else 2)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Usability screen for every trained model and evaluation tag.")
+    ap.add_argument("--check", metavar="RUN_DIR",help="judge one backbone or embedding directory; exit 0 usable, 1 not usable, 2 cannot judge")
     ap.add_argument("--models", action="store_true", help="print the run census")
     ap.add_argument("--configs", action="store_true", help="print the configuration verdicts")
     ap.add_argument("--tags", action="store_true", help="print the tag mapping")
     ap.add_argument("--match", help="only list tags matching this regular expression")
     a = ap.parse_args()
+    if a.check:
+        raise SystemExit(check(a.check))
     every = not (a.models or a.configs or a.tags)
     quality = census(show=a.models or every)
     verdicts = configurations(quality, show=a.configs or every)
