@@ -48,6 +48,10 @@ bash ./src/scripts/train_linsolve_backbone.sh
 # matching the spiked runs trained at the same seed.
 SHIFT_DIR="shift_0.0"
 if [ -n "${SPIKE_RATIO:-}" ] && [ "${SPIKE_RATIO}" != "0.0" ]; then SHIFT_DIR="shift_0.0_spike_${SPIKE_RATIO}"; fi
+# A non-default spike mode is a suffix on the same directory, exactly as the
+# trainers compose it. The -path filter below needs the slash after it, so a
+# gap-mode lookup can never match a cluster-mode directory or the reverse.
+if [ "$SHIFT_DIR" != "shift_0.0" ] && [ "${SPIKE_MODE:-gap}" != "gap" ]; then SHIFT_DIR="${SHIFT_DIR}_${SPIKE_MODE}"; fi
 BB_DIR=$(find checkpoints/randnla -type d -name "seed_${BACKBONE_SEED:-6000}" \
      -path "*/${MLP_BLOCK:-relu_mlp_norm}/*" -path "*/${SHIFT_DIR}/*" \
      -path "*/loss_${BACKBONE_LOSS}/*" -path "*epochs_${BACKBONE_EPOCHS}/*" \

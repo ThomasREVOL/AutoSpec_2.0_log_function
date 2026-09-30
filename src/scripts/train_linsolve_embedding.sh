@@ -23,6 +23,7 @@ T="${BACKBONE_LAYERS:-15}"
 num_layers=${T}
 shift_ratio=0.0
 spike_ratio="${SPIKE_RATIO:-0.0}"
+spike_mode="${SPIKE_MODE:-gap}"
 head_spike_ratio="${HEAD_SPIKE_RATIO:--1.0}"
 head_warmup_epochs="${HEAD_WARMUP_EPOCHS:-0}"
 actual_iters=${T}
@@ -80,6 +81,7 @@ python ./train_linsolve_embedding.py \
     --train_data_type mixed \
     --shift_ratio ${shift_ratio} \
     --spike_ratio ${spike_ratio} \
+    --spike_mode ${spike_mode} \
     --head_spike_ratio ${head_spike_ratio} \
     --head_warmup_epochs ${head_warmup_epochs} \
     --data_used failure \

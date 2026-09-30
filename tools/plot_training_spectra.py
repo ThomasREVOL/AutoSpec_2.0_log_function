@@ -1,32 +1,41 @@
 #!/usr/bin/env python
-"""What the backbone's training spectra actually look like (worklist item C).
+"""What the backbone's training spectra actually look like (worklist items C and A).
 
-Four training sets are compared, each at the five training dimensions:
+Six training sets are compared, each at the five training dimensions:
 
-    original    the generator before M30. It rebuilt its Sobol engine from a
-                fixed seed on every call, so four of the five shape parameters
-                were the same for every spectrum. Regenerated here by handing
-                the current generator a fresh engine on each call, which is the
-                only difference in its code (M31 changed which random stream a
-                few draws come from, not their distribution).
-    corrected   the current generator, clean. Read from the training cache.
-    spike 0.5   the current generator with isolated low eigenvalues injected
-    spike 0.9   into that fraction of spectra. Read from the training cache.
+    original     the generator before M30. It rebuilt its Sobol engine from a
+                 fixed seed on every call, so four of the five shape parameters
+                 were the same for every spectrum. Regenerated here by handing
+                 the current generator a fresh engine on each call, which is the
+                 only difference in its code (M31 changed which random stream a
+                 few draws come from, not their distribution).
+    corrected    the current generator, clean.
+    gap 0.5      the "gap" spike mode, the one every spiked model so far was
+    gap 0.9      trained on: in that fraction of spectra, the one to four
+                 smallest eigenvalues are divided by one factor between 1 and 10.
+    cluster 0.5  the "cluster" spike mode (item A): the 10 to 30 smallest
+    cluster 0.9  eigenvalues bent down by a profile that starts at 1 at the bulk
+                 and levels off at a floor, with the same bound of 10 on how far
+                 the smallest one drops.
 
 A set is read from the cache the models were trained on when it exists
-(data/randnla/linsolve_train_datasets/train/dtype_single/shift_0.0[_spike_X]),
+(data/randnla/linsolve_train_datasets/train/dtype_single/shift_0.0[_spike_X[_cluster]]),
 and regenerated otherwise; the printed table says which. Every spectrum is
 normalised so that its largest eigenvalue is 1, so kappa(A) = 1 / smallest.
 
-The figure has four panels:
+The figure has six panels:
   (a) shape: the spread of log eigenvalue against relative position, at dim 1000
   (b) condition number: kappa(A) against dimension, median and 5 to 95%
-  (c) injection: the smallest 40 eigenvalues of three spectra, before and
-      after the spike step, which is exactly what training sees
+  (c) gap injection: the smallest 40 eigenvalues of three spectra, before and
+      after the gap step
   (d) separation: for each spectrum, the largest ratio between neighbouring
       eigenvalues among its 20 smallest. The unspiked distribution sits around
       1.4, and anything above about 3 is a clearly separated outlier
-      (generate_eigenspectrum.py, comment in _add_low_spikes).
+  (e) cluster injection: the same three spectra, before and after the cluster step
+  (f) tail shape: the smallest 40 eigenvalues at dim 1000, each divided by the
+      40th smallest, median over spectra. A clean tail is nearly flat, a gap
+      tail stays flat and then drops in its last few entries, and a cluster
+      tail descends smoothly and levels off at the bottom.
 
 It also prints, per set and dimension, the share of the paper's structural
 term that the hardest 5% of a 500-spectrum batch carry. That term's pull on a
@@ -51,13 +60,17 @@ import utils.generate_eigenspectrum as G   # noqa: E402
 
 DIMS = [100, 200, 500, 1000, 2000]
 CACHE = "data/randnla/linsolve_train_datasets/train/dtype_single"
-SETS = [("original", None, 0.0), ("corrected", "shift_0.0", 0.0),
-        ("spike 0.5", "shift_0.0_spike_0.5", 0.5), ("spike 0.9", "shift_0.0_spike_0.9", 0.9)]
-COLOURS = {"original": "#7a7a7a", "corrected": "#1f5fa8", "spike 0.5": "#d08a1c", "spike 0.9": "#b8322a"}
-BATCH, TOP, TAIL = 500, 0.05, 20
+# name, cache directory (None: always regenerate), spike ratio, spike mode
+SETS = [("original", None, 0.0, "gap"), ("corrected", "shift_0.0", 0.0, "gap"),
+        ("gap 0.5", "shift_0.0_spike_0.5", 0.5, "gap"), ("gap 0.9", "shift_0.0_spike_0.9", 0.9, "gap"),
+        ("cluster 0.5", "shift_0.0_spike_0.5_cluster", 0.5, "cluster"),
+        ("cluster 0.9", "shift_0.0_spike_0.9_cluster", 0.9, "cluster")]
+COLOURS = {"original": "#7a7a7a", "corrected": "#1f5fa8", "gap 0.5": "#d08a1c", "gap 0.9": "#b8322a",
+           "cluster 0.5": "#4fa37a", "cluster 0.9": "#1d6b45"}
+BATCH, TOP, TAIL, WINDOW = 500, 0.05, 20, 40
 
 
-def regenerate(n, dim, spike, original, seed):
+def regenerate(n, dim, spike, mode, original, seed):
     torch.manual_seed(seed)
     G.GEN.manual_seed(seed)
     fresh = G.sobol_hyper_samples
@@ -68,12 +81,13 @@ def regenerate(n, dim, spike, original, seed):
     else:
         G._SOBOL_ENGINE = torch.quasirandom.SobolEngine(dimension=5, scramble=True, seed=G.SEED)
     try:
-        return G.generate_linsolve(num_batches=1, batch_size=n, dim=dim, spike_ratio=spike).reshape(n, dim)
+        return G.generate_linsolve(num_batches=1, batch_size=n, dim=dim, spike_ratio=spike,
+                                   spike_mode=mode).reshape(n, dim)
     finally:
         G.sobol_hyper_samples = fresh
 
 
-def load(name, sub, spike, dim, n, rng):
+def load(name, sub, spike, mode, dim, n, rng):
     if sub is not None:
         files = sorted(glob.glob(os.path.join(CACHE, sub, "dim_%d_*.pt" % dim)))
         if files:
@@ -82,7 +96,7 @@ def load(name, sub, spike, dim, n, rng):
             assert X.shape[-1] == dim, "%s: expected dim %d, got %s" % (files[0], dim, tuple(X.shape))
             keep = rng.choice(X.shape[0], size=min(n, X.shape[0]), replace=False)
             return X[np.sort(keep)].numpy(), "cache, %d of %d" % (len(keep), X.shape[0])
-    X = regenerate(n, dim, spike, original=(name == "original"), seed=1000 + dim)
+    X = regenerate(n, dim, spike, mode, original=(name == "original"), seed=1000 + dim)
     return X.numpy(), "regenerated, %d" % n
 
 
@@ -92,19 +106,21 @@ def stats(X):
     kappa = 1.0 / X[:, -1]
     tail = X[:, -(TAIL + 1):]
     gap = (tail[:, :-1] / tail[:, 1:]).max(axis=1)
+    drop = X[:, -WINDOW] / X[:, -1]             # how far the tail falls over its last 40 entries
     k = kappa[: len(kappa) // BATCH * BATCH].reshape(-1, BATCH) if len(kappa) >= BATCH else kappa[None]
     top = max(1, int(round(TOP * k.shape[1])))
     ks = np.sort(k, axis=1)[:, ::-1]
     share = float(np.mean(ks[:, :top].sum(axis=1) / ks.sum(axis=1)))
-    return X, kappa, gap, share
+    return X, kappa, gap, drop, share
 
 
-def example_panel(ax, dim=1000, seeds=(11, 12, 13)):
-    """The same clean spectrum before and after _add_low_spikes."""
+def example_panel(ax, mode, dim=1000, seeds=(11, 12, 13)):
+    """The same clean spectra before and after one spike step."""
+    step = G._add_low_spikes if mode == "gap" else G._add_low_cluster
     for j, seed in enumerate(seeds):
-        clean = regenerate(1, dim, 0.0, original=False, seed=seed)[0]
+        clean = regenerate(1, dim, 0.0, "gap", original=False, seed=seed)[0]
         G.GEN.manual_seed(seed)
-        spiked = G._add_low_spikes(clean.clone())
+        spiked = step(clean.clone())
         spiked = torch.sort(spiked, descending=True).values
         spiked = spiked / spiked[0]
         moved = int((spiked != clean).sum())
@@ -114,10 +130,11 @@ def example_panel(ax, dim=1000, seeds=(11, 12, 13)):
         c = ["#1f5fa8", "#2a8a5a", "#6b3fa0"][j]
         ax.semilogy(idx, clean[-40:].numpy() * off, "-", color=c, lw=1.2)
         ax.semilogy(idx, spiked[-40:].numpy() * off, "o", color=c, ms=3.2, mfc="none")
-        ax.annotate("%d moved, / %.1f" % (moved, g), (idx[-1], float(spiked[-1]) * off),
+        ax.annotate("%d moved, smallest / %.1f" % (moved, g), (idx[-1], float(spiked[-1]) * off),
                     textcoords="offset points", xytext=(-4, -12), ha="right", fontsize=8, color=c)
-    ax.set_title("(c) spike injection, smallest 40 eigenvalues at dim %d\n"
-                 "line: clean spectrum, circles: same spectrum after the spike step" % dim, fontsize=9)
+    ax.set_title("(%s) %s injection, smallest 40 eigenvalues at dim %d\n"
+                 "line: clean spectrum, circles: same spectrum after the %s step"
+                 % ("c" if mode == "gap" else "e", mode, dim, mode), fontsize=9)
     ax.set_xlabel("eigenvalue index")
     ax.set_ylabel("eigenvalue (examples offset by 10x)")
 
@@ -135,20 +152,22 @@ def main():
     import matplotlib.pyplot as plt
 
     R = {}
-    print("%-10s %5s  %-22s | %9s %9s %9s  %8s  %8s  %9s" % (
-        "set", "dim", "source", "kappa p5", "median", "p95", "in 1e2-5", "gap > 3", "top-5% pull"))
-    for name, sub, spike in SETS:
+    print("%-11s %5s  %-22s | %9s %9s %9s  %8s  %8s  %9s  %11s" % (
+        "set", "dim", "source", "kappa p5", "median", "p95", "in 1e2-5", "gap > 3", "top-5% pull",
+        "tail drop"))
+    for name, sub, spike, mode in SETS:
         for dim in DIMS:
-            X, src = load(name, sub, spike, dim, args.n, rng)
-            X, kappa, gap, share = stats(X)
-            R[name, dim] = (X, kappa, gap, share)
+            X, src = load(name, sub, spike, mode, dim, args.n, rng)
+            X, kappa, gap, drop, share = stats(X)
+            R[name, dim] = (X, kappa, gap, drop, share)
             q = np.percentile(kappa, [5, 50, 95])
-            print("%-10s %5d  %-22s | %9.3g %9.3g %9.3g  %7.1f%%  %7.1f%%  %8.1f%%" % (
+            print("%-11s %5d  %-22s | %9.3g %9.3g %9.3g  %7.1f%%  %7.1f%%  %8.1f%%  %11.1f" % (
                 name, dim, src, q[0], q[1], q[2], 100 * np.mean((kappa >= 1e2) & (kappa <= 1e5)),
-                100 * np.mean(gap > 3), 100 * share))
+                100 * np.mean(gap > 3), 100 * share, float(np.median(drop))))
         print()
+    print("tail drop: median of (%dth smallest / smallest); read it at dim 500 and above" % WINDOW)
 
-    fig, axes = plt.subplots(2, 2, figsize=(12, 9.5))
+    fig, axes = plt.subplots(3, 2, figsize=(12, 14))
     ax = axes[0, 0]
     for name in ("original", "corrected"):
         X = R[name, args.shape_dim][0]
@@ -166,9 +185,9 @@ def main():
 
     ax = axes[0, 1]
     ax.axhspan(2, 5, color="#e8e2c8", alpha=0.6, lw=0, label="paper's stated range 1e2 to 1e5")
-    for j, (name, _, _) in enumerate(SETS):
+    for j, (name, _, _, _) in enumerate(SETS):
         q = np.array([np.percentile(np.log10(R[name, d][1]), [5, 50, 95]) for d in DIMS])
-        x = np.arange(len(DIMS)) + (j - 1.5) * 0.12
+        x = np.arange(len(DIMS)) + (j - (len(SETS) - 1) / 2) * 0.1
         ax.errorbar(x, q[:, 1], yerr=[q[:, 1] - q[:, 0], q[:, 2] - q[:, 1]], fmt="o-", ms=4, lw=1.2,
                     capsize=3, color=COLOURS[name], label=name)
     ax.set_xticks(range(len(DIMS)))
@@ -178,11 +197,11 @@ def main():
     ax.set_ylabel("log10 kappa(A)")
     ax.legend(fontsize=8, loc="upper left")
 
-    example_panel(axes[1, 0])
+    example_panel(axes[1, 0], "gap")
 
     ax = axes[1, 1]
     bins = np.logspace(0, np.log10(12), 60)
-    for name, _, _ in SETS:
+    for name, _, _, _ in SETS:
         g = np.concatenate([R[name, d][2] for d in DIMS])
         ax.hist(g, bins=bins, histtype="step", lw=1.4, color=COLOURS[name], density=True,
                 label="%s: %.0f%% above 3" % (name, 100 * np.mean(g > 3)))
@@ -193,6 +212,22 @@ def main():
     ax.set_xlabel("max lambda_i / lambda_(i+1)")
     ax.set_ylabel("density")
     ax.legend(fontsize=8)
+
+    example_panel(axes[2, 0], "cluster")
+
+    ax = axes[2, 1]
+    for name in ("corrected", "gap 0.9", "cluster 0.9"):
+        X = R[name, args.shape_dim][0][:, -WINDOW:]
+        T = np.log10(X / X[:, :1])
+        med, lo, hi = np.percentile(T, [50, 25, 75], axis=0)
+        k = np.arange(WINDOW) - WINDOW + 1
+        ax.fill_between(k, lo, hi, color=COLOURS[name], alpha=0.18, lw=0)
+        ax.plot(k, med, "o-", ms=2.5, lw=1.3, color=COLOURS[name], label="%s: median, 25-75%%" % name)
+    ax.set_title("(f) tail shape at dim %d: the smallest %d eigenvalues over the %dth smallest"
+                 % (args.shape_dim, WINDOW, WINDOW), fontsize=9)
+    ax.set_xlabel("position from the smallest eigenvalue (0 = smallest)")
+    ax.set_ylabel("log10 eigenvalue / %dth smallest" % WINDOW)
+    ax.legend(fontsize=8, loc="lower left")
 
     fig.tight_layout()
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)

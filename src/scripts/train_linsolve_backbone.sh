@@ -20,6 +20,7 @@ T="${BACKBONE_LAYERS:-10}"
 num_layers=${T}
 shift_ratio=0.0
 spike_ratio="${SPIKE_RATIO:-0.0}"
+spike_mode="${SPIKE_MODE:-gap}"
 
 norm=aq_2_randperm
 
@@ -66,6 +67,7 @@ python ./train_linsolve_backbone.py \
     --input_values ori_svals \
     --shift_ratio ${shift_ratio} \
     --spike_ratio ${spike_ratio} \
+    --spike_mode ${spike_mode} \
     --train_data_type mixed \
     --dtype single \
     --continue_from_ckpt False \

@@ -64,6 +64,7 @@ def parse_args():
     parser.add_argument('--shift_ratio', type=float, default=0.0, help='Shift ratio for the input matrix')
 
     parser.add_argument('--spike_ratio', type=float, default=0.0, help='Fraction of training spectra given isolated small eigenvalues detached from the bulk. Must match the backbone: it is part of the checkpoint path.')
+    parser.add_argument('--spike_mode', type=str, default='gap', choices=['gap', 'cluster'], help='How a spiked spectrum is altered, gap or cluster (see the backbone). Must match the backbone: a non-default mode is part of the checkpoint path. The head stage and its held-out set use the same mode.')
 
     parser.add_argument('--head_warmup_epochs', type=int, default=0, help='Train the combinator to reproduce the probe extremes for this many epochs before switching to the solver objective. The objective has no gradient for samples whose preconditioner is worse than none, so a head that starts by underestimating lambda_max cannot recover on its own.')
 
@@ -137,7 +138,7 @@ def get_dataset(args, dir_1, dir_2=None, shift_ratio=1.0, num_steps_per_epoch=10
         print(f"subset dim: {train_dataset_1.shape[-1]}, shape: {train_dataset_1.shape}")
     else:
         os.makedirs(os.path.dirname(dir_1), exist_ok=True)
-        train_dataset_1 = generate_linsolve(num_batches=num_steps_per_epoch, batch_size=args.head_bs, dim=train_dim, device=device, shift_ratio=shift_ratio_1, spike_ratio=args.head_spike_ratio)
+        train_dataset_1 = generate_linsolve(num_batches=num_steps_per_epoch, batch_size=args.head_bs, dim=train_dim, device=device, shift_ratio=shift_ratio_1, spike_ratio=args.head_spike_ratio, spike_mode=args.spike_mode)
         print(f"Generated training dataset with shift ratio {shift_ratio_1} shape: {train_dataset_1.shape}.")
 
     num_batches, batch_size, data_dim = train_dataset_1.shape
@@ -156,7 +157,7 @@ def get_dataset(args, dir_1, dir_2=None, shift_ratio=1.0, num_steps_per_epoch=10
             print(f"subset dim: {train_dataset_2.shape[-1]}, shape: {train_dataset_2.shape}")
         else:
             os.makedirs(os.path.dirname(dir_2), exist_ok=True)
-            train_dataset_2 = generate_linsolve(num_batches=num_steps_per_epoch, batch_size=args.head_bs, dim=train_dim, device=device, shift_ratio=shift_ratio_2, spike_ratio=args.head_spike_ratio)
+            train_dataset_2 = generate_linsolve(num_batches=num_steps_per_epoch, batch_size=args.head_bs, dim=train_dim, device=device, shift_ratio=shift_ratio_2, spike_ratio=args.head_spike_ratio, spike_mode=args.spike_mode)
             print(f"Generated training dataset with shift ratio {shift_ratio_2} shape: {train_dataset_2.shape}.")
 
         if train_dataset_2.dim() > 2:
@@ -211,13 +212,14 @@ def train_model():
     ckpt_src_dir = os.environ.get('CKPT_SRC_DIR', default_ckpt_src_dir)
     # Must match the backbone's tag exactly: the line below reconstructs the
     # backbone's checkpoint directory and asserts it exists.
-    spike_tag = '' if args.spike_ratio == 0.0 else f'_spike_{args.spike_ratio}'
+    mode_tag = '' if args.spike_mode == 'gap' else f'_{args.spike_mode}'
+    spike_tag = '' if args.spike_ratio == 0.0 else f'_spike_{args.spike_ratio}{mode_tag}'
     # The head trains on its own spike fraction, defaulting to the backbone's.
     # It needs its own path component too, or two head settings on one backbone
     # would overwrite each other.
     if args.head_spike_ratio < 0:
         args.head_spike_ratio = args.spike_ratio
-    head_spike_tag = '' if args.head_spike_ratio == 0.0 else f'_spike_{args.head_spike_ratio}'
+    head_spike_tag = '' if args.head_spike_ratio == 0.0 else f'_spike_{args.head_spike_ratio}{mode_tag}'
     head_spike_tag += f'_wu{args.head_warmup_epochs}' if args.head_warmup_epochs else ''
     save_dir = f"{ckpt_src_dir}/recurr_model_normalize_{args.normalize}/dtype_{args.dtype}/{args.mlp_block}/{args.input_values}/sketch_dim_{sketch_dim}/dataset_size_{args.dataset_size}_train_dim_{train_dim_str}/shift_{args.shift_ratio}{spike_tag}/iter_{T}_coeffs_{num_coeffs}_norm_{args.norm}_nlayers_{args.num_layers}/input_coeffs_{args.input_coeffs}/optim_{args.optim}/bs_{bs}_epochs_{num_epochs}/loss_{args.loss}/cond_eps_{args.cond_eps}_relative_{args.cond_relative}/lr_{args.lr}_schedule_{args.lr_schedule}_warmup_{args.warmup}_wd_{args.weight_decay}/input_dim_{args.input_dim}/hid_dim_{args.hid_dim}/seed_{args.seed}"
     assert os.path.exists(save_dir), f"Checkpoint directory {save_dir} does not exist."
@@ -253,6 +255,7 @@ def train_model():
                        'git_commit': git_sha,
                        'backbone_ckpt': args.backbone_ckpt,
                        'head_shift_ratio': args.head_shift_ratio,
+                        'spike_mode': args.spike_mode,
                        'backbone_seed': args.seed,
                        'head_seed': args.head_seed}, _f, indent=2)
     except Exception as _e:
@@ -484,7 +487,7 @@ def train_model():
         test_dataset = torch.load(test_data_dir)
     else:
         os.makedirs(os.path.dirname(test_data_dir), exist_ok=True)
-        test_dataset = generate_linsolve(num_batches=80, batch_size=32, dim=args.eval_dim, device=device, shift_ratio=args.finetune_shift_ratio, spike_ratio=args.head_spike_ratio)
+        test_dataset = generate_linsolve(num_batches=80, batch_size=32, dim=args.eval_dim, device=device, shift_ratio=args.finetune_shift_ratio, spike_ratio=args.head_spike_ratio, spike_mode=args.spike_mode)
         torch.save(test_dataset, test_data_dir)
 
     test_dataset = test_dataset.view(-1, args.eval_dim).to(device).to(model_dtype)

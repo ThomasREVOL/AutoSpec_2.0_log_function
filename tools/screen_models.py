@@ -198,6 +198,8 @@ def describe(emb_dir):
     loss = next((p[5:] for p in bb if p.startswith("loss_")), "?")
     loss = "no-term" if loss == "log_ratio_exp" else loss.replace("log_ratio_exp_", "")
     spike = next((p.replace("shift_0.0", "").lstrip("_") or "clean" for p in bb if p.startswith("shift_")), "?")
+    if spike.endswith("_cluster"):          # cluster spike mode: "spike_0.5_cluster" would be cut to
+        spike = "clus_" + spike[len("spike_"):-len("_cluster")]   # "spike_0.5" in the 9-wide column
     nl = next((p.split("nlayers_")[1] for p in bb if "nlayers_" in p), "?")
     head_ep = next((_int_suffix(p) for p in head if p.startswith("head_epochs_")), 0)
     head_loss = next((p[5:] for p in head if p.startswith("loss_")), "?")
