@@ -30,7 +30,9 @@ fi
 find data/randnla/linsolve_train_datasets -name "*.pt" | head
 
 echo "===== Backbone training (M30) ====="
-export BACKBONE_LAYERS="10" BACKBONE_LR="0.0005" BACKBONE_EPOCHS="1300" BACKBONE_LOSS="log_ratio_exp_cond_8"
+# The loss can be overridden at launch (BACKBONE_LOSS=...); the default is the
+# paper's structural term, which is what this launcher has always trained.
+export BACKBONE_LAYERS="10" BACKBONE_LR="0.0005" BACKBONE_EPOCHS="1300" BACKBONE_LOSS="${BACKBONE_LOSS:-log_ratio_exp_cond_8}"
 bash ./src/scripts/train_linsolve_backbone.sh
 
 # Stage gate 1: is the backbone usable? The embedding loads the backbone's best
@@ -57,7 +59,7 @@ python tools/screen_models.py --check "$BB_DIR" \
   || { echo "===== backbone not usable: embedding and evaluation skipped ====="; exit 1; }
 
 echo "===== Embedding training (M30) ====="
-export HEAD_LR="0.001" HEAD_EPOCHS="500" HEAD_LOSS="log_ratio_exp_cond_8" HEAD_INPUT_DIM="20"
+export HEAD_LR="0.001" HEAD_EPOCHS="500" HEAD_LOSS="${HEAD_LOSS:-$BACKBONE_LOSS}" HEAD_INPUT_DIM="20"
 bash ./src/scripts/train_linsolve_embedding.sh
 
 # Stage gate 2: is the embedding usable? The same rule on its own last 100
@@ -74,6 +76,15 @@ if [ "$(echo "$EMB_DIR" | grep -c .)" -ne 1 ]; then
 fi
 python tools/screen_models.py --check "$EMB_DIR" \
   || { echo "===== embedding not usable: evaluation skipped ====="; exit 1; }
+
+# The sweep below evaluates one right-hand side without the restart the published
+# setup uses, so its numbers are never the ones reported; evaluations that count
+# go through autospec_eval_only.sbatch. SKIP_TRAILING_EVAL=1 ends the job here,
+# after both gates have passed, and saves about an hour per run.
+if [ "${SKIP_TRAILING_EVAL:-0}" = "1" ]; then
+  echo "===== both gates passed; trailing evaluation skipped (SKIP_TRAILING_EVAL=1) ====="
+  exit 0
+fi
 
 echo "===== SuiteSparse evaluation sweep ====="
 EMBEDDING_CKPT="$EMB_DIR/model.pth"

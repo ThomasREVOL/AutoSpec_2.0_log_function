@@ -39,12 +39,23 @@ backbone that fails is never given an embedding and an embedding that fails is
 never evaluated, and the job shows FAILED instead of COMPLETED.
 
 Configuration level. Runs are grouped by block, objective, training spikes,
-depth, embedding recipe and generator. A configuration REPRODUCES when at
-least two different backbone seeds are usable and their final embedding
-scores agree to within 0.5. That band corresponds to about 3% of a thermal1
-solve at the slope measured on 25 September (8.7 iterations per unit); it
-compares seeds within one configuration only, since across objectives a lower
-score can be the genuine effect of the change.
+depth, embedding recipe and generator, and two properties are reported
+separately, because agreement among the seeds that happened to train says
+nothing about how often training works:
+
+  reliability   backbone seeds with a usable run, out of backbone seeds trained
+  consistency   whether the passing seeds' final embedding scores agree to
+                within 0.5, about 3% of a thermal1 solve at the slope measured
+                on 25 September (8.7 iterations per unit)
+
+ESTABLISHED needs both: every seed trained passed, at least two of them, and
+they agree. CONSISTENT, UNRELIABLE means the seeds that passed agree but some
+seeds failed; UNRELIABLE, ONE PASS that only one of several passed. Two or
+three seeds can expose an unreliable configuration but never prove a reliable
+one: with two passes out of two, a failure rate as high as about 78% is still
+consistent with the data at 95% confidence. Consistency compares seeds within
+one configuration only, since across objectives a lower score can be the
+genuine effect of the change.
 
 The generator is read from provenance.json when a run has one. Otherwise the
 tool can only use a label in the backbone directory name such as PRE_M30, and
@@ -241,26 +252,38 @@ def configurations(quality, show):
         groups[config_key(info)].append((info, bq, eq))
     verdicts = {}
     for key, runs in groups.items():
+        # Reliability and consistency are two separate properties, and a configuration
+        # is established only when both hold. Reliability counts backbone seeds, not
+        # runs: a second embedding trained on the same backbone is a retry, and would
+        # otherwise inflate the count. A seed passes when at least one of its runs is
+        # usable. Consistency is judged among the seeds that passed, but the verdict
+        # never sets the failures aside.
+        trained = sorted(set(i["bb"] for i, bq, eq in runs))
         ok = [(i, eq["final"]) for i, bq, eq in runs if usable(bq, eq)]
-        seeds = sorted(set(i["bb"] for i, _ in ok))
+        passed = sorted(set(i["bb"] for i, _ in ok))
         scores = [s for _, s in ok]
         spread = max(scores) - min(scores) if len(scores) >= 2 else None
-        if len(seeds) >= 2:
-            v = "REPRODUCES" if spread <= AGREE else "DISAGREES"
-        elif len(seeds) == 1:
-            v = "ONE SEED"
-        else:
+        failed = len(trained) - len(passed)
+        if not passed:
             v = "NO USABLE RUN"
-        verdicts[key] = (len(runs), seeds, scores, spread, v)
+        elif len(passed) == 1:
+            v = "ONE SEED" if failed == 0 else "UNRELIABLE, ONE PASS"
+        elif spread > AGREE:
+            v = "DISAGREES"
+        else:
+            v = "ESTABLISHED" if failed == 0 else "CONSISTENT, UNRELIABLE"
+        verdicts[key] = (len(runs), passed, scores, spread, v, trained)
     if show:
-        print("CONFIGURATIONS  usable seeds must agree to within %.1f in final embedding score" % AGREE)
-        print("%-3s %-15s %-9s %-2s %-12s %-22s | %4s  %-26s %6s  %s"
-              % ("blk", "loss", "spike", "nl", "generator", "embedding recipe", "runs", "usable seeds", "spread", "verdict"))
+        print("CONFIGURATIONS  reliability = backbone seeds passing / trained; "
+              "consistency = passing seeds agree within %.1f in final embedding score" % AGREE)
+        print("%-3s %-15s %-9s %-2s %-12s %-22s | %7s  %-22s %6s  %s"
+              % ("blk", "loss", "spike", "nl", "generator", "embedding recipe", "passed", "passing seeds", "spread", "verdict"))
         for key in sorted(verdicts):
-            nr, seeds, scores, spread, v = verdicts[key]
-            print("%-3s %-15s %-9s %-2s %-12s %-22s | %4d  %-26s %6s  %s"
-                  % (key[0], key[1][:15], key[2][:9], key[3], key[4][:12], key[5][:22], nr,
-                     ",".join(seeds)[:26] or "-", "-" if spread is None else "%.2f" % spread, v))
+            nr, passed, scores, spread, v, trained = verdicts[key]
+            print("%-3s %-15s %-9s %-2s %-12s %-22s | %7s  %-22s %6s  %s"
+                  % (key[0], key[1][:15], key[2][:9], key[3], key[4][:12], key[5][:22],
+                     "%d / %d" % (len(passed), len(trained)), ",".join(passed)[:22] or "-",
+                     "-" if spread is None else "%.2f" % spread, v))
         print()
     return verdicts
 

@@ -158,6 +158,18 @@ def compute_linsolve_loss(
             p_cond_penalty = torch.mean(p_cond / (T ** 3))
             loss_cond_penalty = p_cond_penalty / cond_weight
             loss += loss_cond_penalty
+        elif '_logcond' in loss_name:
+            # Scale-free form of the term above. d kappa = kappa * d log kappa, so the
+            # linear term weights each sample's gradient by its own kappa(P), and a good
+            # preconditioner has kappa(P) close to kappa(A): the hardest training spectra
+            # dominate the pull, and the corrected generator widened their range by about
+            # an order of magnitude. The log gives every sample the same pull. The factor
+            # 250 makes that pull equal to the linear term's at kappa(P) = 250, about
+            # where kappa(P) sits during cond_8 training, so at the same weight the two
+            # forms push equally hard on a typical sample.
+            p_cond_penalty = torch.mean(torch.log(p_cond))
+            loss_cond_penalty = p_cond_penalty * 250.0 / (T ** 3) / cond_weight
+            loss += loss_cond_penalty
         elif '_pcond_ratio' in loss_name:
             p_cond_pa_cond = p_cond * pa_cond
             if cond_relative == 'True':
