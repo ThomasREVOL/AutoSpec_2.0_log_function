@@ -33,24 +33,50 @@ echo "===== Backbone training (M30) ====="
 export BACKBONE_LAYERS="10" BACKBONE_LR="0.0005" BACKBONE_EPOCHS="1300" BACKBONE_LOSS="log_ratio_exp_cond_8"
 bash ./src/scripts/train_linsolve_backbone.sh
 
+# Stage gate 1: is the backbone usable? The embedding loads the backbone's best
+# checkpoint, and on a run that never settled that checkpoint is only the
+# highest peak the selector happened to catch. tools/screen_models.py --check
+# applies the project's rule (median of the last 300 held-out evaluations within
+# 0.5 of the best) and exits non-zero if the backbone is not usable. The 1.5 h
+# embedding stage and the evaluation are then skipped, and the job is reported
+# FAILED instead of COMPLETED.
+# The directory is resolved from the seeds this job was given, never with
+# head -1: on 25 September a head -1 lookup made a job evaluate a different
+# model from the one it had trained. The shift filter keeps a clean run from
+# matching the spiked runs trained at the same seed.
+SHIFT_DIR="shift_0.0"
+if [ -n "${SPIKE_RATIO:-}" ] && [ "${SPIKE_RATIO}" != "0.0" ]; then SHIFT_DIR="shift_0.0_spike_${SPIKE_RATIO}"; fi
+BB_DIR=$(find checkpoints/randnla -type d -name "seed_${BACKBONE_SEED:-6000}" \
+     -path "*/${MLP_BLOCK:-relu_mlp_norm}/*" -path "*/${SHIFT_DIR}/*" \
+     -path "*/loss_${BACKBONE_LOSS}/*" -path "*epochs_${BACKBONE_EPOCHS}/*" \
+     -path "*nlayers_${BACKBONE_LAYERS}/*")
+if [ "$(echo "$BB_DIR" | grep -c .)" -ne 1 ]; then
+  echo "ABORT: expected exactly 1 backbone directory, got:"; echo "$BB_DIR"; exit 1
+fi
+python tools/screen_models.py --check "$BB_DIR" \
+  || { echo "===== backbone not usable: embedding and evaluation skipped ====="; exit 1; }
+
 echo "===== Embedding training (M30) ====="
 export HEAD_LR="0.001" HEAD_EPOCHS="500" HEAD_LOSS="log_ratio_exp_cond_8" HEAD_INPUT_DIM="20"
 bash ./src/scripts/train_linsolve_embedding.sh
 
-echo "===== SuiteSparse evaluation sweep ====="
-# Build the path from the seeds this job was given rather than taking whatever
-# the filesystem lists first. On 25 September the head -1 version trained the
-# MLP at seed 6100 and then evaluated the linear seed-6000 checkpoint, writing
-# a CSV that looked entirely healthy. Resolve uniquely or abort.
-EMBEDDING_CKPT=$(find checkpoints/randnla -type f -name model.pth \
-     -path "*/${MLP_BLOCK:-relu_mlp_norm}/*" \
-     -path "*loss_${BACKBONE_LOSS}/*" \
-     -path "*seed_${BACKBONE_SEED:-6000}/embedding/*" \
-     -path "*head_epochs_${HEAD_EPOCHS}/*" \
-     -path "*seed_${HEAD_SEED:-42}/*")
-if [ "$(echo "$EMBEDDING_CKPT" | grep -c .)" -ne 1 ]; then
-  echo "ABORT: expected exactly 1 embedding checkpoint, got:"; echo "$EMBEDDING_CKPT"; exit 1
+# Stage gate 2: is the embedding usable? The same rule on its own last 100
+# held-out evaluations, plus at most 1% of held-out samples failing at the end,
+# model.pth written after the first tenth of training, and at least 90% of its
+# epochs completed. Its directory is resolved inside the backbone just checked,
+# so the evaluation below grades exactly the model this job trained.
+HEAD_SHIFT="*/head_shift_0.0/*"
+if [ "$SHIFT_DIR" != "shift_0.0" ]; then HEAD_SHIFT="*"; fi
+EMB_DIR=$(find "$BB_DIR/embedding" -type d -name "seed_${HEAD_SEED:-42}" \
+     -path "*/embedding/loss_${HEAD_LOSS}/*" -path "*head_epochs_${HEAD_EPOCHS}/*" -path "$HEAD_SHIFT")
+if [ "$(echo "$EMB_DIR" | grep -c .)" -ne 1 ]; then
+  echo "ABORT: expected exactly 1 embedding directory, got:"; echo "$EMB_DIR"; exit 1
 fi
+python tools/screen_models.py --check "$EMB_DIR" \
+  || { echo "===== embedding not usable: evaluation skipped ====="; exit 1; }
+
+echo "===== SuiteSparse evaluation sweep ====="
+EMBEDDING_CKPT="$EMB_DIR/model.pth"
 echo "Evaluating checkpoint: $EMBEDDING_CKPT"
 export AUTOSPEC_INFERENCE_CHECKPOINT_PATH="$HOME/autospec_project/autospec_dev/$EMBEDDING_CKPT"
 
