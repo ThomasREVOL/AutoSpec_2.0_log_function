@@ -48,6 +48,15 @@ nothing about how often training works:
                 within 0.5, about 3% of a thermal1 solve at the slope measured
                 on 25 September (8.7 iterations per unit)
 
+A backbone refused by the launcher's first gate never gets an embedding, so it
+cannot be found through embedding logs. It is read instead from the
+usability.json the gate wrote, listed separately in the census, and counted as
+a failed seed in every recipe group trained on the same backbone configuration
+(or in a group of its own when there is none). Without that, every gated batch
+would look more reliable than it is. Only refusals the gate recorded count: a
+backbone with no usability.json may still be training. Read a batch only after
+its jobs have finished, since an embedding still training is judged INCOMPLETE.
+
 ESTABLISHED needs both: every seed trained passed, at least two of them, and
 they agree. CONSISTENT, UNRELIABLE means the seeds that passed agree but some
 seeds failed; UNRELIABLE, ONE PASS that only one of several passed. Two or
@@ -166,7 +175,8 @@ def embedding_quality(e, emb_dir, head_ep):
 
 
 def usable(bq, eq):
-    return bq["verdict"] == "plateau" and eq["verdict"] == "plateau"
+    # eq is None for a backbone refused at the launcher's first gate: no embedding was trained
+    return bq["verdict"] == "plateau" and eq is not None and eq["verdict"] == "plateau"
 
 
 def _int_suffix(s):
@@ -190,10 +200,9 @@ def generator_label(bdir, bb_tag):
         return bb_tag if bb_tag else "gen ?"
 
 
-def describe(emb_dir):
-    parts = emb_dir.split("/")
-    i = parts.index("embedding")
-    bb, head = parts[:i], parts[i:]
+def describe_backbone(bdir):
+    """What a backbone directory's path says about it: the backbone half of describe()."""
+    bb = bdir.split("/")
     block = "mlp" if "relu_mlp_norm" in bb else ("lin" if "linear_norm" in bb else "?")
     loss = next((p[5:] for p in bb if p.startswith("loss_")), "?")
     loss = "no-term" if loss == "log_ratio_exp" else loss.replace("log_ratio_exp_", "")
@@ -201,18 +210,27 @@ def describe(emb_dir):
     if spike.endswith("_cluster"):          # cluster spike mode: "spike_0.5_cluster" would be cut to
         spike = "clus_" + spike[len("spike_"):-len("_cluster")]   # "spike_0.5" in the 9-wide column
     nl = next((p.split("nlayers_")[1] for p in bb if "nlayers_" in p), "?")
+    epochs = next((_int_suffix(p) for p in bb if p.startswith("bs_") and "_epochs_" in p), 0)
+    bb_seed, bb_tag = _seed(bb[-1])
+    return dict(block=block, loss=loss, spike=spike, nl=nl, epochs=epochs,
+                bb=bb_seed, bb_tag=bb_tag, gen=generator_label(bdir, bb_tag))
+
+
+def describe(emb_dir):
+    parts = emb_dir.split("/")
+    i = parts.index("embedding")
+    head = parts[i:]
+    info = describe_backbone("/".join(parts[:i]))
     head_ep = next((_int_suffix(p) for p in head if p.startswith("head_epochs_")), 0)
     head_loss = next((p[5:] for p in head if p.startswith("loss_")), "?")
     head_shift = next((p.replace("head_shift_0.0", "").lstrip("_") for p in head if p.startswith("head_shift_")), "")
-    bb_seed, bb_tag = _seed(parts[i - 1])
     hd_seed, hd_tag = _seed(parts[-1])
-    bdir = "/".join(bb)
     recipe = "head %s%s%s" % (head_loss.replace("log_ratio_exp", "lre"),
                               (" " + head_shift) if head_shift else "",
                               (" " + hd_tag) if hd_tag else "")
-    return dict(block=block, loss=loss, spike=spike, nl=nl, head_ep=head_ep,
-                bb=bb_seed, bb_tag=bb_tag, hd=hd_seed, hd_tag=hd_tag,
-                gen=generator_label(bdir, bb_tag), recipe=recipe)
+    info.update(head_ep=head_ep, hd=hd_seed, hd_tag=hd_tag, recipe=recipe)
+    return info
+
 
 
 def config_key(info):
@@ -230,6 +248,25 @@ def census(show):
         if bdir not in bb_cache:
             bb_cache[bdir] = backbone_quality(parse_log(os.path.join(bdir, "stdout.log")))
         quality[emb] = (info, bb_cache[bdir], embedding_quality(parse_log(log), emb, info["head_ep"]))
+    # Backbones refused at the launcher's first gate: they have no embedding, so the
+    # loop above cannot see them. Only refusals the gate recorded in usability.json
+    # count; a backbone without one may still be training, and one the gate passed
+    # but that has no embedding yet says nothing about whether the backbone trained.
+    refused = []
+    for path in glob.glob(ROOT + "**/seed_*/usability.json", recursive=True):
+        bdir = os.path.dirname(path).replace(os.sep, "/")
+        if "/embedding/" in bdir or bdir in bb_cache:
+            continue
+        try:
+            u = json.load(open(path))
+        except (OSError, ValueError):
+            continue
+        if u.get("usable") or "backbone" not in u.get("stages", {}) or "embedding" in u["stages"]:
+            continue
+        info = describe_backbone(bdir)
+        if info["epochs"] < 100:
+            continue                                   # smoke tests
+        refused.append((info, u["stages"]["backbone"]))
     if show:
         f = lambda x: "-" if x is None else "%.2f" % x
         n = lambda x: "-" if x is None else "%d" % x
@@ -245,13 +282,28 @@ def census(show):
                      eq["saved"], f(eq["gap"]), n(eq["collapses"]), eq["verdict"],
                      "yes" if usable(bq, eq) else "no"))
         print()
-    return quality
+        print("REFUSED AT THE FIRST GATE  %d backbones, no embedding trained" % len(refused))
+        print("%-3s %-15s %-9s %-2s %-5s | %6s %7s %5s %4s %-10s" % ("blk", "loss", "spike", "nl", "bb", "best", "median", "gap", "col", "backbone"))
+        for info, bq in sorted(refused, key=lambda r: (config_key(dict(r[0], recipe="")), r[0]["bb"])):
+            print("%-3s %-15s %-9s %-2s %-5s | %6s %7s %5s %4s %-10s"
+                  % (info["block"], info["loss"][:15], info["spike"][:9], info["nl"], info["bb"],
+                     f(bq.get("best")), f(bq.get("median")), f(bq.get("gap")), n(bq.get("collapses")), bq.get("verdict", "?")))
+        print()
+    return quality, refused
 
 
-def configurations(quality, show):
+def configurations(quality, refused, show):
     groups = collections.defaultdict(list)
     for info, bq, eq in quality.values():
         groups[config_key(info)].append((info, bq, eq))
+    # A refused backbone has no embedding recipe, so it counts as a failed seed in every
+    # recipe group trained on the same backbone configuration, or in a group of its own
+    # when there is none.
+    for info, bq in refused:
+        bkey = config_key(dict(info, recipe=""))[:5]
+        targets = [k for k in groups if k[:5] == bkey] or [bkey + ("(refused at gate)",)]
+        for k in targets:
+            groups[k].append((info, bq, None))
     verdicts = {}
     for key, runs in groups.items():
         # Reliability and consistency are two separate properties, and a configuration
@@ -392,8 +444,8 @@ def main():
     if a.check:
         raise SystemExit(check(a.check))
     every = not (a.models or a.configs or a.tags)
-    quality = census(show=a.models or every)
-    verdicts = configurations(quality, show=a.configs or every)
+    quality, refused = census(show=a.models or every)
+    verdicts = configurations(quality, refused, show=a.configs or every)
     if a.tags or every:
         tag_map(quality, verdicts, a.match)
 
