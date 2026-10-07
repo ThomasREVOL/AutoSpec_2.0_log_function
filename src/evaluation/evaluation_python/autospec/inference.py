@@ -710,10 +710,15 @@ def infer_coefficients_from_model_input(
         raise ValueError('AutoSpec inference produced a zero scaling factor.')
     h = model_input.numel() // 4
     normalized_input = model_input.clone()
-    normalized_input[:h] /= scaling_factor          # large eigenvalues
-    normalized_input[2*h:3*h] /= scaling_factor     # small eigenvalues
-    normalized_input[3*h:] /= scaling_factor        # small ABS residuals
-    # large relative residuals [h:2h] are scale-invariant -- left untouched
+    if os.environ.get("AUTOSPEC_LEGACY_INPUT_SCALING", "0") == "1":
+        # checkpoints trained before M26 (the released ones) saw the whole
+        # vector divided, the large relative residuals included
+        normalized_input /= scaling_factor
+    else:
+        normalized_input[:h] /= scaling_factor          # large eigenvalues
+        normalized_input[2*h:3*h] /= scaling_factor     # small eigenvalues
+        normalized_input[3*h:] /= scaling_factor        # small ABS residuals
+        # large relative residuals [h:2h] are scale-invariant -- left untouched
 
     if model_device is None:
         model_device = torch.device(

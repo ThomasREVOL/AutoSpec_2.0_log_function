@@ -1635,8 +1635,10 @@ def main():
         'autospec_mlp_block': _mlp_block,
         'autospec_probe_iters': int(args.autospec_probe_iters),
         'autospec_probe_k': int(args.autospec_probe_k),
-        'autospec_scale_margin': float(
+                'autospec_scale_margin': float(
             os.environ.get('AUTOSPEC_SCALE_MARGIN', '1.5')),
+        'autospec_legacy_input_scaling': os.environ.get(
+            'AUTOSPEC_LEGACY_INPUT_SCALING', '0') == '1',
         'autospec_B': args.autospec_B,
         'autospec_model_degree': int(args.autospec_model_degree),
         'autospec_backbone_input_dim': int(args.autospec_backbone_input_dim),
