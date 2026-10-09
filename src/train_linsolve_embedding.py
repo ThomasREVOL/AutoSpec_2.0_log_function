@@ -275,7 +275,7 @@ def train_model():
     state_dict = torch.load(base_ckpt_path, map_location=device)
     base_model.load_state_dict(state_dict)
 
-    model = LinsolveEmbedding(base_model, eigs_dim=args.head_input_dim, args=args).to(device).to(model_dtype)
+    model = LinsolveEmbedding(base_model, eigs_dim=args.head_input_dim, input_dim=args.input_dim, args=args).to(device).to(model_dtype)
     print(model)
 
     # freeze the base model
