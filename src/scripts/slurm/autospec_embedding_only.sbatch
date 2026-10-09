@@ -43,7 +43,11 @@ export HEAD_INPUT_DIM="20"
 export HEAD_LOSS="${LOSS}"
 
 # Fail in one second with a clear message rather than nine with a stack trace.
+SHIFT_DIR="shift_0.0"
+if [ -n "${SPIKE_RATIO:-}" ] && [ "${SPIKE_RATIO}" != "0.0" ]; then SHIFT_DIR="shift_0.0_spike_${SPIKE_RATIO}"; fi
+if [ "$SHIFT_DIR" != "shift_0.0" ] && [ "${SPIKE_MODE:-gap}" != "gap" ]; then SHIFT_DIR="${SHIFT_DIR}_${SPIKE_MODE}"; fi
 BB_DIR=$(find checkpoints/randnla -type d -path "*/${MLP_BLOCK}/*" \
+              -path "*/${SHIFT_DIR}/*" -path "*/input_dim_${BACKBONE_INPUT_DIM:-5}/*" \
               -path "*loss_${LOSS}/*" -path "*epochs_${BACKBONE_EPOCHS}/*" \
               -path "*nlayers_${BACKBONE_LAYERS}/*" \
               -name "seed_${BACKBONE_SEED}")
@@ -77,8 +81,12 @@ bash ./src/scripts/train_linsolve_embedding.sh || exit 1
 # held-out samples failing at the end, model.pth written after the first tenth
 # of training, and at least 90% of its epochs completed. This replaces the
 # min(loss_reg) and log-improvement > 8 test, which rejected good runs.
+WU_TAG=""
+if [ "${HEAD_WARMUP_EPOCHS:-0}" != "0" ]; then WU_TAG="_wu${HEAD_WARMUP_EPOCHS}"; fi
+HEAD_SHIFT="*/head_shift_0.0${WU_TAG}/*"
+if [ "$SHIFT_DIR" != "shift_0.0" ]; then HEAD_SHIFT="*"; fi
 HD_DIR=$(find "${BB_DIR}/embedding" -type d -name "seed_${HEAD_SEED}" \
-              -path "*/embedding/loss_${HEAD_LOSS}/*" -path "*head_epochs_${HEAD_EPOCHS}/*")
+              -path "*/embedding/loss_${HEAD_LOSS}/*" -path "*head_epochs_${HEAD_EPOCHS}/*" -path "$HEAD_SHIFT")
 if [ "$(echo "$HD_DIR" | grep -c .)" -ne 1 ]; then
   echo "ABORT: expected exactly 1 embedding directory, got:"; echo "$HD_DIR"; exit 1
 fi

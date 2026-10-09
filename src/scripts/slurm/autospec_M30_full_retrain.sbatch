@@ -55,7 +55,7 @@ if [ "$SHIFT_DIR" != "shift_0.0" ] && [ "${SPIKE_MODE:-gap}" != "gap" ]; then SH
 BB_DIR=$(find checkpoints/randnla -type d -name "seed_${BACKBONE_SEED:-6000}" \
      -path "*/${MLP_BLOCK:-relu_mlp_norm}/*" -path "*/${SHIFT_DIR}/*" \
      -path "*/loss_${BACKBONE_LOSS}/*" -path "*epochs_${BACKBONE_EPOCHS}/*" \
-     -path "*nlayers_${BACKBONE_LAYERS}/*")
+     -path "*nlayers_${BACKBONE_LAYERS}/*" -path "*/input_dim_${BACKBONE_INPUT_DIM:-5}/*")
 if [ "$(echo "$BB_DIR" | grep -c .)" -ne 1 ]; then
   echo "ABORT: expected exactly 1 backbone directory, got:"; echo "$BB_DIR"; exit 1
 fi
@@ -71,7 +71,9 @@ bash ./src/scripts/train_linsolve_embedding.sh
 # model.pth written after the first tenth of training, and at least 90% of its
 # epochs completed. Its directory is resolved inside the backbone just checked,
 # so the evaluation below grades exactly the model this job trained.
-HEAD_SHIFT="*/head_shift_0.0/*"
+WU_TAG=""
+if [ "${HEAD_WARMUP_EPOCHS:-0}" != "0" ]; then WU_TAG="_wu${HEAD_WARMUP_EPOCHS}"; fi
+HEAD_SHIFT="*/head_shift_0.0${WU_TAG}/*"
 if [ "$SHIFT_DIR" != "shift_0.0" ]; then HEAD_SHIFT="*"; fi
 EMB_DIR=$(find "$BB_DIR/embedding" -type d -name "seed_${HEAD_SEED:-42}" \
      -path "*/embedding/loss_${HEAD_LOSS}/*" -path "*head_epochs_${HEAD_EPOCHS}/*" -path "$HEAD_SHIFT")
