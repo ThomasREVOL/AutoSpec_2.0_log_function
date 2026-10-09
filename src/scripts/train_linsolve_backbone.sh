@@ -28,7 +28,7 @@ lr="${BACKBONE_LR:-0.0005}"
 epochs="${BACKBONE_EPOCHS:-1300}"
 loss="${BACKBONE_LOSS:-log_ratio_exp_cond_8}"
 
-input_dim=5
+input_dim="${BACKBONE_INPUT_DIM:-5}"
 num_coeffs=5
 input_coeffs=False
 normalize=max

@@ -29,6 +29,7 @@ max_iters=$4
 seed=$5
 
 autospec_num_coeffs="${EVAL_NUM_COEFFS:-5}"
+autospec_backbone_input_dim="${EVAL_BACKBONE_INPUT_DIM:-5}"
 autospec_model_degree="${EVAL_MODEL_DEGREE:-10}"
 
 # Chebyshev's residual polynomial must be ODD-degree: above the probe interval, it grows with sign (-1)^degree, so an even degree makes the preconditioner indefinite. AutoSpec costs autospec_model_degree+1 matvecs; the nearest safe Chebyshev degrees give one fewer (+1) or one more (+3).
@@ -57,5 +58,6 @@ python ./run_suitesparse_evaluation.py \
     --chebyshev_degree ${chebyshev_degree} \
     --autospec_model_degree ${autospec_model_degree} \
     --autospec_num_coeffs ${autospec_num_coeffs} \
+    --autospec_backbone_input_dim ${autospec_backbone_input_dim} \
     --out_path ${out_path} \
     --no-skip_if_output_exists

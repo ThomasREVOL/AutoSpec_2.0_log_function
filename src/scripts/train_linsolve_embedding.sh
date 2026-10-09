@@ -74,7 +74,7 @@ python ./train_linsolve_embedding.py \
     --warmup 0.1 \
     --weight_decay ${wd} \
     --hid_dim 16 \
-    --input_dim 5 \
+    --input_dim "${BACKBONE_INPUT_DIM:-5}" \
     --num_layers ${num_layers} \
     --mlp_block ${mlp_block} \
     --input_values ori_svals \
