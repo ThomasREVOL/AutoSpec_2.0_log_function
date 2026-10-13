@@ -60,7 +60,7 @@ for P in ${PROBES}; do
     DEST="${ROOT}/checkpoints/suitesparse_eval_${TAG}_PROBE${P}_${BS}_${HS}_rhs${RHS_SEED}"
     rm -rf "$DEST"; export AUTOSPEC_EVAL_OUT="$DEST"
     for M in ${MATRICES:-Schmid/thermal1 UTEP/Dubcova2 AMD/G2_circuit Wissgott/parabolic_fem}; do
-      bash ./src/scripts/eval_autospec.sh "$M" jacobi "${P}" 6000 "$RHS_SEED" \
+      bash ./src/scripts/eval_autospec.sh "$M" "${EVAL_B:-jacobi}" "${P}" 6000 "$RHS_SEED" \
         || { echo "EVAL FAILED: $M probe $P seed $RHS_SEED"; exit 1; }
     done
   done
