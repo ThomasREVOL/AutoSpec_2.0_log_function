@@ -83,8 +83,7 @@ bash ./src/scripts/train_linsolve_embedding.sh || exit 1
 # min(loss_reg) and log-improvement > 8 test, which rejected good runs.
 WU_TAG=""
 if [ "${HEAD_WARMUP_EPOCHS:-0}" != "0" ]; then WU_TAG="_wu${HEAD_WARMUP_EPOCHS}"; fi
-HEAD_SHIFT="*/head_shift_0.0${WU_TAG}/*"
-if [ "$SHIFT_DIR" != "shift_0.0" ]; then HEAD_SHIFT="*"; fi
+HEAD_SHIFT="*/head_${SHIFT_DIR}${WU_TAG}/*"
 HD_DIR=$(find "${BB_DIR}/embedding" -type d -name "seed_${HEAD_SEED}" \
               -path "*/embedding/loss_${HEAD_LOSS}/*" -path "*head_epochs_${HEAD_EPOCHS}/*" -path "$HEAD_SHIFT")
 if [ "$(echo "$HD_DIR" | grep -c .)" -ne 1 ]; then
