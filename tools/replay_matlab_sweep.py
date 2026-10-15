@@ -89,12 +89,16 @@ def main():
     ap.add_argument("--matrix", required=True, help="the same SuiteSparse .mat the MATLAB run used")
     ap.add_argument("--ckpt", default=os.path.join(ROOT, "checkpoints", "linsolve_model_10_layer.pth"))
     ap.add_argument("--seeds", default="", help="comma-separated subset of seeds, default all")
+    ap.add_argument("--probes", default="", help="comma-separated subset of probe lengths, default all")
     args = ap.parse_args()
 
-    recs = np.atleast_1d(sio.loadmat(args.sweep, squeeze_me=True, struct_as_record=False)["rec"])
+    recs = list(np.atleast_1d(sio.loadmat(args.sweep, squeeze_me=True, struct_as_record=False)["rec"]))
     if args.seeds:
         keep = {int(s) for s in args.seeds.split(",")}
         recs = [r for r in recs if int(r.seed) in keep]
+    if args.probes:
+        keep = {int(p) for p in args.probes.split(",")}
+        recs = [r for r in recs if int(r.probe) in keep]
     A, shift = load_matlab_matrix(args.matrix)
     B = Jacobi(A)
     n = A.shape[0]
