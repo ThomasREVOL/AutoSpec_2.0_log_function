@@ -107,6 +107,7 @@ def lanczos_extremal_ritz(
     generalized: bool = False,
     Binv: Optional[Operator] = None,
     force_symmetrize_Binv: bool = False,
+    reorth: bool = False,
     dtype: torch.dtype = torch.float64,
     device: Optional[torch.device] = None,
 ) -> LanczosResult:
@@ -171,6 +172,9 @@ def lanczos_extremal_ritz(
     Q: Optional[torch.Tensor] = None
     if return_Q:
         Q = torch.zeros(n_resolved, m, dtype=dtype, device=device)
+    Qr: Optional[torch.Tensor] = None
+    if reorth:
+        Qr = torch.zeros(n_resolved, m, dtype=dtype, device=device)
 
     # ── normalise start ──────────────────────────────────────────────
     if generalized:
@@ -197,6 +201,8 @@ def lanczos_extremal_ritz(
     for j in range(m):
         if Q is not None:
             Q[:, j] = q
+        if Qr is not None:
+            Qr[:, j] = q
 
         if generalized:
             assert Binvfun is not None
@@ -206,6 +212,9 @@ def lanczos_extremal_ritz(
             w = Az - beta_prev * q_prev
             alpha[j] = torch.dot(z, Az).real
             w = w - alpha[j] * q
+            if Qr is not None:   # full reorthogonalisation in the Binv inner product, twice
+                for _ in range(2):
+                    w = w - Qr[:, : j + 1] @ (Qr[:, : j + 1].T @ Binvfun(w))
 
             zw = Binvfun(w)
             b2 = torch.dot(w, zw).real.item()
@@ -219,6 +228,9 @@ def lanczos_extremal_ritz(
             w = Afun(q) - beta_prev * q_prev
             alpha[j] = torch.dot(q, w).real
             w = w - alpha[j] * q
+            if Qr is not None:   # full reorthogonalisation, twice
+                for _ in range(2):
+                    w = w - Qr[:, : j + 1] @ (Qr[:, : j + 1].T @ w)
             b = torch.linalg.norm(w).item()
 
         iters_done = j + 1

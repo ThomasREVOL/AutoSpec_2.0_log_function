@@ -32,7 +32,7 @@ find data/randnla/linsolve_train_datasets -name "*.pt" | head
 echo "===== Backbone training (M30) ====="
 # The loss can be overridden at launch (BACKBONE_LOSS=...); the default is the
 # paper's structural term, which is what this launcher has always trained.
-export BACKBONE_LAYERS="10" BACKBONE_LR="0.0005" BACKBONE_EPOCHS="1300" BACKBONE_LOSS="${BACKBONE_LOSS:-log_ratio_exp_cond_8}"
+export BACKBONE_LAYERS="${BB_LAYERS:-10}" BACKBONE_LR="0.0005" BACKBONE_EPOCHS="1300" BACKBONE_LOSS="${BACKBONE_LOSS:-log_ratio_exp_cond_8}"
 bash ./src/scripts/train_linsolve_backbone.sh
 
 # Stage gate 1: is the backbone usable? The embedding loads the backbone's best

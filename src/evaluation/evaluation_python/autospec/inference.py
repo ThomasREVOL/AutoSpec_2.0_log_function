@@ -592,10 +592,14 @@ def _apply_B(B, x):
 def compute_spectral_probe(A, m=200, k=20, seed=42, B=None):
     fix_seed(seed)
     Binv=lambda x: x if B is None else _apply_B(B, x)
+    # Full reorthogonalisation, off by default (worklist T3: probes above 200 steps).
+    reorth = os.environ.get("AUTOSPEC_PROBE_REORTH", "0") == "1"
+    if reorth:
+        print(f"Lanczos probe: full reorthogonalisation ON ({m} steps)")
     return lanczos_extremal_ritz(
         A, m=m, k=k, force_symmetrize=True, device=A.device,
         n=A.shape[0],
-        generalized=True, Binv=Binv)
+        generalized=True, Binv=Binv, reorth=reorth)
 
 
 def build_model_input_from_probe(probe, target_k=20):
