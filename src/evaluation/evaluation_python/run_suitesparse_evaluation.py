@@ -764,9 +764,9 @@ def main():
         '--rtol', type=float, default=1e-12,
         help='relative residual tolerance in the outer solver (default: 1e-10)')
     parser.add_argument(
-        '--cg_restart', type=parse_optional_float, default=1e-8,
-        help='one-time CG restart threshold on relative residual; use '
-        '"none" to disable (default: 1e-8)')
+        '--cg_restart', type=parse_optional_float, default=None,
+        help='one-time CG restart threshold on relative residual, e.g. 1e-8; '
+        'default: none, as in the authors\' current MATLAB code')
 
     # Preconditioner choices
     parser.add_argument(
@@ -1636,7 +1636,7 @@ def main():
         'autospec_probe_iters': int(args.autospec_probe_iters),
         'autospec_probe_k': int(args.autospec_probe_k),
                 'autospec_scale_margin': float(
-            os.environ.get('AUTOSPEC_SCALE_MARGIN', '1.5')),
+            os.environ.get('AUTOSPEC_SCALE_MARGIN', '1.0')),
         'autospec_legacy_input_scaling': os.environ.get(
             'AUTOSPEC_LEGACY_INPUT_SCALING', '0') == '1',
         'autospec_B': args.autospec_B,

@@ -704,11 +704,11 @@ def infer_coefficients_from_model_input(
 ):
     model_input = torch.as_tensor(model_input, dtype=torch.float64).reshape(-1)
     # Margin between the probed largest eigenvalue and the top of the polynomial's
-    # domain. At 1.5 the spectrum occupies only the lower two-thirds of [0, 1], so
-    # any oscillation the model places above that is spent where no eigenvalue is.
-    # Training perturbs the scale over roughly [0.57, 1.75], so this range is
-    # inside what the model was taught to tolerate.
-    _margin = float(os.environ.get("AUTOSPEC_SCALE_MARGIN", "1.5"))
+    # domain. 1.0, the authors' MATLAB code, is the reference (Zihang, 16 October);
+    # eval_autospec.sh sets 1.5 for probes shorter than 50 steps, which underestimate
+    # lambda_max more. Training perturbs the scale over roughly [0.57, 1.75], so both
+    # are inside what the model was taught to tolerate.
+    _margin = float(os.environ.get("AUTOSPEC_SCALE_MARGIN", "1.0"))
     scaling_factor = float(_margin * model_input[0].item())
     if scaling_factor == 0.0:
         raise ValueError('AutoSpec inference produced a zero scaling factor.')

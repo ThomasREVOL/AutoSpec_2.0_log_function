@@ -13,7 +13,9 @@ export PYTHONUNBUFFERED=1
 export OMP_NUM_THREADS=1
 export SUITESPARSE=${AUTOSPEC_DIR}/data/SuiteSparse
 export PYTHONPATH=${AUTOSPEC_DIR}/src:${PYTHONPATH}
-export AUTOSPEC_INFERENCE_CHECKPOINT_PATH=${AUTOSPEC_INFERENCE_CHECKPOINT_PATH:-${AUTOSPEC_DIR}/checkpoints/linsolve_model_10_layer.pth}
+# The paper's checkpoint: the weights of the authors' MATLAB evaluation (worklist A20).
+# checkpoints/linsolve_model_10_layer.pth has the same backbone and a different embedding.
+export AUTOSPEC_INFERENCE_CHECKPOINT_PATH=${AUTOSPEC_INFERENCE_CHECKPOINT_PATH:-${AUTOSPEC_DIR}/checkpoints/linsolve_model_10_layer_paper.pth}
 
 conda activate autospec
 
@@ -36,6 +38,18 @@ autospec_model_degree="${EVAL_MODEL_DEGREE:-10}"
 chebyshev_degree="${EVAL_CHEB_DEGREE:-$((autospec_model_degree + 1))}"
 cg_restart="${EVAL_CG_RESTART:-none}"
 rhs="${EVAL_RHS:-b_randn}"
+
+# Defaults aligned with the authors' current MATLAB code (worklist T40, T4), unless set at launch:
+# the probe scaled by its largest Ritz value itself (1.0), except below 50 steps, where the probe
+# underestimates lambda_max more and 1.5 is safer; and the two released checkpoints read their
+# input as they were trained, the whole vector divided by the scale.
+if [ -z "${AUTOSPEC_SCALE_MARGIN:-}" ]; then
+  if [ "${autospec_probe_iters}" -ge 50 ]; then export AUTOSPEC_SCALE_MARGIN=1.0; else export AUTOSPEC_SCALE_MARGIN=1.5; fi
+fi
+case "$(basename "${AUTOSPEC_INFERENCE_CHECKPOINT_PATH}")" in
+  linsolve_model_*) export AUTOSPEC_LEGACY_INPUT_SCALING="${AUTOSPEC_LEGACY_INPUT_SCALING:-1}" ;;
+esac
+echo "settings: scale ${AUTOSPEC_SCALE_MARGIN} | legacy input scaling ${AUTOSPEC_LEGACY_INPUT_SCALING:-0} | cg_restart ${cg_restart} | checkpoint ${AUTOSPEC_INFERENCE_CHECKPOINT_PATH}"
 
 out_path=${AUTOSPEC_EVAL_OUT:-${AUTOSPEC_DIR}/checkpoints/suitesparse_eval}
 mkdir -p ${out_path}

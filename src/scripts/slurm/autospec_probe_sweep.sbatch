@@ -52,7 +52,10 @@ echo "RHS_SEEDS    = ${RHS_SEEDS}"
 echo "MATRICES     = ${MATRICES:-Schmid/thermal1 UTEP/Dubcova2 AMD/G2_circuit Wissgott/parabolic_fem}"
 
 export AUTOSPEC_INFERENCE_CHECKPOINT_PATH="${ROOT}/${CKPT}"
-export EVAL_CG_RESTART=1e-8 EVAL_RHS=b_randn
+# No CG restart by default, as in the authors' current MATLAB code (worklist T40);
+# EVAL_CG_RESTART=1e-8 at launch restores the old behaviour.
+export EVAL_CG_RESTART="${EVAL_CG_RESTART:-none}" EVAL_RHS=b_randn
+echo "CG_RESTART   = ${EVAL_CG_RESTART}"
 
 for P in ${PROBES}; do
   for RHS_SEED in ${RHS_SEEDS}; do
