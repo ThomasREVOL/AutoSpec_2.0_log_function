@@ -23,7 +23,7 @@ A set is read from the cache the models were trained on when it exists
 and regenerated otherwise; the printed table says which. Every spectrum is
 normalised so that its largest eigenvalue is 1, so kappa(A) = 1 / smallest.
 
-The figure has six panels:
+The figure has eight panels:
   (a) shape: the spread of log eigenvalue against relative position, at dim 1000
   (b) condition number: kappa(A) against dimension, median and 5 to 95%
   (c) gap injection: the smallest 40 eigenvalues of three spectra, before and
@@ -36,6 +36,10 @@ The figure has six panels:
       40th smallest, median over spectra. A clean tail is nearly flat, a gap
       tail stays flat and then drops in its last few entries, and a cluster
       tail descends smoothly and levels off at the bottom.
+  (g) head shape: the largest 40 eigenvalues at dim 1000, each divided by the
+      largest, median over spectra: the end the backbone's other five inputs
+      come from (worklist T16)
+  (h) head separation: as (d), at the top, among the 20 largest eigenvalues
 
 It also prints, per set and dimension, the share of the paper's structural
 term that the hardest 5% of a 500-spectrum batch carry. That term's pull on a
@@ -167,7 +171,7 @@ def main():
         print()
     print("tail drop: median of (%dth smallest / smallest); read it at dim 500 and above" % WINDOW)
 
-    fig, axes = plt.subplots(3, 2, figsize=(12, 14))
+    fig, axes = plt.subplots(4, 2, figsize=(12, 18.5))
     ax = axes[0, 0]
     for name in ("original", "corrected"):
         X = R[name, args.shape_dim][0]
@@ -228,6 +232,33 @@ def main():
     ax.set_xlabel("position from the smallest eigenvalue (0 = smallest)")
     ax.set_ylabel("log10 eigenvalue / %dth smallest" % WINDOW)
     ax.legend(fontsize=8, loc="lower left")
+
+    # (g), (h): the top of the spectrum, where the backbone's other five inputs come from (worklist T16)
+    ax = axes[3, 0]
+    for name in ("corrected", "gap 0.9", "cluster 0.9"):
+        X = R[name, args.shape_dim][0][:, :WINDOW]      # sorted descending, largest = 1
+        med, lo, hi = np.percentile(np.log10(X), [50, 25, 75], axis=0)
+        k = np.arange(WINDOW)
+        ax.fill_between(k, lo, hi, color=COLOURS[name], alpha=0.18, lw=0)
+        ax.plot(k, med, "o-", ms=2.5, lw=1.3, color=COLOURS[name], label="%s: median, 25-75%%" % name)
+    ax.set_title("(g) head shape at dim %d: the largest %d eigenvalues over the largest"
+                 % (args.shape_dim, WINDOW), fontsize=9)
+    ax.set_xlabel("position from the largest eigenvalue (0 = largest)")
+    ax.set_ylabel("log10 eigenvalue / largest")
+    ax.legend(fontsize=8, loc="lower left")
+
+    ax = axes[3, 1]
+    bins = np.logspace(0, np.log10(12), 60)
+    for name, _, _, _ in SETS:
+        g = np.concatenate([(lambda H: (H[:, :-1] / H[:, 1:]).max(axis=1))(R[name, d][0][:, :TAIL + 1]) for d in DIMS])
+        ax.hist(g, bins=bins, histtype="step", lw=1.4, color=COLOURS[name], density=True,
+                label="%s: median %.3f" % (name, float(np.median(g))))
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_title("(h) largest neighbour ratio among the %d largest eigenvalues, all dims" % TAIL, fontsize=9)
+    ax.set_xlabel("max lambda_i / lambda_(i+1)")
+    ax.set_ylabel("density")
+    ax.legend(fontsize=8)
 
     fig.tight_layout()
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
