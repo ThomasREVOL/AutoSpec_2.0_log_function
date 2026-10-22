@@ -18,6 +18,9 @@ and that the model receives them. Three checks per matrix and probe length (200 
      each of the 10 smallest true eigenvalues, relative to the largest value it reaches on the
      whole interval, for AutoSpec and for Chebyshev (degree 11, built from the probe's extremes).
      A value near 0 leaves that eigenvalue for CG to remove; near 1, the polynomial has dealt with it.
+  4. Where does each polynomial dip inside the spectrum? The lowest mu between the 10th smallest true
+     eigenvalue and the largest, on the same scale. Chebyshev's interior minima fall with the
+     interval's lower end, so a near-exact probe pulls them down to the smallest eigenvalue's level.
 
 Usage, from the repository root (torch and scipy; CPU, 32 GB for parabolic_fem):
   python tools/check_long_probe.py > ~/autospec_project/t47_long_probe.txt
@@ -103,6 +106,7 @@ def main():
         small = np.sort(spla.eigsh(T, k=KS + 10, sigma=0.0, which="LM", return_eigenvectors=False))[:KS]
         large = np.sort(spla.eigsh(T, k=KL, which="LA", return_eigenvectors=False))[::-1]
         grid = np.concatenate([np.geomspace(small[0], large[0], 20000), small])
+        bulk = np.linspace(small[-1], large[0], 20001)   # above the 10 smallest, where Chebyshev's interior minima sit
         print(f"\n=================== {prob}  n={A.shape[0]}")
         print(f"true smallest   : {fmt(small)}")
         print(f"true largest    : {fmt(large)}")
@@ -121,18 +125,23 @@ def main():
             lo, hi = float(pr.theta_small[0]), float(pr.theta_large[0])
             Pc = on(Chebyshev, grid, degree=11, lambda_min=lo, lambda_max=hi, B=None)
             muc = grid * Pc; muc_small = muc[-KS:] / np.max(np.abs(muc))
+            fc = np.min(bulk * on(Chebyshev, bulk, degree=11, lambda_min=lo, lambda_max=hi, B=None)) / np.max(np.abs(muc))
             for lab, p in models:
                 if not p:
                     continue
                 al, asm = embedding_estimates(loaded[lab], mi)
                 r = infer_coefficients_from_model_input(mi, checkpoint_path=p, degree=None, backbone_input_dim=None,
                                                         num_coeffs=None, model_device="cpu")
-                Pa = on(AutoSpec, grid / r.scaling_factor, coeffs=torch.tensor(np.asarray(r.coeffs, dtype=float), dtype=torch.float64), B=None)
+                cf = torch.tensor(np.asarray(r.coeffs, dtype=float), dtype=torch.float64)
+                Pa = on(AutoSpec, grid / r.scaling_factor, coeffs=cf, B=None)
                 mua = grid * Pa; mua_small = mua[-KS:] / np.max(np.abs(mua))
+                fa = np.min(bulk * on(AutoSpec, bulk / r.scaling_factor, coeffs=cf, B=None)) / np.max(np.abs(mua))
                 print(f"2. {lab:13s} embedding, small estimates : {fmt(np.sort(asm))}")
                 print(f"   {lab:13s} embedding, large estimates : {fmt(al)}")
+                print(f"4. {lab:13s} lowest mu above them      : {fa:10.5f}")
                 print(f"3. {lab:13s} mu at the 10 smallest     : {' '.join(f'{x:10.4f}' for x in mua_small)}")
             print(f"3. {'Chebyshev 11':13s} mu at the 10 smallest     : {' '.join(f'{x:10.4f}' for x in muc_small)}")
+            print(f"4. {'Chebyshev 11':13s} lowest mu above them      : {fc:10.5f}")
             print(f"   Chebyshev interval [{lo:.3e}, {hi:.3e}]")
 
 
