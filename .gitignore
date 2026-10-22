@@ -34,3 +34,12 @@ checkpoints/suitesparse_eval_*/
 struct_ablation/
 /*.mat
 
+
+# local material kept next to the code, not part of the repository
+/Docs/
+/Matlab_Oleg_Octobre_2026/
+/figures/
+/job_summary/
+/progress_review_latex/
+/progress_review_latex.zip
+/*.png
