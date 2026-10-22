@@ -30,3 +30,7 @@ checkpoints/suitesparse_eval_*/
 /*.pdf
 /*.docx
 /~$*
+
+struct_ablation/
+/*.mat
+
