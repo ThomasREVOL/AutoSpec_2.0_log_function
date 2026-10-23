@@ -1386,7 +1386,12 @@ def main():
             _lo = probe.theta_small[0].item()
             _hi = probe.theta_large[0].item()
             _shift = (_cheb_theta - 1.0) * 0.5 * (_lo + _hi)
-            M = Chebyshev(
+            # T8: CHEB_VARIANT=matlab builds the authors' recurrence (precond/ChebyshevMATLAB.py,
+            # worklist Q4) instead of ours; the default, anything else, is ours.
+            _cheb_cls = Chebyshev
+            if os.environ.get('CHEB_VARIANT', 'true') == 'matlab':
+                from evaluation.evaluation_python.precond.ChebyshevMATLAB import ChebyshevMATLAB as _cheb_cls
+            M = _cheb_cls(
                 A, degree=args.chebyshev_degree,
                 lambda_min=_lo + _shift,
                 lambda_max=_hi + _shift,
