@@ -161,7 +161,7 @@ def plot(src, out):
     np.atleast_1d(axes)[0].set_ylabel(r"$\lambda P(\lambda)$ / its maximum")
     handles = [Line2D([], [], color=COL[v], lw=2, label=f"{v}: {NAME[v]}") for v in ("Ch", "A", "C")]
     fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.06), labelcolor=INK)
-    fig.suptitle("Does the backbone dig below the bottom of the spectrum when it is given the exact eigenvalues?",
+    fig.suptitle("Given the exact eigenvalues, the backbone's dips deepen about twofold but stay 19 to 32 times above Chebyshev's",
                  x=0.06, ha="left", color=INK, fontsize=12.5, y=1.08)
     fig.savefig(out, dpi=200, bbox_inches="tight", facecolor=SURF)
     print("saved", out)
