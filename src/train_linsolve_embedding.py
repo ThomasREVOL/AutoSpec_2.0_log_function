@@ -19,6 +19,10 @@ from utils.train_utils import get_cosine_schedule_with_warmup, set_seed, compute
 # use cuda if available
 device = torch.device("mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu")
 
+# T21: with AUTOSPEC_DIAG_STEPS=N, every 10 steps print each loss term, any non-finite value and the
+# gradient norm before clipping, and stop after N steps. 0, the default, changes nothing.
+DIAG_STEPS = int(os.environ.get('AUTOSPEC_DIAG_STEPS', '0'))
+
 from torch.optim.lr_scheduler import LambdaLR
 
 import matplotlib.pyplot as plt
@@ -232,6 +236,8 @@ def train_model():
     head_optim_str = f"head_optim_{args.head_optim}"
 
     save_dir = os.path.join(save_dir, f'embedding/loss_{args.head_loss}/cond_relative_head_{args.cond_relative_head}/dtype_{args.head_dtype}/actual_iters_{args.actual_iters}/input_dim_{args.head_input_dim}/{head_optim_str}/head_epochs_{args.head_epochs}/head_shift_{args.head_shift_ratio}{head_spike_tag}/lr_{args.head_lr}/seed_{args.head_seed}')
+    if DIAG_STEPS:
+        save_dir += f'_diag{DIAG_STEPS}'   # a diagnostic run never writes into a real run's directory
     os.makedirs(save_dir, exist_ok=True)
     print(save_dir)
 
@@ -726,7 +732,22 @@ def train_model():
             epoch_loss_sum += loss.item()
             epoch_loss_steps += 1
             loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)  # Gradient clipping
+            grad_norm_before_clip = torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)  # Gradient clipping
+            if DIAG_STEPS and all_train_step % 10 == 0:
+                terms = {k: loss_dict[k] for k in ('loss_obj', 'loss_reg', 'loss_cond_penalty', 'loss_omega_penalty')
+                         if torch.is_tensor(loss_dict.get(k))}
+                bad = [k for k, v in terms.items() if not torch.isfinite(v).all()]
+                bad += ['X_final'] if not torch.isfinite(X_final).all() else []
+                print(f"DIAG step {all_train_step} | loss {loss.item():.6g} | "
+                      + " | ".join(f"{k} {v.mean().item():.6g}" for k, v in terms.items())
+                      + f" | non-finite: {', '.join(bad) or 'none'}"
+                      + f" | e median {autospec_residual_errors.median().item():.4f}, max {autospec_residual_errors.max().item():.4f}, "
+                      + f"{num_negatives}/{autospec_residual_errors.numel()} with e > 1"
+                      + f" | grad norm before clipping {grad_norm_before_clip.item():.6g}")
+            if DIAG_STEPS and all_train_step >= DIAG_STEPS:
+                print("DIAG: stopped after the diagnostic steps")
+                stdout_file.flush()
+                sys.exit(0)
 
             total_negative_sample += num_negatives
             sample_count += batch.shape[0]
