@@ -84,7 +84,7 @@ def plot(src, out):
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10, "axes.edgecolor": GRID,
                          "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK2})
     fig = plt.figure(figsize=(12.5, 6.8), facecolor=SURF)
-    gs = fig.add_gridspec(2, 3, width_ratios=[1.2, 1.2, 0.95], wspace=0.07, hspace=0.16)
+    gs = fig.add_gridspec(2, 3, width_ratios=[1.2, 1.2, 0.95], wspace=0.07, hspace=0.24)
     ref = fig.add_subplot(gs[0, 0])
     grid = {(0, 0): ref}
     for rc in ((0, 1), (1, 0), (1, 1)):
@@ -105,16 +105,19 @@ def plot(src, out):
             ax = grid[(r, c)]
             y = z[f"{lab}_{P}_in"]
             ax.plot(z["g_in"], y, color=COL[lab], lw=2.0, solid_capstyle="round")
-            i = int(np.argmin(y))
-            ax.axhline(y[i], color=INK2, lw=0.8, zorder=1)
-            ax.plot(z["g_in"][i], y[i], "o", ms=7, color=COL[lab], mec=SURF, mew=1.5, zorder=3)
-            where = "  (at the 10th smallest eigenvalue)" if i == 0 else ""
-            ax.text(lmax, y[i] * 1.25, f"lowest {y[i]:.4f}{where}", ha="right", va="bottom", color=INK, fontsize=9.5)
+            # reference: the polynomial's own value at the 10th smallest eigenvalue (the panel's left end)
+            ax.axhline(y[0], color=INK2, lw=0.8, zorder=1)
+            # the deepest of its dips inside the spectrum
+            dips = [j for j in range(1, len(y) - 1) if y[j] < y[j - 1] and y[j] <= y[j + 1]]
+            j = min(dips, key=lambda k: y[k])
+            ax.plot(z["g_in"][j], y[j], "o", ms=7, color=COL[lab], mec=SURF, mew=1.5, zorder=3)
+            # the two numbers above the panel, so no label crosses a curve
+            ax.text(0, 1.03, f"10th smallest {y[0]:.4f}   ·   deepest dip {y[j]:.4f}",
+                    transform=ax.transAxes, color=INK, fontsize=9, va="bottom")
             if r == 0:
-                ax.set_title(NAME[lab] + ", inside the spectrum", color=INK, loc="left", fontsize=11, pad=20)
-                ax.text(0, 1.02, "from the 10th smallest eigenvalue to the largest", transform=ax.transAxes, color=INK2, fontsize=9, va="bottom")
+                ax.set_title(NAME[lab], color=INK, loc="left", fontsize=11.5, pad=22)
             if r == 1:
-                ax.set_xlabel(r"eigenvalue $\lambda$")
+                ax.set_xlabel(r"eigenvalue $\lambda$, 10th smallest to largest")
             else:
                 plt.setp(ax.get_xticklabels(), visible=False)
             if c == 1:
@@ -135,16 +138,18 @@ def plot(src, out):
     zoom.set_xlim(z["g_lo"][0], z["g_lo"][-1])
     zoom.xaxis.set_minor_formatter(NullFormatter())
     zoom.set_xlabel(r"eigenvalue $\lambda$ (log scale); grey lines: the 10 smallest")
-    zoom.set_title("Both, at the smallest eigenvalues", color=INK, loc="left", fontsize=11, pad=20)
-    zoom.text(0, 1.01, "both probe lengths: the four curves nearly coincide", transform=zoom.transAxes, color=INK2, fontsize=9, va="bottom")
+    zoom.set_title("Both, around the 10 smallest eigenvalues", color=INK, loc="left", fontsize=11.5, pad=22)
+    zoom.text(0, 1.012, "both probe lengths: the four curves nearly coincide", transform=zoom.transAxes, color=INK, fontsize=9, va="bottom")
     zoom.yaxis.tick_right()
 
     handles = [Line2D([], [], color=COL[l], lw=2, label=NAME[l]) for l in ("cheb", "auto")]
     handles += [Line2D([], [], color=INK2, **STY[200], label="200-step probe (right panel)"),
-                Line2D([], [], color=INK2, **STY[1000], label="1,000-step probe (right panel)")]
-    fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, bbox_to_anchor=(0.5, -0.03), labelcolor=INK)
-    fig.suptitle(f"{z['problem'].item().split('/')[-1]}: a longer probe deepens Chebyshev's dips inside the spectrum; AutoSpec's lowest value barely moves",
-                 x=0.125, ha="left", color=INK, fontsize=12.5, y=1.0)
+                Line2D([], [], color=INK2, **STY[1000], label="1,000-step probe (right panel)"),
+                Line2D([], [], color=INK2, lw=0.8, label="grey line: value at the 10th smallest eigenvalue"),
+                Line2D([], [], color=INK2, lw=0, marker="o", ms=7, label="dot: the deepest dip")]
+    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.07), labelcolor=INK)
+    fig.suptitle(f"{z['problem'].item().split('/')[-1]}: a longer probe deepens both polynomials' dips, but only Chebyshev's sink below its value at the 10th smallest eigenvalue",
+                 x=0.125, ha="left", color=INK, fontsize=12.5, y=1.01)
     fig.savefig(out, dpi=200, bbox_inches="tight", facecolor=SURF)
     print("saved", out)
 
