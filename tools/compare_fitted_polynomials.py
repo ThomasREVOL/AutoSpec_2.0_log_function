@@ -56,6 +56,7 @@ TOL = 1e-10
 MODELS = [("AutoSpec, paper's checkpoint", None), ("AutoSpec, no L_struct", "log_ratio_exp"),
           ("AutoSpec, log form", "log_ratio_exp_logcond_8"), ("AutoSpec, omega(P)", "log_ratio_exp_omegap_24")]
 COST = 12          # per CG iteration for the fits and AutoSpec; Chebyshev 11
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 
 def weighted_fit(pr, support):
@@ -106,7 +107,9 @@ def main():
 
     out = {}
     for prob in a.matrices:
-        A, Bj = qc.load(prob)
+        A, _ = qc.load(prob)
+        A = A.to(DEVICE)                          # on the GPU when there is one, as in the evaluation
+        Bj = qc.Jacobi(A)
         n = A.shape[0]
         print(f"\n=================== {prob}  n={n}  probe {a.probe}", flush=True)
         rows = {lab: [] for lab in labels}
@@ -118,8 +121,8 @@ def main():
             b = torch.normal(0, 1, size=(n,), dtype=torch.float64)
             b = b / torch.linalg.norm(b)
 
-            support = build_spectral_support(pr.theta_large.numpy(), pr.res_large.numpy(),
-                                             pr.theta_small.numpy(), pr.res_small.numpy())
+            support = build_spectral_support(pr.theta_large.cpu().numpy(), pr.res_large.cpu().numpy(),
+                                             pr.theta_small.cpu().numpy(), pr.res_small.cpu().numpy())
             S_fit = A * (1.0 / support.scaling_factor)
             fits = {"fit LS": fit_direct_least_squares(support, DEGREE).coefficients,
                     "fit minimax": fit_direct_minimax(support, DEGREE).coefficients,

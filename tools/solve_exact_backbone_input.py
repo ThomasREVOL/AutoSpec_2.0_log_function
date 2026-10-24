@@ -47,6 +47,7 @@ SEEDS = (42, 43, 44, 45, 46)
 K = 5
 TOL = 1e-10
 GMRES_MAX = 1200
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 COST = {"A": 12, "C": 12, "Ch": 11}
 NAME = {"A": "AutoSpec as evaluated (embedding)", "C": "backbone fed the exact eigenvalues",
         "Ch": "Chebyshev 11, probe's interval"}
@@ -111,11 +112,12 @@ def main():
     ckpt = c.model_path("log_ratio_exp")
     assert ckpt, "model without L_struct not found"
     print(f"model no L_struct: {ckpt.split('/checkpoints/randnla/')[-1]}")
+    print(f"device: {DEVICE}")
     model = c.load_autospec_model(checkpoint_path=ckpt, device="cpu")
 
     def coeffs(mi, bypass):
         s = float(mi[0])
-        x = mi.clone().to(torch.float64)
+        x = mi.detach().cpu().clone().to(torch.float64)
         h = x.numel() // 4
         x[:h] /= s; x[2 * h:3 * h] /= s; x[3 * h:] /= s       # the normalisation of inference.py, our models' convention
         with torch.no_grad():
@@ -123,7 +125,7 @@ def main():
         return np.asarray(co, dtype=float), s
 
     for prob in MATRICES:
-        A = c.load_suitesparse(c.LOC, prob, "cpu")
+        A = c.load_suitesparse(c.LOC, prob, DEVICE)   # on the GPU when there is one, as in the evaluation
         Bj = c.Jacobi(A)
         n = A.shape[0]
         cc = A.to("cpu")
@@ -142,8 +144,8 @@ def main():
         coA, sA = coeffs(mi, bypass=False)
         assert np.allclose(np.asarray(rA.coeffs, dtype=float), coA, rtol=1e-5, atol=1e-6), "own normalisation differs from inference.py"
         mx = mi.clone()
-        mx[:K] = torch.as_tensor(large.copy(), dtype=mx.dtype)
-        mx[3 * h - K:3 * h] = torch.as_tensor(small[::-1].copy(), dtype=mx.dtype)
+        mx[:K] = torch.as_tensor(large.copy(), dtype=mx.dtype, device=mx.device)
+        mx[3 * h - K:3 * h] = torch.as_tensor(small[::-1].copy(), dtype=mx.dtype, device=mx.device)
         coC, sC = coeffs(mx, bypass=True)
         lo, hi = float(pr.theta_small[0]), float(pr.theta_large[0])
 
