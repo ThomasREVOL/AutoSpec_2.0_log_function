@@ -118,7 +118,8 @@ def main():
         if not have:
             continue
         print(f"\n==================== input: {label}  ({len(have)} spectra; Chebyshev reference {cheb})")
-        ratio = lambda r, m=base: r["polys"][m].get("ratio")
+        # a ratio <= 0 means lambda P(lambda) < 0 between eigenvalues, not a deep dip: left out with the spectra without a dip
+        ratio = lambda r, m=base: (lambda x: x if x is not None and x > 0 else None)(r["polys"][m].get("ratio"))
 
         # ---------------------------------------------------------------- 1. where it fails
         rs = [ratio(r) for r in have]
@@ -151,7 +152,8 @@ def main():
                   f"   PCG / predicted {q(pd):.2f}")
         none_r = sum(1 for r in have if ratio(r) is None)
         if none_r:
-            print(f"   ({none_r} spectr{'um' if none_r == 1 else 'a'} with no interior dip, left out)")
+            print(f"   ({none_r} spectr{'um' if none_r == 1 else 'a'} with no positive interior minimum, left out: no dip, or lambda P(lambda) negative between eigenvalues)")
+
 
         # ---------------------------------------------------------------- 3. does L_struct help there
         print("3. Each model with a structural term against the one without, same spectra and input")
