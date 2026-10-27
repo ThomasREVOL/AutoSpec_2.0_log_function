@@ -30,7 +30,7 @@ import scipy.io as sio
 import scipy.sparse as sp
 import torch
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))  # the repository root
 sys.path.insert(0, os.path.join(ROOT, "src"))
 
 from evaluation.evaluation_python.autospec.compute_spectral_probe import lanczos_extremal_ritz  # noqa: E402

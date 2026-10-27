@@ -3,8 +3,9 @@
 This repository is the follow-up to AutoSpec (Zihang Liu et al., NeurIPS 2026), which learns
 polynomial preconditioners for CG from a spectral probe. The project has two phases.
 
-- **Phase 0, closed 26 October 2026:** robustness of AutoSpec's CG preconditioners. Its code is
-  still here (`src/`, `tools/`) and its results are recorded in the Phase 0 worklist (below).
+- **Phase 0, closed 26 October 2026:** robustness of AutoSpec's CG preconditioners. Its scripts
+  are in `phase0_cg/tools/`, one folder per question, with its batch jobs and result tables
+  beside them (indexed in `phase0_cg/README.md`); its results are in the Phase 0 worklist (below).
 - **Phase 1, now:** learn an algorithm that computes log(A) for a dense symmetric positive
   definite matrix with matrix products only, and compare it with inverse scaling and squaring.
 
@@ -14,9 +15,10 @@ Shenghao Yang and Michael Mahoney (supervisors), Zihang Liu (AutoSpec's author).
 ## Plan and records
 
 - The plan and the decisions: https://claude.ai/artifact/6KmoHibPSvY2QXYSN6gZcH (Claude Docs).
-- The worklist (to-do items, questions, findings, done, meeting notes):
-  https://claude.ai/artifact/FDWSX7CJSGStZjFeczjrFx. It becomes the Phase 0 record once the
-  Phase 1 worklist exists (T53); labels are never reused across the two pages.
+- The Phase 1 worklist (to-do items, questions, findings, done, meeting notes):
+  https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T67, Q15, F20, D107, A29.
+- The Phase 0 record (everything up to 26 October): https://claude.ai/artifact/FDWSX7CJSGStZjFeczjrFx.
+  Labels are never reused across the two pages.
 - Meeting transcripts and papers live outside the repository, in `../autospec_dev/Docs/`.
 - History note: on 27 October the Claude co-author lines were removed from the commit messages,
   so every commit since 12 September has a different hash here. Hashes quoted in the Phase 0
@@ -87,4 +89,7 @@ sbatch --account=students --partition=3090 --qos=qos-student --gres=gpu:1 --cpus
   `compute_linsolve_loss` and the probe input (`src/utils/train_utils.py`),
   `src/train_linsolve_backbone.py` and `src/train_linsolve_embedding.py`. The code has no
   matrix-function task yet. A fuller map comes with T56.
-- `tools/worklist/`: helpers for updating the worklist artifacts (see its README).
+- Layout: `src/` is AutoSpec, and the logarithm task goes there; `src/scripts/` holds the training
+  and evaluation entry points; `tools/` holds utilities for both phases (`screen_models.py`,
+  `plot_training_spectra.py`, `plot_training_curves.py`, `worklist/`); `phase0_cg/` is the Phase 0
+  record. Phase 1's analyses go in `phase1_logm/tools/<question>/`, the same way.

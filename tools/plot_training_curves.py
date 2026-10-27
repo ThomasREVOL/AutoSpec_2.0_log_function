@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Overlay loss_obj / loss_reg / test objective across trained models.
 
-Usage:  python src/scripts/analysis/plot_training_curves.py [loss_name ...]
+Usage:  python tools/plot_training_curves.py [loss_name ...]
 """
 import glob
 import os

@@ -1,3 +1,11 @@
+# AutoSpec 2.0: learning an algorithm for the matrix logarithm
+
+Follow-up to AutoSpec (NeurIPS 2026). The plan, the decisions and the working rules are in
+`CONTEXT.md`; Phase 0's scripts are indexed in `phase0_cg/README.md`. The original AutoSpec
+README follows.
+
+---
+
 # AutoSpec: A Neural Network Framework for Discovering Iterative Spectral Algorithms
 
 ## Installation

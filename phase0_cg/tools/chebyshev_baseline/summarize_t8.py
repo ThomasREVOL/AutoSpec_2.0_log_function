@@ -24,7 +24,7 @@ import re
 
 import numpy as np
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))  # the repository root
 DIR_RE = re.compile(r"suitesparse_eval_T8_(odd11|even12|matlab)_PROBE(\d+)_0_0_rhs(\d+)$")
 COST = {"odd11": 11, "even12": 12, "matlab": 12}
 ORDER = ("odd11", "even12", "matlab")

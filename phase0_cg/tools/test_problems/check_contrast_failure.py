@@ -30,7 +30,7 @@ import sys
 import numpy as np
 import torch
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "probe_robustness"))
 import check_long_probe as c  # noqa: E402
 
 PROB = "Contrast/hc_c1e6_m64"

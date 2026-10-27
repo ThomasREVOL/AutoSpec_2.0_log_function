@@ -1,6 +1,5 @@
 # Worklist tools
 
-# after
 The worklists are HTML artifacts on claude.ai (links in `CONTEXT.md`). They are edited by small
 Python scripts rather than by hand, so that labels, links and the contents stay consistent.
 

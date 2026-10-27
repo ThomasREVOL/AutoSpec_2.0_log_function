@@ -35,7 +35,7 @@ import scipy.io as sio
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))  # the repository root
 LOC = os.path.join(ROOT, "data", "SuiteSparse", "ssget", "mat")
 DIR_RE = re.compile(r"suitesparse_eval_(.+)_PROBE(\d+)_(\d+)_(\d+)_rhs(\d+)$")
 METHODS = (("Jacobi CG", "hist_rel_res"), ("AutoSpec", "hist_rel_res_autospec"),

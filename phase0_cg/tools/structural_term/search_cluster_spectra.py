@@ -47,7 +47,7 @@ import time
 import numpy as np
 import torch
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "why_autospec_wins"))
 import quick_checks_batch1 as qc  # noqa: E402  (models, probe, polynomials; puts src/ on the path)
 from solve_exact_backbone_input import gmres_right  # noqa: E402
 from evaluation.evaluation_python.autospec.inference import load_autospec_model, obtain_coefficients  # noqa: E402

@@ -37,7 +37,7 @@ import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 import torch
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "probe_robustness"))
 import check_long_probe as c  # noqa: E402  (also puts src/ on the path)
 from evaluation.evaluation_python.autospec.inference import obtain_coefficients  # noqa: E402
 from evaluation.evaluation_python import run_suitesparse_evaluation as ev  # noqa: E402

@@ -34,7 +34,7 @@ import sys
 import numpy as np
 import torch
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))  # the repository root
 sys.path.insert(0, os.path.join(ROOT, "src"))
 from evaluation.evaluation_python.autospec.inference import (  # noqa: E402
     build_model_input_from_probe, compute_spectral_probe, infer_coefficients_from_model_input)

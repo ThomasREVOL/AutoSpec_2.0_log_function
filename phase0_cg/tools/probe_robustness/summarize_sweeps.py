@@ -23,7 +23,7 @@ import re
 
 import numpy as np
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))  # the repository root
 DIR_RE = re.compile(r"suitesparse_eval_(.+)_PROBE(\d+)_(\d+)_(\d+)_rhs(\d+)$")
 
 
