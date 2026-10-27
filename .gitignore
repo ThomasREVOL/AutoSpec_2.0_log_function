@@ -43,3 +43,11 @@ struct_ablation/
 /progress_review_latex/
 /progress_review_latex.zip
 /*.png
+
+# operating-system files
+.DS_Store
+Thumbs.db
+
+# local assistant entry point (imports CONTEXT.md)
+CLAUDE.md
+
