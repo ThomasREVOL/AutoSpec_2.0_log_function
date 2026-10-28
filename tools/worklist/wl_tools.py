@@ -123,14 +123,14 @@ def rebuild(h):
     <li><a href="#todo">To do</a> <span class="cnt">{n_todo} items, in priority order (labels keep their number when items move)</span>
       <details open><summary>show the items</summary><ul class="toc-items">{"".join(gl)}</ul></details></li>
     <li><a href="#questions">Open questions</a> <span class="cnt">{len(q)}: what would change a conclusion if it turned out badly</span>
-      <details><summary>show the questions</summary><ol class="toc-items flat">{flat(q)}</ol></details></li>
-    <li><a href="#reading">Reading the findings</a> <span class="cnt">six short introductions</span></li>
-    <li><a href="#brief">Findings for the professor</a> <span class="cnt">{len(f)}, {span(f, "F")}</span>
-      <details><summary>show the findings</summary><ol class="toc-items flat">{flat(f)}</ol></details></li>
-    <li><a href="#done">Done</a> <span class="cnt">{len(d)}, grouped by line of work, oldest first in each group, each with its result</span>
       <details><summary>show the questions</summary><ol class="toc-items flat">{flat(q)}</ol></details></li>{reading}
     <li><a href="#brief">{ftitle}</a> <span class="cnt">{len(f)}, {span(f, "F")}</span>
-    </ol>'''
+      <details><summary>show the findings</summary><ol class="toc-items flat">{flat(f)}</ol></details></li>
+    <li><a href="#done">Done</a> <span class="cnt">{len(d)}, grouped by line of work, oldest first in each group, each with its result</span>
+      <details><summary>show the groups</summary><ul class="toc-items">{"".join(dl)}</ul></details></li>
+    <li><a href="#answered">Answered questions</a> <span class="cnt">{len(a)}, newest at the top</span></li>
+    <li><a href="#meetings">Meeting notes</a> <span class="cnt">{nmeet} meetings and reviews, what was said</span></li>
+  </ol>'''
     i = h.index('<ol class="toc-top">'); j = h.index("</ol>\n  <p class=\"hnote\">Numbering", i)
     h = h[:i] + toc + h[j + len("</ol>"):]
     stats = f'''<div class="strip">
