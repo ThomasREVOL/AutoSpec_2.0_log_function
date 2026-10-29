@@ -35,6 +35,7 @@ seed="${BACKBONE_SEED:-6000}"
 mlp_block="${MLP_BLOCK:-relu_mlp_norm}"
 transition="${TRANSITION:-quadratic}"
 state_norm="${STATE_NORM:-rms}"
+data_dir="${DATA_DIR:-../data/randnla/linsolve_train_datasets}"
 
 wd=0.01
 
@@ -73,4 +74,5 @@ python ./train_logm_backbone.py \
     --cond_eps ${cond_eps} \
     --cond_relative ${cond_relative} \
     --transition ${transition} \
-    --state_norm ${state_norm}
+    --state_norm ${state_norm} \
+    --data_dir ${data_dir}
