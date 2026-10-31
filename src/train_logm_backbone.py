@@ -25,6 +25,7 @@ from torch.optim.lr_scheduler import LambdaLR
 from model.model import aq_norm
 from model.logm_model import NUM_LINEAR, QuadraticBackbone
 from utils.logm_utils import pad_to, padding_mask
+from utils.plateau import in_plateau, judge as judge_plateau
 from utils.cheb_utils import chebyshev_iteration
 
 DIAG_STEPS = int(os.environ.get('AUTOSPEC_DIAG_STEPS', '0'))
@@ -437,6 +438,11 @@ def train_model():
         best_log_objective = float('-inf')
         best_epoch = -1
 
+    # the usability rule (src/utils/plateau.py): every epoch's learning rate, and the models of the
+    # plateau, kept to save its median one. A resumed run starts from the peak learning rate, and only
+    # the models after the resume are kept.
+    epoch_lrs, plateau = ([args.lr] if continue_flag else []), []
+
 
     for epoch in range(last_epoch + 1, num_epochs):
         # shuffle train dataset
@@ -636,6 +642,11 @@ def train_model():
             print(f"Held-out Evaluation: Epoch {epoch:4d} | AutoSpec Residual Error Mean: {torch.mean(autospec_residual_errors_report):.6f} | Residual Log Improvement (objective): {test_log_objective_report.item():.6f} # Failure cases: {test_num_negative_report}/{len(test_log_objective_list_report)}")
 
             
+            epoch_lrs.append(scheduler.get_last_lr()[0] if scheduler is not None else args.lr)
+            if in_plateau(epoch_lrs):
+                plateau.append((epoch, test_log_objective.item(), test_log_objective_report.item(),
+                                {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}))
+
             if test_log_objective.item() > best_log_objective:
                 best_log_objective = test_log_objective.item()
                 best_epoch = epoch
@@ -679,6 +690,18 @@ def train_model():
     with open(os.path.join(save_dir, 'best_save.json'), 'w') as _f:
         json.dump({'best_epoch': best_epoch, 'num_epochs': num_epochs, 'best_log_objective': best_log_objective,
                    'after_first_tenth': after_first_tenth}, _f, indent=2)
+
+    # the usability rule of Phase 1 (src/utils/plateau.py): no collapse in the plateau, the second half
+    # of the schedule's cool-down; plateau_model.pth is its median model, the one the next stage loads
+    verdict = judge_plateau([p[0] for p in plateau], [p[1] for p in plateau], [p[2] for p in plateau])
+    if verdict['evaluations']:
+        torch.save(plateau[verdict['index']][3], os.path.join(save_dir, 'plateau_model.pth'))
+    print(f"Plateau: epochs {verdict['first_epoch']} to {verdict['last_epoch']} ({verdict['evaluations']} evaluations; "
+          f"the cool-down starts at epoch {verdict['cooldown_first_epoch']}), {verdict['collapses']} collapses | "
+          f"median model: epoch {verdict['median_epoch']}, held-out {verdict['median_held_out']:.6f} | usable: {verdict['usable']}")
+    with open(os.path.join(save_dir, 'plateau.json'), 'w') as _f:
+        json.dump(verdict, _f, indent=2)
+
 
 if __name__ == '__main__':
     train_model()

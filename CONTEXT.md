@@ -16,7 +16,7 @@ Shenghao Yang and Michael Mahoney (supervisors), Zihang Liu (AutoSpec's author).
 
 - The plan and the decisions: https://claude.ai/artifact/6KmoHibPSvY2QXYSN6gZcH (Claude Docs).
 - The Phase 1 worklist (to-do items, questions, findings, done, meeting notes):
-  https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T67, Q15, F20, D109, A29.
+  https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T69, Q16, F22, D115, A29.
 - The Phase 0 record (everything up to 26 October): https://claude.ai/artifact/FDWSX7CJSGStZjFeczjrFx.
   Labels are never reused across the two pages.
 - Meeting transcripts and papers live outside the repository, in `../autospec_dev/Docs/`.
@@ -35,7 +35,8 @@ Shenghao Yang and Michael Mahoney (supervisors), Zihang Liu (AutoSpec's author).
    so divide by a further 2. No scaling with the condition number at first (it takes away the
    discovery). log(cA) = log A + (log c) I restores the scale.
 4. Loss: squared Frobenius norm of log A - X; each matrix's loss normalised by a baseline that
-   ignores the spectrum (Neumann-type; its exact form is to confirm with Oleg, T55); penalise the
+   ignores the spectrum: the truncated series -(B + B^2/2 + ... + B^m/m), B = I - A, with
+   m = N + 1 for a recurrence of N matrix products (settled 27 October, T55); penalise the
    recurrence wherever it does worse than that baseline.
 5. Cost: the number of matrix-matrix products. Baselines: inverse scaling and squaring with
    Newton-Schulz square roots, and Chebyshev on the probe's interval. `logm` is software, not
@@ -45,11 +46,15 @@ Shenghao Yang and Michael Mahoney (supervisors), Zihang Liu (AutoSpec's author).
 
 ## Lessons from Phase 0 that apply here
 
-- A trained model counts only if it passes the usability rule: backbone, the median of its last
-  300 held-out evaluations within 0.5 of its best; embedding, the same on its last 100, at most
-  1% of held-out samples failing at the end, `model.pth` written after the first tenth of
-  training, at least 90% of epochs completed. Report reliability (seeds passing) and quality
-  (the passing models' results) separately; never select a model on test results.
+- A trained model counts only if it passes the usability rule. Phase 1 backbones (from 30 October,
+  `src/utils/plateau.py`): no held-out collapse (log ratio below 0) in the plateau, the second
+  half of the cool-down (the epochs whose learning rate is below a tenth of its peak); the model
+  kept is the plateau's median one, `plateau_model.pth`. Phase 0's rule (median of the last 300
+  within 0.5 of the best) judged the best checkpoint, not the run (worklist D114). Embedding, for
+  now as in Phase 0: the median of its last 100 within 0.5 of its best, at most 1% of held-out
+  samples failing at the end, `model.pth` written after the first tenth of training, at least
+  90% of epochs completed. Report reliability (seeds passing) and quality (the passing models'
+  results) separately; never select a model on test results.
 - Keep the 20-epoch embedding warm-up. Train on two seeds at least.
 - State each experiment's hypothesis, and whether the run can test it, before running it.
 - Give the baselines the same spectral information the network gets; otherwise a gain from
@@ -62,7 +67,8 @@ Shenghao Yang and Michael Mahoney (supervisors), Zihang Liu (AutoSpec's author).
 ## Working rules
 
 - Changes to existing files: give exact before/after edits for Thomas to apply. New files
-  (tools, tests, new modules, scripts) may be written directly.
+  (tools, tests, new modules, scripts) may be written directly, and so may this file,
+  `CONTEXT.md`, which Claude keeps up to date itself (Thomas, 30 October).
 - Git: Thomas runs every git command. No `Co-Authored-By` lines in commit messages.
 - Never change code that a queued or running cluster job uses.
 - Local shell is Windows PowerShell 5.1: no `&&`, use `;` or `if ($?) { ... }`.
@@ -87,8 +93,16 @@ sbatch --account=students --partition=3090 --qos=qos-student --gres=gpu:1 --cpus
 - The linear-solve task is the template for the logarithm: `LinsolveBackbone` and
   `LinsolveEmbedding` (`src/model/model.py`), the layer blocks (`src/model/modules.py`),
   `compute_linsolve_loss` and the probe input (`src/utils/train_utils.py`),
-  `src/train_linsolve_backbone.py` and `src/train_linsolve_embedding.py`. The code has no
-  matrix-function task yet. A fuller map comes with T56.
+  `src/train_linsolve_backbone.py` and `src/train_linsolve_embedding.py`. The map of what the
+  logarithm reuses is `phase1_logm/CODE_MAP.md`.
+- The logarithm task so far: the quadratic transition's design, `phase1_logm/DESIGN_T57.md`;
+  `QuadraticBackbone` and the step, `src/model/logm_model.py`; padding, mask and dense applier,
+  `src/utils/logm_utils.py`; the trainer, `src/train_logm_backbone.py` (launcher
+  `src/scripts/train_logm_backbone.sh`); the usability rule, `src/utils/plateau.py`; tests,
+  `src/test/test_logm_model.py`. Job script for backbone runs: `phase1_logm/slurm/backbone.sbatch`
+  (one spectra folder per job: the cache file name has no seed). Reports and figures:
+  `phase1_logm/tools/report_backbones.py` (the rule, reliability and quality per configuration),
+  `phase1_logm/tools/step1/`.
 - Layout: `src/` is AutoSpec, and the logarithm task goes there; `src/scripts/` holds the training
   and evaluation entry points; `tools/` holds utilities for both phases (`screen_models.py`,
   `plot_training_spectra.py`, `plot_training_curves.py`, `worklist/`); `phase0_cg/` is the Phase 0
