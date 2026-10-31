@@ -11,8 +11,13 @@ It reads stdout.log, so it also judges runs trained before the trainer saved pla
 a run has a plateau.json, the two verdicts are checked against each other. Reliability (usable seeds
 out of seeds trained) and quality (the median models' held-out log ratio) are reported separately.
 
+A run with fewer held-out evaluations than its schedule has epochs (the _epochs_N of its path) is
+unfinished: it has no plateau yet, so it is not judged and is left out of the reliability. The log
+cannot tell a job still training from one that stopped. A copied log's name has no number of epochs,
+so a copied log is judged as it is.
+
     python phase1_logm/tools/report_backbones.py [--root DIR]
-    python phase1_logm/tools/report_backbones.py --check RUN_DIR    (exit 0 usable, 1 not usable, 2 no log)
+    python phase1_logm/tools/report_backbones.py --check RUN_DIR    (exit 0 usable, 1 not usable, 2 no log, 3 unfinished)
 
 --root is searched for stdout.log files: the checkpoint folder on the cluster, or a copy of the logs
 named like quadratic_seed_6000_stdout.log.
@@ -59,8 +64,12 @@ def read_run(path):
         if in_plateau(lrs):
             plateau.append(e)
     verdict = judge(plateau, [selection[e] for e in plateau], [held_out[e] for e in plateau])
-    # the Chebyshev polynomial of the same degree on the exact interval, on the run's own test set
+    # Chebyshev with the same number of matrix products, on the exact interval, on the run's own test set
     verdict.update(epochs=len(epochs), final=held_out[epochs[-1]], cheb=cheb)
+    # fewer held-out evaluations than the schedule's epochs: no plateau yet, so no verdict
+    schedule = schedule_epochs(path)
+    if schedule and len(held_out) < schedule:
+        verdict.update(usable=False, unfinished=(len(held_out), schedule))
     saved = os.path.join(os.path.dirname(path), 'plateau.json')
     if os.path.exists(saved):
         with open(saved) as f:
@@ -69,14 +78,23 @@ def read_run(path):
     return verdict
 
 
+def schedule_epochs(path):
+    """The schedule's number of epochs, from the _epochs_N segment of the run's path; None for a copied log."""
+    m = re.search(r'_epochs_(\d+)/', path.replace(os.sep, '/'))
+    return int(m.group(1)) if m else None
+
+
 def label(path):
     p = path.replace(os.sep, '/')
     arm, seed = re.search(r'(quadratic|linear)_', p), re.search(r'seed_(\d+)', p)
     steps = re.search(r'iter_(\d+)_', p)
+    norm = re.search(r'iter_\d+_(?:quadratic|linear)_([a-z0-9]+)_norm_', p)
     name = os.path.basename(p)
     if name != 'stdout.log':           # a copied log: its file name says what it is
         return name.replace('_stdout.log', '')
-    return '%s T=%s seed %s' % (arm.group(1) if arm else '?', steps.group(1) if steps else '?', seed.group(1) if seed else '?')
+    return '%s T=%s, %s, %s epochs, seed %s' % (arm.group(1) if arm else '?', steps.group(1) if steps else '?',
+                                              norm.group(1) if norm else '?', schedule_epochs(p) or '?',
+                                              seed.group(1) if seed else '?')
 
 
 def check(run_dir):
@@ -84,6 +102,10 @@ def check(run_dir):
     if v is None:
         print("PLATEAU CHECK  %s\n  no evaluation in stdout.log, so the run cannot be judged" % run_dir)
         return 2
+    if 'unfinished' in v:
+        print("PLATEAU CHECK  %s\n  unfinished: %d of %d epochs evaluated, so the run has no plateau yet" % ((run_dir,) + v['unfinished']))
+        print("  verdict   UNFINISHED")
+        return 3
     print("PLATEAU CHECK  %s" % run_dir)
     print("  plateau epochs %d to %d (%d evaluations), %d collapses; median model: epoch %d, held-out %.3f"
           % (v['first_epoch'], v['last_epoch'], v['evaluations'], v['collapses'], v['median_epoch'], v['median_held_out']))
@@ -94,7 +116,7 @@ def check(run_dir):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--root', default=os.path.join(ROOT, 'checkpoints', 'randnla', 'logm_backbone'))
-    ap.add_argument('--check', metavar='RUN_DIR', help='judge one run directory; exit 0 usable, 1 not usable, 2 no log')
+    ap.add_argument('--check', metavar='RUN_DIR', help='judge one run directory; exit 0 usable, 1 not usable, 2 no log, 3 unfinished')
     a = ap.parse_args()
     if a.check:
         raise SystemExit(check(a.check))
@@ -105,26 +127,32 @@ def main():
             if name.endswith('stdout.log'):
                 v = read_run(os.path.join(d, name))
                 if v is not None:
-                    rows.append((label(os.path.join(d, name)), v))
+                    rows.append((label(os.path.join(d, name)), os.path.join(d, name), v))
     if not rows:
         print("no runs with evaluations under %s" % a.root)
         return
     print("%-46s %7s %13s %6s %9s %10s %9s %8s %7s  %s" % ('run', 'epochs', 'plateau', 'evals', 'collapses', 'median at', 'held-out', 'final', 'x Cheb', 'verdict'))
-    for name, v in sorted(rows):
+    for name, _, v in sorted(rows):
+        if 'unfinished' in v:
+            print("%-46s %7d %13s %6s %9s %10s %9s %8.3f %7s  unfinished (%d of %d epochs)" % (
+                (name, v['epochs'], '', '', '', '', '', v['final'], '') + v['unfinished']))
+            continue
         agree = '' if 'agrees' not in v else ('  (plateau.json agrees)' if v['agrees'] else '  (DISAGREES with plateau.json)')
         print("%-46s %7d %6d to %4d %6d %9d %10d %9.3f %8.3f %7.1f  %s%s" % (
             name, v['epochs'], v['first_epoch'], v['last_epoch'], v['evaluations'], v['collapses'], v['median_epoch'],
             v['median_held_out'], v['final'], v['median_held_out'] / v['cheb'], 'usable' if v['usable'] else 'NOT usable', agree))
 
-    # one configuration = the runs that differ only by their seed
+    # one configuration = the runs that differ only by their seed: the same path once the seed is taken out
     groups = {}
-    for name, v in rows:
-        groups.setdefault(re.sub(r'[ _]?seed[ _]\d+', '', name), []).append(v)
+    for name, path, v in rows:
+        key = re.sub(r'seed_\d+', '', path.replace(os.sep, '/'))
+        groups.setdefault(key, (re.sub(r'[ _,]*seed[ _]\d+', '', name), []))[1].append(v)
     print("\n%-40s %12s   %s" % ('configuration', 'reliability', 'quality: median model of the usable seeds, held-out log ratio'))
-    for key, vs in sorted(groups.items()):
-        usable = sorted(v['median_held_out'] for v in vs if v['usable'])
-        print("%-40s %5d of %-4d   %s" % (key, len(usable), len(vs), ', '.join('%.2f' % x for x in usable) or '-'))
-
+    for config, vs in sorted(groups.values(), key=lambda g: g[0]):
+        done = [v for v in vs if 'unfinished' not in v]
+        usable = sorted(v['median_held_out'] for v in done if v['usable'])
+        waiting = '   (%d unfinished, not counted)' % (len(vs) - len(done)) if len(done) < len(vs) else ''
+        print("%-40s %5d of %-4d   %s%s" % (config, len(usable), len(done), ', '.join('%.2f' % x for x in usable) or '-', waiting))
 
 if __name__ == '__main__':
     main()

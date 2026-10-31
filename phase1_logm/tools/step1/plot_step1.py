@@ -8,8 +8,8 @@ same training spectra, sketches and starting networks in both arms). Rows, shari
      Neumann residual, averaged over the held-out spectra. Higher is better; below 0 the residual
      exceeds 1 (a collapse). Symmetric log scale, so that collapses show. The shaded band is the
      plateau of the Phase 1 usability rule (src/utils/plateau.py, the second half of the cool-down),
-     the dot each run's median model in it. The dashed line is the Chebyshev polynomial of the same
-     degree on the exact interval.
+     the dot each run's median model in it. The dashed line is Chebyshev with the same number of
+     matrix products, on the exact interval.
   2. collapses: the number of held-out evaluations below 0 in each 50 epochs, one bar per seed.
   3. the training loss as logged (per epoch, the median of the logged values), log scale.
   4. the learning rate, the same schedule in every run.
@@ -192,7 +192,7 @@ def main():
     handles = [Line2D([], [], color=colour[s], linewidth=2, label='seed %d' % s) for s in seeds]
     handles += [Line2D([], [], color=INK2, marker='o', linestyle='none', markersize=8, label='median model of the plateau'),
                 Patch(facecolor=BAND, edgecolor='none', label='plateau: second half of the cool-down'),
-                Line2D([], [], color=INK2, linewidth=1.2, linestyle=(0, (5, 3)), label='Chebyshev of the same degree')]
+                Line2D([], [], color=INK2, linewidth=1.2, linestyle=(0, (5, 3)), label='Chebyshev, same number of matrix products')]
     fig.legend(handles=handles, loc='upper left', bbox_to_anchor=(0.065, 0.945), ncol=len(handles), frameon=False,
                fontsize=9, labelcolor=INK2, handlelength=2.2)
     fig.text(0.065, 0.985, 'Step 1: the quadratic transition against its linear arm, 10 matrix products each',

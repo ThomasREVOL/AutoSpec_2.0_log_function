@@ -73,6 +73,14 @@ Shenghao Yang and Michael Mahoney (supervisors), Zihang Liu (AutoSpec's author).
 - Never change code that a queued or running cluster job uses.
 - Local shell is Windows PowerShell 5.1: no `&&`, use `;` or `if ($?) { ... }`.
 
+## Parallel sessions
+
+Several Claude Code conversations may run at once on this repository, each with a role:
+`sessions/head.md` (discussion, decisions, `CONTEXT.md`), `sessions/code.md` (new code, tests,
+before/after edits), `sessions/records.md` (the worklist and the weekly decks). One writer per file
+or page. Sessions do not see each other's conversations: each finished task gets an entry at the top
+of `sessions/HANDOFF.md`, and tasks pass between sessions by message (`SendMessage`) or through Thomas.
+
 ## Cluster (Telecom Paris)
 
 - `ssh revol-24@gpu-gw.enst.fr`; this repository is at `~/autospec_project/AutoSpec_2.0_log_function`,
