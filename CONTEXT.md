@@ -16,7 +16,7 @@ Shenghao Yang and Michael Mahoney (supervisors), Zihang Liu (AutoSpec's author).
 
 - The plan and the decisions: https://claude.ai/artifact/6KmoHibPSvY2QXYSN6gZcH (Claude Docs).
 - The Phase 1 worklist (to-do items, questions, findings, done, meeting notes):
-  https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T69, Q16, F22, D115, A29.
+  https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T71, Q16, F22, D116, A29.
 - The Phase 0 record (everything up to 26 October): https://claude.ai/artifact/FDWSX7CJSGStZjFeczjrFx.
   Labels are never reused across the two pages.
 - Meeting transcripts and papers live outside the repository, in `../autospec_dev/Docs/`.
@@ -44,6 +44,21 @@ Shenghao Yang and Michael Mahoney (supervisors), Zihang Liu (AutoSpec's author).
 6. Accuracy: train several models at different targets; does a looser target buy a shorter
    recurrence?
 
+## Decisions since (Thomas)
+
+- 30 October: the usability rule for Phase 1 backbones (below, and worklist D114).
+- 31 October: quadratic backbone runs use a 400-epoch schedule (`BACKBONE_EPOCHS=400`): the quadratic
+  arm reaches its level within the first fifth of training, and four seeds at 400 epochs gave the
+  same level as 1300 epochs, all usable, in a third of the time (worklist D115). A choice for speed,
+  not evidence of better reliability. The linear backbone's 1300 epochs are unchanged.
+- 31 October, step 2's two open choices:
+  - The penalty of decision 4 is per matrix: on each matrix where the recurrence's error is larger
+    than the series', a penalty growing quadratically with the excess (no exponential). The
+    per-eigenvalue form is the first variant to try.
+  - A collapse in step 2: an evaluation in which more than 1% of the held-out matrices are worse
+    than the series (error ratio above 1). The rest of the usability rule is unchanged. Step 1's
+    line carried over (worse than returning zero) was considered and not chosen.
+
 ## Lessons from Phase 0 that apply here
 
 - A trained model counts only if it passes the usability rule. Phase 1 backbones (from 30 October,
@@ -69,6 +84,8 @@ Shenghao Yang and Michael Mahoney (supervisors), Zihang Liu (AutoSpec's author).
 - Changes to existing files: give exact before/after edits for Thomas to apply. New files
   (tools, tests, new modules, scripts) may be written directly, and so may this file,
   `CONTEXT.md`, which Claude keeps up to date itself (Thomas, 30 October).
+- Do not stack edits: while edits given to Thomas are still unapplied, a session that finds more
+  tells him what is pending and stops until he has applied them (Thomas, 31 October).
 - Git: Thomas runs every git command. No `Co-Authored-By` lines in commit messages.
 - Never change code that a queued or running cluster job uses.
 - Local shell is Windows PowerShell 5.1: no `&&`, use `;` or `if ($?) { ... }`.
