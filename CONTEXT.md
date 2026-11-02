@@ -16,7 +16,7 @@ Shenghao Yang and Michael Mahoney (supervisors), Zihang Liu (AutoSpec's author).
 
 - The plan and the decisions: https://claude.ai/artifact/6KmoHibPSvY2QXYSN6gZcH (Claude Docs).
 - The Phase 1 worklist (to-do items, questions, findings, done, meeting notes):
-  https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T71, Q16, F22, D116, A29.
+  https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T72, Q16, F23, D119, A29.
 - The Phase 0 record (everything up to 26 October): https://claude.ai/artifact/FDWSX7CJSGStZjFeczjrFx.
   Labels are never reused across the two pages.
 - Meeting transcripts and papers live outside the repository, in `../autospec_dev/Docs/`.
@@ -51,6 +51,9 @@ Shenghao Yang and Michael Mahoney (supervisors), Zihang Liu (AutoSpec's author).
   arm reaches its level within the first fifth of training, and four seeds at 400 epochs gave the
   same level as 1300 epochs, all usable, in a third of the time (worklist D115). A choice for speed,
   not evidence of better reliability. The linear backbone's 1300 epochs are unchanged.
+  Measured since (2 November): 26 of 26 seeds usable at 400 epochs (D117); seed 6000, not usable
+  at 1300, is usable at 400 with the same spectra and starting network (D116); but 13 of the 26
+  still collapse after start-up and recover before the plateau, the latest at epoch 335 (F22).
 - 31 October, step 2's two open choices:
   - The penalty of decision 4 is per matrix: on each matrix where the recurrence's error is larger
     than the series', a penalty growing quadratically with the excess (no exponential). The
@@ -58,6 +61,14 @@ Shenghao Yang and Michael Mahoney (supervisors), Zihang Liu (AutoSpec's author).
   - A collapse in step 2: an evaluation in which more than 1% of the held-out matrices are worse
     than the series (error ratio above 1). The rest of the usability rule is unchanged. Step 1's
     line carried over (worse than returning zero) was considered and not chosen.
+- 2 November, step 2's design choices (for `phase1_logm/DESIGN_STEP2.md`):
+  - In training, the norm estimate is simulated as the largest eigenvalue times a random factor in
+    [1 - eps, 1 + eps] with eps = 0.5, and A is divided by twice it: the largest eigenvalue lands
+    anywhere in (1/3, 1). This replaces step 1's random scale factor.
+  - The state is rescaled (`rms`) after every step except the last, so the output keeps its size.
+  - Step 1's training spectra are kept; harder spectra are tested later, on the logarithm objective.
+  - The target is log(A) as a matrix, not log(A)b (reaffirmed), so the linear arm's matrix-vector
+    shortcut does not count in the comparison.
 
 ## Lessons from Phase 0 that apply here
 

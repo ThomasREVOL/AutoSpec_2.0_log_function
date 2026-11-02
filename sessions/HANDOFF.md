@@ -3,6 +3,142 @@
 Newest first. One entry per finished task: the date, the session, what changed (files, artifact
 versions), and what it waits on. Every session reads this before relying on another's work.
 
+## 2 November, records (4): questions slide, step 2 decisions
+
+- Deck version 38 (id `1793646440-9aca`), ten slides; the deck for 3 November is complete.
+  - New slide 10, "Questions for you", dark, four cards, with short context on the slide and the
+    head's full text in the notes:
+    - Q1, decided unless you object: the per-matrix penalty;
+    - Q2, decided unless you object: scaling with ε = 0.5, rescaling after every step but the last,
+      step 1's spectra for now;
+    - Q3, your view: training stability, the rule and the schedule (F22, D114, D115, D117);
+    - Q4, your view: check step 1 against Newton-Schulz, or go straight to T62.
+    - The notes also record that log(A)b was dropped.
+  - Slide 8: the vector row is marked "(not our target)"; the matrix-vector shortcut is out of the
+    headline; a note says the target is log(A) as a matrix (Thomas, reaffirmed 2 November).
+  - No long dashes on any slide (checked).
+- Worklist version 18 (id `1793646514-28dc`), Thomas's decisions of 2 November:
+  - T60: ε = 0.5 with the simulated estimate, which puts A's largest eigenvalue between 1/3 and 1
+    and replaces step 1's random factor; step 1's spectra kept, harder spectra later (T66). The old
+    "to decide" is marked.
+  - T61: the state is rescaled after every step except the last.
+  - D118: the target is log(A) as a matrix, not log(A)b (reaffirmed).
+  - Where things stand: the three decisions; DESIGN_STEP2.md being written by the head.
+- No new labels. Next free labels: T72, Q16, F23, D119, A29. D118 was used for T71 (the head's
+  message still listed D118 as free).
+
+## 2 November, records (3): inference cost recorded
+
+- Worklist version 17 (id `1793646284-50c6`): T71 closed as **D118**.
+  - Time table (n = 1024 to 4096) and the ratios: quadratic over a minimal linear step 1.2 to 1.3
+    at large n; linear on one vector 230 to 250 times faster at n = 4096.
+  - Precision table: float64 about 1e-13 for both; float32 about one digit more lost by the
+    quadratic arm.
+  - Verdict: the hypothesis stated before measuring holds. Limits and sources included.
+  - Every number was checked against `phase1_logm/results/inference_time.md` and
+    `inference_precision.md`.
+  - "Where things stand" now gives the result.
+- Deck version 37 (id `1793646287-1ca6`), slide 8 "What the quadratic transition costs at inference":
+  - New headline: "... for 1.2 times the time at large n; it gives up the matrix-vector shortcut and
+    loses about one digit more in float32".
+  - The time row gives n = 4096 values in float64 and float32; the precision row gives medians. The
+    footer links D118.
+  - The notes carry the TIME and PRECISION sections.
+  - The residual row keeps the log values (0.759 against 0.944 and 0.952). Code's "0.75 against
+    0.96" is the median over its 20 test matrices, and is in the notes.
+- Labels used: D118. Next free labels: T72, Q16, F23, D119, A29.
+- Waits on: the questions slide from the head.
+
+## 2 November, code: inference cost of the quadratic transition (T71, Parts A and B)
+
+- From `sessions/tasks/2026-11-02_inference_cost.md`. New files only, nothing for Thomas to apply.
+- Part A, time: `phase1_logm/tools/inference/time_recurrence.py` wrote
+  `phase1_logm/results/inference_time.md`. It times 10 steps on one CPU (i7-12700H, 14 threads,
+  torch 2.5.0) with random coefficients, at n = 256 to 4096, float64 and float32.
+  - At n = 2048 to 4096 the quadratic step takes 1.18 to 1.34 times a dedicated linear step's time,
+    and both stay within 1.1 to 1.8 times 10 bare products. At n = 4096 in float64: 9.1 s, 7.7 s and
+    6.8 s.
+  - The linear arm applied to one vector is 230 to 254 times faster at n = 4096.
+  - Below n of about 1000, the n-squared work and per-operation overheads dominate.
+  - The first run was redone: its linear version did an extra product, and its methods were timed
+    one after another, so heating penalised the later ones.
+- Part B, precision: `phase1_logm/tools/inference/dense_precision.py` wrote
+  `phase1_logm/results/inference_precision.md` (and `.csv`). Six models, copied by Thomas to
+  `job_summary/2026-11-02/inference_ckpts/` (with `index.txt`, their cluster paths):
+  - the 400-epoch quadratic seeds 8000, 8300 and 9900 (`plateau_model.pth`);
+  - the 1300-epoch quadratic seed 7000 and linear seeds 6000 and 7000 (`final_model.pth`).
+  Each ran on 20 dense matrices at the training sizes 100 to 2000, against the eigenvalue result in
+  float64. Relative error, median:
+  - float64: linear 6e-15 to 8e-15, quadratic 3e-14 to 5e-14;
+  - float32: linear 1.5e-6 to 3e-6, quadratic 5.5e-6 to 1e-5 (worst 5e-5, at n = 2000).
+  The hypothesis holds: float64 is exact; in float32 the quadratic arm loses about one digit more,
+  and the residual is unchanged to 4 digits.
+- Both parts went to the head and to Records. Records has filled slide 8 (deck version 36 for the
+  precision row) and closes T71.
+
+## 2 November, records (2): deck order
+
+- Deck version 35 (id `1793645680-e833`). At Thomas's request the usability rule moved to slide 5,
+  right after step 1's result, because the slides after it use "usable" and "plateau".
+- New order: cover, plan, transition, result, rule (5), why 400 epochs (6), reliability (7),
+  inference cost (8), next (9). Page numbers and slide 4's note updated to match.
+- The questions slide, when the head sends it, goes after "Next" as slide 10.
+
+## 2 November, records: reliability at 400 epochs, inference cost, next steps
+
+- From `sessions/tasks/2026-11-02_reliability_400.md` (Parts 2 and 3) and
+  `sessions/tasks/2026-11-02_inference_cost.md` (Part C).
+- Worklist version 15 (id `1793644730-151d`):
+  - T69 closed as **D116**: the four-run table, the reading ("both played a part"), the one-seed
+    limit.
+  - T70 closed as **D117**: 26 of 26 usable, below 10.9%, the 0.9%, quality 11.7 to 13.2 times
+    Chebyshev, the limit.
+  - New finding **F22** "Collapses at 400 epochs", placed after F20 (it qualifies F20's reliability):
+    13 of 26 collapse after start-up, the latest at epoch 335, none in a plateau, with the per-seed
+    counts.
+  - F20's reliability line: 1 of 2 at 1300, 26 of 26 at 400 (28 of 28 with the reruns).
+  - Q15: F22's numbers in a "2 November" paragraph. "The outlier" is kept but marked "corrected 2
+    November, below": seed 6000 is the most collapse-prone of 28 runs, with four seeds close.
+  - D115's m line: "reliability measured since: 26 of 26 (D117)".
+  - Where things stand, 2 November: step 1 done; next, step 2 and its design note.
+- Worklist version 16 (id `1793645218-e02f`): new to-do **T71** "Inference cost of the quadratic
+  transition", after T10. It has the construction table, the residuals (0.759 against 0.944 and
+  0.952, Chebyshev 0.946), and Part B's hypothesis stated before measuring. Linked from "Where things
+  stand".
+- Labels used: D116, D117, F22, T71. Next free labels: T72, Q16, F23, D118, A29.
+- Deck version 34 (id `1793644929-f6cb`), nine slides:
+  - Slide 5 "Why 400 epochs": notes corrected ("in T68's four seeds"; reliability points to the
+    next slide).
+  - Slide 6 "Reliability at 400 epochs": new, with Code's `step1_reliability_400.png` (1120 x 768,
+    right) and three numbers (26 of 26, 13 of 26, 11.7 to 13.2).
+  - Slide 7 "What the quadratic transition costs at inference": new; a table whose time and
+    dense-precision rows say "not measured yet".
+  - Slide 9 "Next: step 2": new.
+  - Slide 4: headline now says "At 1300 epochs"; a SINCE note was added.
+  - Cover notes: brought up to date.
+  - No summary slide exists (Thomas removed it on 30 October), so nothing to update there.
+  - The rule slide is now 8.
+- Waits on:
+  - the questions slide (the head sends it today, after the step 2 design note);
+  - Code's Parts A and B (time, dense precision), which fill slide 7's last two rows and close T71.
+
+## 2 November, code: the reliability figure
+
+- From `sessions/tasks/2026-11-02_reliability_400.md`, Part 1. Two new files, nothing for Thomas
+  to apply:
+  - `phase1_logm/tools/step1/plot_collapses.py`; its command is in the docstring, and the defaults
+    draw the figure: `python phase1_logm/tools/step1/plot_collapses.py`;
+  - `phase1_logm/results/step1_reliability_400.png` (2100 x 1440).
+- The figure: one row per run, a tick at each held-out collapse on the fraction of training, each
+  row's start-up, cool-down and plateau shaded, and its collapses after start-up at the right end.
+  The 26 seeds of T70 are sorted by those counts; seed 6000 and seed 7000 follow, each at 1300 and at
+  400 epochs. On the right, each median model in times Chebyshev: a dot if usable, a cross if not.
+  One hue; only seed 6000 at 1300 epochs is in the accent.
+- Verdicts and median models come from `report_backbones.read_run`, the held-out values from its
+  `HELD` pattern. Every number in the task file was re-measured and holds: 13 of 26, 175 collapses
+  after start-up, seed 10000's last at epoch 335, the T69 table.
+- Records told (as autospec-2-0-log-function-84); the head too.
+
 ## 31 October, records (7): T70 and the step 2 decisions
 
 - Worklist version 14 (id `1793441144-f3d3`):
