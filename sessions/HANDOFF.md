@@ -3,6 +3,88 @@
 Newest first. One entry per finished task: the date, the session, what changed (files, artifact
 versions), and what it waits on. Every session reads this before relying on another's work.
 
+## 2 November, records (8): slide 3's notes restructured
+
+- Deck version 66 (id `1793664657-8739`), Thomas's request. Slide 3's notes only; the slide is
+  unchanged.
+  - New section REJECTED (DECIDED, NOT PENDING): no normalisation (decision 4, 27 October) and no
+    exponential penalty (31 October), each with its reason. They used to read "Not chosen", which
+    Thomas took for "not chosen yet".
+  - WHAT IS OPEN is now "AVERAGE r OR log r?": what the choice is, then the log form as proposed
+    for now (DESIGN_STEP2 §3, Thomas to confirm, with μ = 1) and three reasons, then the measurement
+    that settles it. The "scale of r" wording is gone.
+- No facts added beyond the design note, the brief and the earlier notes.
+
+## 2 November, records (7): the Paterson-Stockmeyer note
+
+- From `sessions/tasks/2026-11-02_paterson_stockmeyer_note.md`; numbers from
+  `phase1_logm/results/step1_chebyshev_ps.md`. Written "Paterson-Stockmeyer" with a hyphen everywhere
+  new (no long dashes).
+- Worklist version 20 (id `1793658425-7259`):
+  - New finding **F23** "Chebyshev with Paterson-Stockmeyer", placed after F20: the method, the table
+    (degree 10 / 25 / 36: 12.0 / 64.7 / 127.1, residual 0.948 / 0.815 / 0.715), 1.18 times (1.11 to
+    1.24) and 1.21 for seed 7000, the residual comparison, the eigenvalue-level limit, the step 2
+    remark, Thomas's decision to keep the degree-10 reference, the sources.
+  - T62: "about 2√m products for degree m" is now "degree s² for 2s − 2 matrix products, so degree 36
+    for 10", linked to F23.
+  - Not in the brief: F20 ends with one sentence pointing to F23.
+- Deck version 64 (id `1793658565-d310`):
+  - Slide 5: the visible line under the D114 line; F23 in the footer. Notes: THE CHEBYSHEV COMPARISON
+    rewritten and PATERSON-STOCKMEYER added. This also corrects my wrong "about degree 25 with 10".
+  - Slide 9: small print "(… 0.946; at degree 36 with Paterson-Stockmeyer, about 0.72, slide 5)";
+    F23 in the footer; the notes bullet after the residual one.
+  - Slides 7, 8 and 10: the pointer bullet, first under "If asked".
+  - Notes limit (4000 characters): the brief's slide 5 notes came to about 4900. The new bullets are
+    shortened (no fact dropped except that the "on one vector" point is said once, in THE CHEBYSHEV
+    COMPARISON). Slide 5's OPEN (Q15) section moved unchanged to the end of slide 8's notes, after its
+    Q15 limit bullet. Slide 9's caveat bullet now points to slide 5's notes for Newton-Schulz.
+- Label used: F23. Next free: T72, Q16, F24, D119, A29 (CONTEXT.md still says F23).
+
+## 2 November, records (6): the loss slide; deck notes reorganised
+
+- Deck version 61 (id `1793656730-90eb`), eleven slides.
+  - New slide 3, "The loss" (`loss`), from `sessions/tasks/2026-11-02_loss_forms_slide.md` with the
+    head's update: a "Fixed" band (the series s, then r per matrix); three cards (log form, proposed;
+    plain form; per eigenvalue, variant); "To choose: the spread of r, measured before the runs.
+    μ = 1 to start."; footer T61, D110. Notes as in the brief, with the four points from slide 2's old
+    notes under "If asked" of WHAT IS FIXED. One merge: "after scaling log λ runs from 0 to about
+    −15" is said once (in "Expect"), and the "no normalisation" bullet no longer repeats it.
+  - Slide 2: the series, r and loss lines removed ("Loss: Frobenius, relative to the truncated
+    series" kept); its notes section LOSS AND ITS SERIES is now "LOSS: See next slide".
+  - deck.json: `loss` after `plan`; s2 reads "The plan of 27 October, the loss and the quadratic
+    transition". Page numbers 4 to 11 after it; the result slide's "(slides 6 and 7)" is now
+    "(slides 7 and 8)".
+  - Thomas's request: the result slide's notes have a new section, THE CHEBYSHEV COMPARISON: fair at
+    equal matrix-matrix products for log(A) as a matrix; on one vector (f(A)b, CG) it flatters the
+    quadratic arm (10 matrix-vector products against 10 matrix-matrix products); if asked,
+    Paterson-Stockmeyer reaches about degree 25 with 10 matrix products (T62), and Newton-Schulz is
+    the matrix-product method for a linear solve (question 4).
+- Deck version 63 (id `1793658222-c853`), Thomas's request: slide 3's notes say why the penalty is
+  per matrix. The reason is T61's (31 October): per eigenvalue would tie the recurrence to the series
+  near λ = 1, where the series is nearly exact. Under "If asked", the series' error by eigenvalue,
+  computed for the notes: about 1e-13 at λ = 0.9, 4e-5 at 0.5, 0.16 at 0.1, 12 at log λ = −15.
+- Earlier the same day, at Thomas's request (no entry then): deck version 58 reorganised every
+  slide's notes (the slide's points first, then "If asked:"); version 59 put the loss formula on
+  slide 2, now moved to slide 3.
+- Still open: slide 10 says "two seeds each" for step 2's runs, against DESIGN_STEP2 §8 (four
+  quadratic seeds, two linear), to confirm by Thomas.
+- No labels used.
+
+## 2 November, records (5): Phase 0's rule on the 17 Phase 0 runs
+
+- Asked by Thomas in a comment on slide 5 of the deck: how many Phase 0 runs are usable under the
+  old rule. Answer: 9 of 17 under Phase 0's rule (F14), against 12 of 17 under D114.
+- Method: the backbone rule of `tools/screen_models.py` (`parse_log`, `backbone_quality`: the median
+  of the last 300 held-out evaluations within 0.5 of the best), applied to the 17 logs in
+  `job_summary/2026-10-30/phase0_backbone_logs/`. Read-only; no code changed.
+- Results: all nine also had their last best save after the first tenth of training. The 8 failures
+  have gaps of 0.77 to 927, and seed 6100 also had its last best save at epoch 127. One run passes
+  narrowly: spike 0.9, seed 9400, with a gap of 0.4997.
+- Deck version 47 (id `1793648476-d0bd`): slide 5 shows "9 of 17 under Phase 0's rule" under
+  "12 of 17"; the details are in the notes. The comment thread is replied to and resolved.
+- Worklist version 19 (id `1793648524-b65a`): F21 now has the same comparison and its source.
+- No labels used.
+
 ## 2 November, records (4): questions slide, step 2 decisions
 
 - Deck version 38 (id `1793646440-9aca`), ten slides; the deck for 3 November is complete.

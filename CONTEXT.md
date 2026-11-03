@@ -16,7 +16,7 @@ Shenghao Yang and Michael Mahoney (supervisors), Zihang Liu (AutoSpec's author).
 
 - The plan and the decisions: https://claude.ai/artifact/6KmoHibPSvY2QXYSN6gZcH (Claude Docs).
 - The Phase 1 worklist (to-do items, questions, findings, done, meeting notes):
-  https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T72, Q16, F23, D119, A29.
+  https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T72, Q16, F24, D119, A29.
 - The Phase 0 record (everything up to 26 October): https://claude.ai/artifact/FDWSX7CJSGStZjFeczjrFx.
   Labels are never reused across the two pages.
 - Meeting transcripts and papers live outside the repository, in `../autospec_dev/Docs/`.
@@ -54,6 +54,7 @@ Shenghao Yang and Michael Mahoney (supervisors), Zihang Liu (AutoSpec's author).
   Measured since (2 November): 26 of 26 seeds usable at 400 epochs (D117); seed 6000, not usable
   at 1300, is usable at 400 with the same spectra and starting network (D116); but 13 of the 26
   still collapse after start-up and recover before the plateau, the latest at epoch 335 (F22).
+  Replaced for new runs by 1300 epochs (meeting of 3 November, point 5).
 - 31 October, step 2's two open choices:
   - The penalty of decision 4 is per matrix: on each matrix where the recurrence's error is larger
     than the series', a penalty growing quadratically with the excess (no exponential). The
@@ -69,6 +70,46 @@ Shenghao Yang and Michael Mahoney (supervisors), Zihang Liu (AutoSpec's author).
   - Step 1's training spectra are kept; harder spectra are tested later, on the logarithm objective.
   - The target is log(A) as a matrix, not log(A)b (reaffirmed), so the linear arm's matrix-vector
     shortcut does not count in the comparison.
+  - The Chebyshev references keep their form, one degree per matrix product (degree 10 in step 1's
+    trainer, 11 in step 2's design), and the ratios to them stay as reported. Paterson-Stockmeyer
+    reaches degree 36 with the same 10 matrix products (127 on step 1's objective, the quadratic arm
+    about 1.2 times that; worklist F23, `phase1_logm/results/step1_chebyshev_ps.md`); this is shown as a
+    note in the deck. The same remark applies to the series of decision 4 (degree 11); nothing changed for now.
+
+## Meeting of 3 November (Oleg, Shenghao, Michael until 57 minutes)
+
+Transcript: `Meeting transcript - 2026-11-03.md` (repository root for now). Implementation choices are
+Thomas's; a change to an earlier decision is announced to the supervisors with its reason.
+
+1. Step 1 is not closed until it is compared with matrix-product methods for the inverse (Oleg:
+   "we absolutely have to", there might be an error or a non-optimality): Newton-Schulz, the Neumann
+   series of degree 1024, and an optimal composition of low-degree polynomials in the style of Polar
+   Express (Shenghao); keep Chebyshev for the analysis. Compare at matched cost and matched degree.
+2. Oleg's theory question: what guarantee does Newton's iteration (a polynomial of degree 2^d) give
+   compared with the optimal polynomial of degree 2^d; how should the speedup depend on the condition
+   number? Then measure the speedup by condition number (is it uniform?), test on ill-conditioned
+   matrices (condition number about 1e4, and up to 1e6), and only then decide whether to weight the
+   training matrices by condition number.
+3. Robustness target (Oleg): fewer than 0.1% of matrices where the algorithm does not beat the
+   truncated series.
+4. The reference in a loss must be spectrum-agnostic (Oleg: not Chebyshev). Shenghao: for the
+   quadratic arm, the reference should be of the same kind (a Newton-Schulz-type recurrence, or a
+   series of comparable degree), so that the ratio means something.
+5. New experiments run at 1300 epochs (Oleg): do not optimise training now. This replaces the
+   400-epoch schedule of 31 October for the step 1 comparisons, the condition-number study and the
+   robustness test (points 1 to 3; new quadratic seeds 8000 to 8300 at 1300). Once those are done,
+   step 2 starts, and may go back to fewer epochs depending on how it trains (Thomas).
+6. Next meeting: the quadratic transition in block-matrix form (transition operators as in the
+   paper), to see which coefficients could be removed.
+7. Later, after the logarithm (Michael, Shenghao, Oleg): the framing as a template for dense linear
+   algebra with approximate primitives; a learned correction around approximate square roots (PRISM),
+   which is also step 3's backup; certificates for each box; formalization as a final section.
+8. Admin: send every meeting transcript to Shenghao (this one sent); Oleg asked Thomas to ask Michael
+   about the proposals' funding (not urgent).
+
+Tasks: `sessions/tasks/2026-11-03_step1_baselines.md` (Code: 1300-epoch runs, the comparisons, the
+condition-number study, robustness, coefficients) and `sessions/tasks/2026-11-03_meeting_record.md`
+(Records: the worklist and next week's slides). The theory note for Oleg (point 2) is the head's.
 
 ## Lessons from Phase 0 that apply here
 
