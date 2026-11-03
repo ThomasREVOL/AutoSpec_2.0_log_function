@@ -3,6 +3,198 @@
 Newest first. One entry per finished task: the date, the session, what changed (files, artifact
 versions), and what it waits on. Every session reads this before relying on another's work.
 
+## 3 November, code: step 1 against the 0.1% target (baselines task, Part D)
+
+- New tool `phase1_logm/tools/step1/robustness.py`, about 50 s.
+- Results in `phase1_logm/results/step1_robustness.md`, with the failing matrices in
+  `step1_robustness_failures.csv`. The per-matrix CSV (14 MB) is in `job_summary/2026-11-03/`.
+- Hypotheses stated before the run, in the file.
+- Test sets, freshly seeded: 10,240 spectra at dimension 1000, and 2,048 at each training size.
+- **Failures below the series** (score below 1), dimension-1000 set / training-size set:
+
+  | Model | Dimension 1000 | Training sizes | Target met |
+  |---|---|---|---|
+  | quadratic seed 7000 | 1 | 2 | yes, 95% upper bound below 0.1% |
+  | quadratic seed 8000 | 1 | 1 | yes, 95% upper bound below 0.1% |
+  | quadratic seed 8300 | 1 | 1 | yes, 95% upper bound below 0.1% |
+  | quadratic seed 9900 | 1 | 6 (0.059%) | on the observed rate only (upper bound 0.12%) |
+  | linear seed 6000 | 2 | 14 (0.14%) | no |
+  | linear seed 7000 | 4 | 21 (0.21%) | no |
+
+- **Residual above 1:** none for the quadratic models; linear seed 7000 has 8, at sizes 100 to 1000 and
+  κ 500 to 7,700.
+- **Below the same matrix's Chebyshev degree 10:** quadratic models 0.15 to 0.25% (dimension 1000) and
+  0.43 to 1.1% (training sizes).
+- **Where:** every quadratic failure has κ between 1.5 and 2.9, at sizes 100 to 1000.
+  - All are among the 55 matrices of the 20,480 with κ below 10.
+  - The four quadratic models fail on the same two matrices (κ 1.8 at dimension 1000, κ 1.5 at size 100).
+  - There the series' residual is already tiny (3e-4 and 2e-5), and the models' is 1e-3 to 1e-2.
+  - The hypothesis's second part does not hold: the failures are at the smallest κ, none at size 2000 or
+    at large κ.
+- Waits on: the Part 0 models (rerun with `--models`).
+
+## 3 November, code: step 1 by condition number (baselines task, Part C)
+
+- New tool `phase1_logm/tools/step1/condition_number.py`, about 30 s; it uses Part A's functions.
+- Results in `phase1_logm/results/step1_condition_number.md`. The per-matrix CSV (20 MB) is in
+  `job_summary/2026-11-03/`, which git ignores.
+- Hypotheses stated before the run, in the file.
+- Every new draw reseeds the generator and its Sobol engine. Both are seeded at 42 on import, which is the
+  state the trainer draws its training spectra from.
+- **Training range:** κ reaches about 1e4 at sizes 100 and 200, 1e5 at size 1000, and 9.6e5 at size 2000.
+  So 1e6 is the edge, and a dimension-1000 spectrum above 1e5 is a pair of size and κ that training never
+  shows.
+- **Prescribed κ.** Part A's spectra mapped by λ → λ^q, checked against natural spectra of the same κ.
+  - Quadratic models' speedup over Chebyshev degree 10:
+    - 1e3: 4 to 5
+    - 3e3: about 8
+    - 1e4: about 15
+    - 3e4: 19 to 24 (the peak)
+    - 1e5: 12 to 13
+    - 3e5: 2.5 to 9
+    - 1e6: 3 to 7
+  - So the speedup does not keep growing: it falls from about 3e4, before the edge of the training range.
+    The first hypothesis does not hold beyond 3e4.
+  - Mapped and natural agree: within 3% for the references, and within about 10% for the quadratic models
+    in almost every cell.
+  - Exception: linear seed 7000 on mapped 3e5 and 1e6 (3.5 and −18.2, against 10 natural), a pair of size
+    and κ that training never shows.
+- **Part A's draw, finer bands** (below 1e2 / 1e2 to 1e3 / 1e3 to 1e4 / 1e4 to 1e5):
+  - Quadratic speedup over Chebyshev: about 2 / 4 / 9 / 20.
+  - Fraction of the optimum at 10 products: 0.2 to 0.3 / 0.17 to 0.24 / 0.31 to 0.33 / 0.56 to 0.65.
+- **Weighting** (training-like spectra, 1000 per training size, the trainer's L_obj = 1/score):
+  - κ below 1e2: 4.6% of the matrices, 27 to 35% of the quadratic models' L_obj (6 to 8 times per matrix).
+  - κ below 1e3: 33% of the matrices, 59 to 70% of L_obj.
+  - κ 1e4 to 1e5: 19.5% of the matrices, about 4.5% of L_obj.
+  - Size 100 carries 30 to 35%.
+  - The third hypothesis (a factor of 3 or more below 1e3) holds below 1e2, not for 1e2 to 1e3 (about 1.2).
+- Waits on: the Part 0 models (rerun with `--models`). Next: Part D.
+
+## 3 November, code: the quadratic transition's coefficients (baselines task, Part E)
+
+- New tool `phase1_logm/tools/step1/coefficients.py`; results in `phase1_logm/results/step1_coefficients.md`
+  and `.csv`.
+- Set-up: the four quadratic models in `inference_ckpts`, on Part A's 640 held-out spectra (each spectrum
+  gets its own coefficients).
+- The file opens with the step in block-matrix form, for Records' slide.
+- **12 of the 130 coefficients are redundant by construction**: 6 at step 1, 3 at step 2, 1 at step 3,
+  2 at step 10.
+  - At steps 1 to 3 some blocks are linearly dependent. At step 1, for example, p₁ = A and p₂ = p₃ = I.
+  - At the last step, |c₄| and ρ do not change the score.
+  - Checked by merging them on every spectrum: every model's score is unchanged to 6 digits.
+  - At step 1, a₀ = a₂ = a₃ and b₀ = b₂ = b₃ in every model, since they get the same gradient from the
+    same start.
+- **Within a model**, the coefficients vary little over spectra (interquartile range about 0.01). The
+  variation still matters: giving every spectrum the model's median coefficients drops the scores from
+  141–157 to 64–106.
+- **Across models**, the medians differ by as much as the values themselves. The four models found
+  different recurrences, so the file gives each model's own table, not a median across models.
+- **Zeroing without retraining:**
+  - Any one coefficient at every step: the score collapses in every model, apart from scattered
+    exceptions.
+  - The minimal form (L = βA + a₁p₁, R = p₁) collapses too.
+  - One coefficient at one step: the file gives a table of how many models keep 95% of their score.
+- Beyond the 12, which coefficients could go can only be learned by retraining (for example,
+  DESIGN_T57's minimal form). Not proposed as a run yet.
+- Waits on: the Part 0 models. Rerun with `--models` including their folder; the first model listed is
+  the one the main tables show.
+
+## 3 November, records (9): the meeting of 3 November recorded; next week's slides started
+
+- From `sessions/tasks/2026-11-03_meeting_record.md`, plus the head's message on Thomas's follow-up.
+  Checked against the transcript (`Meeting transcript - 2026-11-03.md`); quotes are verbatim.
+- Worklist versions 21 (id `1793736503-f739`) and 22 (id `1793736819-9eac`):
+  - **To do:** T72 to T77 at the top of the logarithm group, after T10. T78, Michael's, Shenghao's
+    and Oleg's directions for after the logarithm, in full, at the top of the horizon group.
+  - **Open questions:** Q16 to Q19, as the brief lists them. Q20: the Polar Express-style baseline,
+    asked of Shenghao on 3 November, open until he answers.
+  - **Decided:** D119 to D122, at the end of the Done group "Phase 1: the matrix logarithm", with
+    titles "DECIDED 3 Nov".
+  - **A29:** the four questions of 3 November and their answers, in Answered. A labels are answered
+    questions on this page, so the meeting itself is an unlabelled block in Meeting notes. It includes
+    Thomas's follow-up message.
+  - **F23 corrected:** the "weighs the most ill-conditioned" sentence is replaced. I re-measured on
+    the same draw (seed 0, scratch `check_f23_correction.py`) and two of the brief's numbers differ:
+    - At degree 10 the score by κ band is 11.4 / 12.0 / 12.1 (below 1000, 1000 to 10⁴, 10⁴ to 10⁵),
+      not "12.0 to 12.1".
+    - Degrees 10 to 40 score 12.0 / 42.8 / 90.8 / 154.2, a factor of 12.8 against 16 for a square.
+    - Also recorded: degree 40 takes 11 products with Paterson-Stockmeyer; at degree 36 the
+      residual by band is 0.15 / 0.68 / 0.94 and the score 95 / 128 / 135.
+    - None of these is in a results file yet.
+  - **Pointers:** a pending banner on F20 (waits on T73, D119). One-line pointers in T61, T62
+    and D115. The status block is dated 3 November.
+- Deck versions 71 (id `1793736745-ddad`) and 72 (id `1793736824-846e`):
+  - Slide 5's notes: the corrected sentence plus the degree-40 bullet. Trimmed to 3995 characters by
+    shortening five bullets and dropping the "Source" bullet (the footer links F23). The step 2 bullet
+    now points to D122.
+  - New section s5, "Weekly meeting, 10 November", after slide 11. Seven slides, numbered on from the
+    first meeting's 11 (Thomas: one running deck), so 12 to 18. Version 73 (id `1793737109-ee5d`)
+    made that change:
+    - `nov10-cover` (12): only "Weekly meeting, 10 November".
+    - `nov10-highlight` (13): the two-sentence highlight, the second a placeholder for T73.
+    - `nov10-baselines` (T73), `nov10-kappa` (T75), `nov10-robust` (T76): title, "Objective: step 1's,
+      the inverse" and a placeholder line.
+    - `nov10-block`: the block form (T77), beside the linear one, with coefficients, products and
+      degree; a placeholder for Part E's table. The paper's notation is mapped in the notes (below).
+    - `nov10-questions`: "Questions (draft)", Q16 to Q19.
+    - Results come before the block form, so they are shown before Michael leaves.
+  - Notation against the paper (eq. 4, eq. 10 in Appendix A.1):
+    - The paper's state (Aₖ, Bₖ, Cₖ) is our (p₃, p₂, p₁); its matrix is X, our A. Its Aₖ is the
+      accumulator, a name clash.
+    - Its Mₖ is our M with the blocks in reverse order, without the I block and without the 1/c. c₄
+      comes from AutoSpec's code, not eq. 4.
+    - Eq. 10 is purely quadratic. Ours is it with Iₖ = e₁uᵀ, Jₖ = I, Kₖ = v, added to the linear step.
+- Waits on: Code's Parts A, C, D and E for the placeholders. Code reports Part A is done
+  (`phase1_logm/results/step1_matrix_product_baselines.md`); not recorded until the head says how.
+  Thomas, on Monday morning: the questions slide and a next-steps slide.
+- Labels used: T72 to T78, Q16 to Q20, D119 to D122, A29. Next free: T79, Q21, F24, D123, A30.
+
+## 3 November, code: step 1 against matrix-product methods (baselines task, Parts 0 and A)
+
+- From `sessions/tasks/2026-11-03_step1_baselines.md`.
+- **Part 0:** Thomas has the commands: check `squeue -u revol-24` first, then four `backbone.sbatch` jobs,
+  quadratic seeds 8000 to 8300, `BACKBONE_EPOCHS=1300`, `--time=04:00:00`. These are T68's jobs with only
+  the epochs changed. The copy commands come when the jobs finish. Waits on Thomas launching them.
+- **Part A:**
+  - New tool `phase1_logm/tools/step1/matrix_product_baselines.py`, about 25 s locally.
+  - Results in `phase1_logm/results/step1_matrix_product_baselines.md` and `.csv` (1280 matrices × 19
+    methods, one row each).
+  - Same fresh draw as `chebyshev_ps.py`: Paterson-Stockmeyer degree 36 gives 127.1 again.
+  - Models: the six checkpoints in `job_summary/2026-11-02/inference_ckpts/`.
+- **Cost rule.** A product by a multiple of I is free. Each count comes from a dense run with a counter,
+  and the dense result agrees with the eigenvalue version to 3e-15. Two counts differ from the brief:
+  - Newton-Schulz from I/λmax has a free first step: 10 products give 6 steps (score 6.4), and 1024
+    terms (10 steps) cost 18 products.
+  - The trainer's Chebyshev of degree 10 costs 9 products.
+- **Hypothesis revised before the run** (written in the results file). For the inverse, the greedy
+  minimax step of degree d is the shifted T_d, and T_a(T_b) = T_ab. So the Polar Express-style composition
+  is exactly Chebyshev of degree d^k − 1, at about 2 products per doubling.
+  - Checked to 1e-7 or better against `chebyshev_iteration` at degrees 31 to 124 (4e-5 at 1023).
+  - Stable on dense matrices up to condition number 1e6, in float64 and in float32.
+- **Held-out means at 10 products (640 spectra):**
+  - Chebyshev three-term: 12.0 at degree 10 (9 products), 14.2 at degree 11.
+  - Paterson-Stockmeyer, degree 36: 127.1.
+  - Newton-Schulz: 6.4.
+  - Polar Express-style: 349 (d = 2, degree 63), 529 (d = 3, degree 80), 1094 (d = 5, degree 124).
+  - Quadratic models: 156.6 (seed 7000, 1300 epochs), and 152.9 / 144.9 / 141.0 (400-epoch seeds 8000,
+    8300, 9900).
+  - Linear models: 11.9 and 9.9.
+- **Reading:**
+  - The quadratic arm is 1.1 to 1.2 times Paterson-Stockmeyer, at Chebyshev degree 39 to 41 by mean
+    score.
+  - The composition at d = 2 is 2.2 to 2.5 times the quadratic arm at the same 10 products.
+  - The quadratic arm beats the 1024-term Neumann series (102.4, 18 products).
+  - Chebyshev of degree 1024 (about 16,400) is reached by the composition at 18 products.
+- **By condition number** (below 1e3 / 1e3 to 1e4 / 1e4 to 1e5): quadratic seed 7000 scores
+  44 / 113 / 258, Chebyshev degree 10 scores 11 / 12 / 12, the composition at d = 2 scores
+  208 / 346 / 397. The test draw has no matrix above 1e5.
+- **To 1e-16:**
+  - Finished by Newton-Schulz: quadratic arm 26 products (worst 32); the composition at 10 products
+    then Newton-Schulz, 22 (worst 30).
+  - The composition alone: 20 (d = 2) to 18 (d = 5); Newton-Schulz alone: 34.
+- Waits on: the Part 0 models (rerun with `--models` on their folder); Shenghao's answer on the
+  construction. Next: Part E, then Parts C and D.
+
 ## 2 November, records (8): slide 3's notes restructured
 
 - Deck version 66 (id `1793664657-8739`), Thomas's request. Slide 3's notes only; the slide is

@@ -16,7 +16,7 @@ Shenghao Yang and Michael Mahoney (supervisors), Zihang Liu (AutoSpec's author).
 
 - The plan and the decisions: https://claude.ai/artifact/6KmoHibPSvY2QXYSN6gZcH (Claude Docs).
 - The Phase 1 worklist (to-do items, questions, findings, done, meeting notes):
-  https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T72, Q16, F24, D119, A29.
+  https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T79, Q21, F24, D123, A30.
 - The Phase 0 record (everything up to 26 October): https://claude.ai/artifact/FDWSX7CJSGStZjFeczjrFx.
   Labels are never reused across the two pages.
 - Meeting transcripts and papers live outside the repository, in `../autospec_dev/Docs/`.
@@ -110,6 +110,22 @@ Thomas's; a change to an earlier decision is announced to the supervisors with i
 Tasks: `sessions/tasks/2026-11-03_step1_baselines.md` (Code: 1300-epoch runs, the comparisons, the
 condition-number study, robustness, coefficients) and `sessions/tasks/2026-11-03_meeting_record.md`
 (Records: the worklist and next week's slides). The theory note for Oleg (point 2) is the head's.
+
+Slack with Oleg, 3 November (after Part A):
+- The reference in the loss is the Neumann series of degree 2^d, what d steps of a quadratic
+  recurrence (Newton-Schulz) reach: 1024 terms for 10 steps, not 10 (Oleg: "everywhere in the loss";
+  Thomas agreed). It replaces decision 4's m = N + 1 and the step 1 score's 10-term series as the line
+  to beat. In step 1's ratio-of-logs objective it only multiplies every matrix's L_obj by 102.4; it
+  acts through the per-matrix penalty for doing worse than the reference (31 October), which "will
+  ensure that we get a good polynomial uniformly for each matrix" (Oleg). Head's count from Code's
+  Part A and D files: the quadratic models do worse than the 1024-term series on 34 to 39% of the
+  held-out matrices (every one with κ below 1e3, about half from 1e3 to 1e4), the optimal composition
+  at the same 10 products on 0.8%, Paterson-Stockmeyer degree 36 on 6.2%.
+- A plain mean of the score over matrices of different κ is "not fully correct" (Oleg): the
+  achievable score depends on κ. Report by κ band and as a fraction of the optimum.
+- The reference is floored at the precision limit where the 1024-term series is below float32
+  rounding (κ below about 60), so the penalty does not push where no method can win (Thomas; Oleg:
+  "good"). Open: whether point 3's 0.1% target is measured against the 1024-term series.
 
 ## Lessons from Phase 0 that apply here
 

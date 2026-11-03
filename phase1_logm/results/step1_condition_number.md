@@ -1,0 +1,129 @@
+# Step 1 by condition number
+
+Written by `phase1_logm/tools/step1/condition_number.py` on 2026-11-03 12:33, seed 20261103. Scores as in `step1_matrix_product_baselines.md` (held-out means, eigenvalue level, float64); kappa = lambda_max / lambda_min.
+
+## Hypotheses, stated before the run
+
+- The quadratic arm's speedup over Chebyshev of degree 10 grows with kappa (Part A: about 4, 9 and 21 times in the bands below 1e3, 1e3 to 1e4 and 1e4 to 1e5) and keeps growing to 1e5; at 1e6, the edge of the training range, it may stop. Its fraction of the optimum at 10 products also grows with kappa.
+- Chebyshev of degree 10 and the composition depend almost only on kappa, so mapped and natural spectra of the same kappa give scores within about 10% for them; for the models the difference may be larger.
+- The well-conditioned matrices carry a larger share of L_obj than of the matrices (Oleg's suspicion), by a factor of 3 or more for kappa below 1e3, since their scores are several times lower.
+
+## The training range
+
+Training-like spectra, 1000 at each training size (the trainer keeps 1000 per size):
+
+| Size | kappa: min | median | 99th percentile | max |
+|---|---|---|---|---|
+| 100 | 1.76 | 588 | 7.7e+03 | 9.71e+03 |
+| 200 | 1.37 | 819 | 9.4e+03 | 1.38e+04 |
+| 500 | 1.85 | 1.8e+03 | 1.93e+04 | 2.4e+04 |
+| 1000 | 40.9 | 6.4e+03 | 7.69e+04 | 9.92e+04 |
+| 2000 | 93.3 | 6.69e+04 | 7.62e+05 | 9.62e+05 |
+
+Above about 9.6e+05 the spectra are out of the training distribution; the 1e6 band is the edge of the training range (only the largest training size reaches it).
+
+## 1. Part A's test draw, by condition number
+
+Held-out half of Part A's draw (640 spectra, dimension 1000). Mean score:
+
+| Method | 0 to 1e+02 | 1e+02 to 1e+03 | 1e+03 to 1e+04 | 1e+04 to 1e+05 |
+|---|---|---|---|---|
+| (matrices) | 6 | 64 | 343 | 227 |
+| Chebyshev, degree 10 (the trainer's reference, 9 products) | 9.2 | 11.6 | 12.0 | 12.1 |
+| Chebyshev, Paterson-Stockmeyer, degree 36 (10 products) | 47.6 | 99.3 | 128.1 | 135.4 |
+| Newton-Schulz, 6 steps (10 products) | 6.4 | 6.4 | 6.4 | 6.4 |
+| Polar Express-style, degree 2 x 6 (10 products) | 88.2 | 218.8 | 346.3 | 397.1 |
+| Polar Express-style, degree 5 x 3 (10 products) | 174.9 | 499.6 | 1015.6 | 1404.9 |
+| Neumann series, 1024 terms (18 products) | 102.4 | 102.4 | 102.4 | 102.4 |
+| Chebyshev, degree 1023 (the composition, 18 products) | 210.0 | 2013.2 | 11870.4 | 28930.4 |
+| quadratic_e1300_seed_7000_final_model | 26.2 | 46.2 | 112.5 | 257.9 |
+| quadratic_e400_seed_8000_plateau_model | 17.5 | 53.5 | 112.8 | 245.1 |
+| quadratic_e400_seed_8300_plateau_model | 17.6 | 44.1 | 108.8 | 231.4 |
+| quadratic_e400_seed_9900_plateau_model | 16.2 | 37.1 | 109.3 | 221.4 |
+| linear_e1300_seed_6000_final_model | 8.3 | 11.3 | 12.0 | 12.1 |
+| linear_e1300_seed_7000_final_model | 7.1 | 9.7 | 10.0 | 10.0 |
+
+The models' speedup over Chebyshev of degree 10, and their fraction of the optimum at 10 products (the composition, degree 2 x 6): ratios of the band means.
+
+| Model | 0 to 1e+02 | 1e+02 to 1e+03 | 1e+03 to 1e+04 | 1e+04 to 1e+05 |
+|---|---|---|---|---|
+| quadratic_e1300_seed_7000_final_model, speedup | 2.8 | 4.0 | 9.4 | 21.3 |
+| quadratic_e400_seed_8000_plateau_model, speedup | 1.9 | 4.6 | 9.4 | 20.3 |
+| quadratic_e400_seed_8300_plateau_model, speedup | 1.9 | 3.8 | 9.0 | 19.1 |
+| quadratic_e400_seed_9900_plateau_model, speedup | 1.8 | 3.2 | 9.1 | 18.3 |
+| linear_e1300_seed_6000_final_model, speedup | 0.9 | 1.0 | 1.0 | 1.0 |
+| linear_e1300_seed_7000_final_model, speedup | 0.8 | 0.8 | 0.8 | 0.8 |
+| quadratic_e1300_seed_7000_final_model, fraction of the optimum | 0.30 | 0.21 | 0.32 | 0.65 |
+| quadratic_e400_seed_8000_plateau_model, fraction of the optimum | 0.20 | 0.24 | 0.33 | 0.62 |
+| quadratic_e400_seed_8300_plateau_model, fraction of the optimum | 0.20 | 0.20 | 0.31 | 0.58 |
+| quadratic_e400_seed_9900_plateau_model, fraction of the optimum | 0.18 | 0.17 | 0.32 | 0.56 |
+| linear_e1300_seed_6000_final_model, fraction of the optimum | 0.09 | 0.05 | 0.03 | 0.03 |
+| linear_e1300_seed_7000_final_model, fraction of the optimum | 0.08 | 0.04 | 0.03 | 0.03 |
+
+## 2. Prescribed condition number
+
+Mapped: the 640 spectra of part 1 mapped to the target exactly. Natural: the generator's own spectra within a factor 10^0.25 of the target (the bands of adjacent targets touch), dimension 1000 below 1e5 and 2000 from 1e5. Mean score, mapped / natural. 1e6 is the edge of the training range; the mapped spectra keep dimension 1000, whose training spectra stop near 1e5, so from 1e5 on they are a size-condition pair the training never shows, while the natural ones are not.
+
+| Method | 1e3 | 3e3 | 1e4 | 3e4 | 1e5 | 3e5 | 1e6 (edge) |
+|---|---|---|---|---|---|---|---|
+| (matrices, mapped / natural) | 640 / 654 | 640 / 1519 | 640 / 1467 | 640 / 1062 | 640 / 1548 | 640 / 1095 | 640 / 167 |
+| Chebyshev, degree 10 (the trainer's reference, 9 products) | 11.9 / 11.9 | 12.0 / 12.0 | 12.1 / 12.1 | 12.1 / 12.1 | 12.1 / 12.1 | 12.1 / 12.1 | 12.1 / 12.1 |
+| Chebyshev, Paterson-Stockmeyer, degree 36 (10 products) | 113.8 / 115.3 | 127.6 / 127.6 | 133.9 / 133.7 | 135.9 / 135.8 | 136.6 / 136.6 | 136.8 / 136.8 | 136.9 / 136.9 |
+| Newton-Schulz, 6 steps (10 products) | 6.4 / 6.4 | 6.4 / 6.4 | 6.4 / 6.4 | 6.4 / 6.4 | 6.4 / 6.4 | 6.4 / 6.4 | 6.4 / 6.4 |
+| Polar Express-style, degree 2 x 6 (10 products) | 269.6 / 277.6 | 340.5 / 341.3 | 384.4 / 383.2 | 400.6 / 399.6 | 406.8 / 406.6 | 408.7 / 408.6 | 409.3 / 409.2 |
+| Polar Express-style, degree 5 x 3 (10 products) | 652.0 / 685.4 | 959.6 / 970.7 | 1271.5 / 1264.7 | 1443.2 / 1432.0 | 1523.4 / 1521.0 | 1549.1 / 1547.7 | 1558.4 / 1556.6 |
+| Neumann series, 1024 terms (18 products) | 102.4 / 102.4 | 102.4 / 102.4 | 102.4 / 102.4 | 102.4 / 102.4 | 102.4 / 102.4 | 102.4 / 102.4 | 102.4 / 102.4 |
+| Chebyshev, degree 1023 (the composition, 18 products) | 3602.6 / 4260.9 | 10800.9 / 10630.5 | 19093.4 / 19229.2 | 31313.4 / 30693.0 | 50931.3 / 50811.0 | 71994.7 / 70852.0 | 90436.0 / 85807.0 |
+| quadratic_e1300_seed_7000_final_model | 46.6 / 53.1 | 93.2 / 97.4 | 187.5 / 187.6 | 288.1 / 278.4 | 148.6 / 160.0 | 29.8 / 36.2 | 38.7 / 37.5 |
+| quadratic_e400_seed_8000_plateau_model | 60.8 / 64.2 | 93.9 / 98.1 | 185.3 / 186.3 | 280.7 / 265.6 | 147.9 / 152.8 | 85.2 / 87.0 | 54.6 / 63.0 |
+| quadratic_e400_seed_8300_plateau_model | 54.4 / 56.8 | 85.6 / 90.6 | 194.9 / 192.8 | 240.0 / 237.8 | 154.2 / 162.4 | 104.4 / 112.6 | 76.6 / 90.3 |
+| quadratic_e400_seed_9900_plateau_model | 46.7 / 53.0 | 93.7 / 97.3 | 176.5 / 178.9 | 234.4 / 230.9 | 143.9 / 139.9 | 86.0 / 76.7 | 57.0 / 59.0 |
+| linear_e1300_seed_6000_final_model | 11.8 / 11.9 | 12.0 / 12.0 | 12.0 / 12.1 | 12.0 / 12.1 | 12.0 / 12.0 | 12.0 / 12.0 | 11.9 / 12.1 |
+| linear_e1300_seed_7000_final_model | 9.9 / 9.9 | 10.0 / 10.0 | 10.0 / 10.0 | 10.1 / 10.0 | 10.0 / 9.9 | 3.5 / 10.0 | -18.2 / 10.0 |
+
+Speedup over Chebyshev of degree 10, mapped / natural:
+
+| Model | 1e3 | 3e3 | 1e4 | 3e4 | 1e5 | 3e5 | 1e6 (edge) |
+|---|---|---|---|---|---|---|---|
+| quadratic_e1300_seed_7000_final_model | 3.9 / 4.5 | 7.8 / 8.1 | 15.5 / 15.5 | 23.8 / 23.0 | 12.3 / 13.2 | 2.5 / 3.0 | 3.2 / 3.1 |
+| quadratic_e400_seed_8000_plateau_model | 5.1 / 5.4 | 7.8 / 8.2 | 15.3 / 15.4 | 23.2 / 22.0 | 12.2 / 12.6 | 7.0 / 7.2 | 4.5 / 5.2 |
+| quadratic_e400_seed_8300_plateau_model | 4.6 / 4.8 | 7.1 / 7.5 | 16.1 / 16.0 | 19.9 / 19.7 | 12.7 / 13.4 | 8.6 / 9.3 | 6.3 / 7.5 |
+| quadratic_e400_seed_9900_plateau_model | 3.9 / 4.5 | 7.8 / 8.1 | 14.6 / 14.8 | 19.4 / 19.1 | 11.9 / 11.6 | 7.1 / 6.3 | 4.7 / 4.9 |
+| linear_e1300_seed_6000_final_model | 1.0 / 1.0 | 1.0 / 1.0 | 1.0 / 1.0 | 1.0 / 1.0 | 1.0 / 1.0 | 1.0 / 1.0 | 1.0 / 1.0 |
+| linear_e1300_seed_7000_final_model | 0.8 / 0.8 | 0.8 / 0.8 | 0.8 / 0.8 | 0.8 / 0.8 | 0.8 / 0.8 | 0.3 / 0.8 | -1.5 / 0.8 |
+
+## 3. The weighting: each band's share of L_obj on training-like spectra
+
+1000 spectra per training size; L_obj = 1 / score per matrix (0 where the residual is 1 or more), the trainer's formula. Share of the matrices, then each model's share of L_obj, by band:
+
+| | 0 to 1e+02 | 1e+02 to 1e+03 | 1e+03 to 1e+04 | 1e+04 to 1e+05 | 1e+05 to 1e+06 |
+|---|---|---|---|---|---|
+| Matrices | 4.6% | 28.0% | 39.9% | 19.5% | 8.0% |
+| L_obj, quadratic_e1300_seed_7000_final_model | 27.4% | 31.3% | 26.9% | 4.4% | 10.0% |
+| L_obj, quadratic_e400_seed_8000_plateau_model | 30.4% | 33.9% | 25.7% | 4.7% | 5.3% |
+| L_obj, quadratic_e400_seed_8300_plateau_model | 30.5% | 35.1% | 26.0% | 4.7% | 3.7% |
+| L_obj, quadratic_e400_seed_9900_plateau_model | 35.2% | 34.9% | 21.2% | 4.4% | 4.4% |
+| L_obj, linear_e1300_seed_6000_final_model | 11.3% | 27.3% | 36.5% | 17.7% | 7.2% |
+| L_obj, linear_e1300_seed_7000_final_model | 20.8% | 24.3% | 32.7% | 15.8% | 6.4% |
+
+Mean L_obj per matrix, by band (the factor by which a matrix of the band outweighs the average one is this over the overall mean):
+
+| Model | Overall | 0 to 1e+02 | 1e+02 to 1e+03 | 1e+03 to 1e+04 | 1e+04 to 1e+05 | 1e+05 to 1e+06 |
+|---|---|---|---|---|---|---|
+| quadratic_e1300_seed_7000_final_model | 0.0181 | 0.1086 | 0.0202 | 0.0122 | 0.0041 | 0.0227 |
+| quadratic_e400_seed_8000_plateau_model | 0.0185 | 0.1232 | 0.0223 | 0.0119 | 0.0045 | 0.0123 |
+| quadratic_e400_seed_8300_plateau_model | 0.0188 | 0.1259 | 0.0236 | 0.0122 | 0.0045 | 0.0088 |
+| quadratic_e400_seed_9900_plateau_model | 0.0223 | 0.1723 | 0.0278 | 0.0119 | 0.0050 | 0.0123 |
+| linear_e1300_seed_6000_final_model | 0.0924 | 0.2281 | 0.0899 | 0.0846 | 0.0836 | 0.0837 |
+| linear_e1300_seed_7000_final_model | 0.1257 | 0.5729 | 0.1088 | 0.1032 | 0.1016 | 0.1016 |
+
+By training size (share of L_obj; every size has 20% of the matrices):
+
+| Model | 100 | 200 | 500 | 1000 | 2000 |
+|---|---|---|---|---|---|
+| quadratic_e1300_seed_7000_final_model | 30.3% | 26.2% | 20.0% | 10.1% | 13.3% |
+| quadratic_e400_seed_8000_plateau_model | 35.1% | 26.8% | 19.6% | 9.7% | 8.8% |
+| quadratic_e400_seed_8300_plateau_model | 33.5% | 27.8% | 21.0% | 10.4% | 7.4% |
+| quadratic_e400_seed_9900_plateau_model | 34.7% | 27.6% | 20.8% | 9.2% | 7.7% |
+| linear_e1300_seed_6000_final_model | 22.6% | 21.0% | 19.9% | 18.3% | 18.1% |
+| linear_e1300_seed_7000_final_model | 20.5% | 29.4% | 17.6% | 16.3% | 16.2% |
