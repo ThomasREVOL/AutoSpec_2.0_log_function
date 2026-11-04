@@ -127,6 +127,19 @@ Slack with Oleg, 3 November (after Part A):
   rounding (κ below about 60), so the penalty does not push where no method can win (Thomas; Oleg:
   "good"). Open: whether point 3's 0.1% target is measured against the 1024-term series.
 
+Step 1's loss caps the accuracy (head, 3 November; `phase1_logm/results/step1_loss_balance.md`): its
+cond(P) penalty, cond(P)/8000 per matrix, punishes what a good inverse needs (cond(P) close to κ), and
+every trained model sits where it balances the exponential guard; the trainer's loss rates them 5 times
+better than the degree-63 composition. Test (Thomas, 3 November): the Part 0 runs again with loss
+`log_ratio_exp` (L_obj + L_reg, no cond penalty), seeds 8000 to 8300 at 1300 epochs, jobs 1086693 to
+1086696 (`phase1_logm/slurm/backbone_loss.sbatch`); the linear arm the same way, seeds 6000 and 7000,
+jobs 1086703 and 1086704, so that the two arms are compared under the same loss. The rescaling test waits
+on the result. Linear result (4 November, `job_summary/2026-11-03/l1300_nocond/`): 2 of 2 usable, no
+collapse, held-out 14.13 and 14.04 (with the penalty: 11.9 and 9.9); on Part A's draw 99.5% and 99.1% of
+Chebyshev degree 11 (the optimum at its degree, 14.2) for κ from 1e3 to 1e5, 98% to 99% from 1e2 to 1e3
+(with the penalty: 84% and 70%). Without the penalty the linear arm reaches its optimum. Held until these jobs finish (they run it at their end): Code's label edit to
+`phase1_logm/tools/report_backbones.py`, lines 95 to 97 (cosmetic: the loss in the run's label).
+
 ## Lessons from Phase 0 that apply here
 
 - A trained model counts only if it passes the usability rule. Phase 1 backbones (from 30 October,

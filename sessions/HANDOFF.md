@@ -3,6 +3,57 @@
 Newest first. One entry per finished task: the date, the session, what changed (files, artifact
 versions), and what it waits on. Every session reads this before relying on another's work.
 
+## 3 November, code: baselines task rerun with the 1300-epoch models; Part D against the 1024-term series
+
+- Parts A, C, D and E rerun with `--models job_summary/2026-11-03/q1300 job_summary/2026-11-02/inference_ckpts`:
+  ten models, the 1300-epoch quadratic ones first. The four result files in `phase1_logm/results/` are
+  replaced. The large CSVs are in `job_summary/2026-11-03/`.
+- **The 1300-epoch plateau models (seeds 8000 to 8300) change no conclusion.**
+  - Part A, held-out mean score: 151.7, 153.8, 153.5, 152.3, against 141.0 to 152.9 at 400 epochs and 156.6
+    for seed 7000's final model. Paired by seed: 8000 gives 151.7 at 1300 epochs and 152.9 at 400; 8300
+    gives 152.3 and 144.9.
+  - Chebyshev-equivalent degree 40. The composition of degree 2 x 6 is 2.27 to 2.30 times them.
+  - Part C: the speedup over Chebyshev of degree 10, mapped spectra, is 4.2 to 4.6 at κ = 1e3, 14.9 to 15.3
+    at 1e4 and 23.6 to 25.0 at 3e4 (the peak). It falls to 11.7 to 13.8 at 1e5 and 1.9 to 5.4 at 1e6.
+  - Part C weighting: κ below 1e2 is 4.6% of the training-like matrices and 25 to 30% of these models'
+    L_obj.
+  - Part E: each model's step 1 has a₀ = a₂ = a₃ and b₀ = b₂ = b₃. 12 coefficients are removable exactly
+    in every model. The main tables still show seed 7000's final model, the first listed.
+- **Part D, new column: below the 1024-term series** (the head's request). A matrix fails when its residual
+  is above (1 − 1/κ)^1024, floored at float32 unit roundoff 2^-24 (κ below about 62). Hypothesis added
+  before the run, in the file. Added references at the same 10 products, given the exact interval:
+  - the compositions of degree 2 x 6 and 5 x 3;
+  - Paterson-Stockmeyer, degree 36.
+
+  | | Dimension 1000 (10,240) | Training sizes (10,240) |
+  |---|---|---|
+  | Quadratic models, all eight | 35 to 39% | 61 to 65% |
+  | Linear models | 100% | 100% |
+  | Composition, degree 63 | 0.34% | 1.2% |
+  | Composition, degree 124 | 0 (meets 0.1% at 95%) | 0 (meets 0.1% at 95%) |
+  | Paterson-Stockmeyer, degree 36 | 5.7% | 22% |
+
+  - By band, every quadratic model: 100% below κ = 1e3, 53 to 60% from 1e3 to 1e4, at most 0.2% from 1e4
+    to 1e5, then 20 to 85% from 1e5 to 1e6. Part C's decline past 3e4 explains the last band.
+  - The hypothesis put every failure below κ ≈ 1e4. That does not hold, because of the 1e5 to 1e6 band.
+  - By size: 93 to 98% at size 100, 12 to 35% at size 2000.
+  - Degree 63's failures all lie between κ = 10 and 100, just above the floor.
+  - The floor changes nothing for the models: below κ = 62 their residuals are far above 2^-24.
+- **Against the 10-term series**, the new models fail on 0 or 1 matrix of 10,240 in each set, so they meet
+  0.1% at 95%. Every failure is still at κ below 10.
+- **The head's job script** `backbone_loss.sbatch` is checked and fine.
+  - The run lookup and the spectra cache include the loss.
+  - The trainer runs without `cond` in the loss name: its cond branches are guarded by `'cond' in` the
+    name, and with `log_ratio_exp` the loss is L_obj + L_reg.
+  - The held-out measure and the rule do not depend on the loss.
+  - One cosmetic problem: `report_backbones.py`'s labels have no loss, so on the cluster the new runs
+    print under the same names as Part 0's. They stay in separate configurations, because grouping is
+    by path. The head passed the before/after edit to Thomas, to apply only after jobs 1086693 to 1086696
+    (and any linear jobs queued with them) finish.
+  - When copying the new models locally, give them distinct names (for example
+    `quadratic_e1300_nocond_seed_8000_plateau_model.pth`): the step 1 tools name models by file name.
+- Waits on: nothing for Code.
+
 ## 3 November, head: step 1's loss caps the accuracy; Part 0 done; a run without the cond penalty
 
 - **Part 0 done** (Thomas): quadratic seeds 8000 to 8300 at 1300 epochs, jobs 1085894 to 1085897, 4 of 4
@@ -21,8 +72,17 @@ versions), and what it waits on. Every session reads this before relying on anot
   - The balance also predicts Part C's curve: score about κ ln(1.2e5/κ)/150, peak near 4e4, zero at 1.2e5.
 - **New job script** `phase1_logm/slurm/backbone_loss.sbatch`: `backbone.sbatch` with `BACKBONE_LOSS` as a
   variable (default the step 1 loss). Proposed to Thomas: seeds 8000 to 8300 at 1300 epochs with
-  `log_ratio_exp` (L_obj + L_reg, no cond penalty), paired with Part 0. Not launched yet.
-- Waits on: Thomas's go for that run; Code's rerun of Parts A, C, D and E on `q1300`.
+  `log_ratio_exp` (L_obj + L_reg, no cond penalty), paired with Part 0. Launched by Thomas: jobs
+  1086693 to 1086696; linear seeds 6000 and 7000 the same way, jobs 1086703 and 1086704.
+- Code's label edit to `report_backbones.py` is held by Thomas until these six jobs finish.
+- Linear jobs done (4 November), in `job_summary/2026-11-03/l1300_nocond/`. Both seeds are usable with no
+  collapse: held-out 14.13 and 14.04, against 11.9 and 9.9 with the penalty. On Part A's draw they reach
+  99.5% and 99.1% of Chebyshev degree 11 for κ from 1e3 to 1e5, against 84% and 70% with the penalty
+  (head's scratch check, not a repository tool). Under step 1's loss the old models score 0.76 and 0.81,
+  against Chebyshev degree 11's 2.21, of which its cond term is 1.52. Their cond(P) is 3% of κ, against 100%
+  for Chebyshev degree 11 and about 50% for the new models. Without the cond term the ranking is right:
+  Chebyshev degree 11 0.690, the new models 0.692 and 0.693, the old ones 0.738 and 0.788.
+- Waits on: the four quadratic jobs, 1086693 to 1086696.
 
 ## 3 November, code: step 1 against the 0.1% target (baselines task, Part D)
 

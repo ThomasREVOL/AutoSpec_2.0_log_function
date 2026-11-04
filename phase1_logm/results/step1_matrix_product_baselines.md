@@ -1,6 +1,6 @@
 # Step 1 against matrix-product methods for the inverse
 
-Written by `phase1_logm/tools/step1/matrix_product_baselines.py` on 2026-11-03 12:12, seed 0. 1280 spectra of dimension 1000 from the trainer's generator, in float64 (condition number: median 5.79e+03, from 26.4 to 9.36e+04); tables on the held-out half (640 spectra) unless said. Score: log(residual) / (10 log(1 - lambda_min / lambda_max)). Cost: matrix products, a product by a multiple of I being free.
+Written by `phase1_logm/tools/step1/matrix_product_baselines.py` on 2026-11-03 23:33, seed 0. 1280 spectra of dimension 1000 from the trainer's generator, in float64 (condition number: median 5.79e+03, from 26.4 to 9.36e+04); tables on the held-out half (640 spectra) unless said. Score: log(residual) / (10 log(1 - lambda_min / lambda_max)). Cost: matrix products, a product by a multiple of I being free.
 
 ## Hypotheses, stated before the run
 
@@ -63,6 +63,10 @@ The composition on a dense matrix in floating point (n = 300, eigenvalues 1, 1/k
 | Polar Express-style, degree 3 x 4 steps | 10 | 80 | 522.7 | 528.9 | 561.0 | 85.0 | 0.4109 | 0.3833 | 0.9255 | 81 | 22 | 28 | 0 |
 | Polar Express-style, degree 5 x 3 steps | 10 | 124 | 1075.9 | 1094.2 | 1144.8 | 108.6 | 0.2416 | 0.1412 | 0.8342 | 125 | 20 | 26 | 2 |
 | quadratic_e1300_seed_7000_final_model | 10 | 1024 | 150.7 | 156.6 | 139.3 | 13.9 | 0.7581 | 0.7888 | 0.9735 | 38 | 26 | 32 | 0 |
+| quadratic_e1300_seed_8000_plateau_model | 10 | 1024 | 146.0 | 151.7 | 136.9 | 13.4 | 0.7546 | 0.791 | 0.9795 | 37 | 26 | 32 | 0 |
+| quadratic_e1300_seed_8100_plateau_model | 10 | 1024 | 147.8 | 153.8 | 134.4 | 11.3 | 0.7624 | 0.7956 | 0.9734 | 37 | 26 | 32 | 0 |
+| quadratic_e1300_seed_8200_plateau_model | 10 | 1024 | 148.3 | 153.5 | 129.3 | 15.2 | 0.7622 | 0.8023 | 0.9772 | 36 | 26 | 32 | 0 |
+| quadratic_e1300_seed_8300_plateau_model | 10 | 1024 | 147.7 | 152.3 | 136.8 | 9.5 | 0.7571 | 0.7888 | 0.9829 | 37 | 26 | 34 | 0 |
 | quadratic_e400_seed_8000_plateau_model | 10 | 1024 | 147.8 | 152.9 | 134.5 | 9.9 | 0.7504 | 0.793 | 0.981 | 37 | 26 | 32 | 0 |
 | quadratic_e400_seed_8300_plateau_model | 10 | 1024 | 140.3 | 144.9 | 133.2 | 9.7 | 0.7646 | 0.7969 | 0.9794 | 37 | 26 | 32 | 0 |
 | quadratic_e400_seed_9900_plateau_model | 10 | 1024 | 136.1 | 141.0 | 130.9 | 8.8 | 0.7707 | 0.798 | 0.9812 | 36 | 26 | 32 | 0 |
@@ -87,6 +91,10 @@ Held-out mean score in float64 (this table) and in float32 (the trainer's precis
 | Model | Mean, float64 | Mean, float32 | Chebyshev degree with the same mean | Its products (Paterson-Stockmeyer) | Polar Express-style at 10 products, times the model |
 |---|---|---|---|---|---|
 | quadratic_e1300_seed_7000_final_model | 156.6 | 156.6 | 41 | 11 | 2.23 |
+| quadratic_e1300_seed_8000_plateau_model | 151.7 | 151.7 | 40 | 11 | 2.30 |
+| quadratic_e1300_seed_8100_plateau_model | 153.8 | 153.8 | 40 | 11 | 2.27 |
+| quadratic_e1300_seed_8200_plateau_model | 153.5 | 153.5 | 40 | 11 | 2.27 |
+| quadratic_e1300_seed_8300_plateau_model | 152.3 | 152.3 | 40 | 11 | 2.29 |
 | quadratic_e400_seed_8000_plateau_model | 152.9 | 152.9 | 40 | 11 | 2.28 |
 | quadratic_e400_seed_8300_plateau_model | 144.9 | 144.9 | 39 | 11 | 2.41 |
 | quadratic_e400_seed_9900_plateau_model | 141.0 | 141.0 | 39 | 11 | 2.48 |
@@ -106,6 +114,10 @@ Held-out mean score in float64 (this table) and in float32 (the trainer's precis
 | Polar Express-style, degree 3 x 4 steps | 10 | 281.0 | 515.9 | 625.0 | - |
 | Polar Express-style, degree 5 x 3 steps | 10 | 471.8 | 1015.6 | 1404.9 | - |
 | quadratic_e1300_seed_7000_final_model | 10 | 44.5 | 112.5 | 257.9 | - |
+| quadratic_e1300_seed_8000_plateau_model | 10 | 47.8 | 112.0 | 243.7 | - |
+| quadratic_e1300_seed_8100_plateau_model | 10 | 43.3 | 107.8 | 257.4 | - |
+| quadratic_e1300_seed_8200_plateau_model | 10 | 45.5 | 106.1 | 258.6 | - |
+| quadratic_e1300_seed_8300_plateau_model | 10 | 46.0 | 112.4 | 245.4 | - |
 | quadratic_e400_seed_8000_plateau_model | 10 | 50.4 | 112.8 | 245.1 | - |
 | quadratic_e400_seed_8300_plateau_model | 10 | 41.8 | 108.8 | 231.4 | - |
 | quadratic_e400_seed_9900_plateau_model | 10 | 35.3 | 109.3 | 221.4 | - |

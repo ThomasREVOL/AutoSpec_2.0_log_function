@@ -1,6 +1,6 @@
 # Step 1 by condition number
 
-Written by `phase1_logm/tools/step1/condition_number.py` on 2026-11-03 12:33, seed 20261103. Scores as in `step1_matrix_product_baselines.md` (held-out means, eigenvalue level, float64); kappa = lambda_max / lambda_min.
+Written by `phase1_logm/tools/step1/condition_number.py` on 2026-11-03 23:38, seed 20261103. Scores as in `step1_matrix_product_baselines.md` (held-out means, eigenvalue level, float64); kappa = lambda_max / lambda_min.
 
 ## Hypotheses, stated before the run
 
@@ -37,6 +37,10 @@ Held-out half of Part A's draw (640 spectra, dimension 1000). Mean score:
 | Neumann series, 1024 terms (18 products) | 102.4 | 102.4 | 102.4 | 102.4 |
 | Chebyshev, degree 1023 (the composition, 18 products) | 210.0 | 2013.2 | 11870.4 | 28930.4 |
 | quadratic_e1300_seed_7000_final_model | 26.2 | 46.2 | 112.5 | 257.9 |
+| quadratic_e1300_seed_8000_plateau_model | 18.2 | 50.6 | 112.0 | 243.7 |
+| quadratic_e1300_seed_8100_plateau_model | 18.8 | 45.6 | 107.8 | 257.4 |
+| quadratic_e1300_seed_8200_plateau_model | 25.8 | 47.4 | 106.1 | 258.6 |
+| quadratic_e1300_seed_8300_plateau_model | 15.0 | 48.9 | 112.4 | 245.4 |
 | quadratic_e400_seed_8000_plateau_model | 17.5 | 53.5 | 112.8 | 245.1 |
 | quadratic_e400_seed_8300_plateau_model | 17.6 | 44.1 | 108.8 | 231.4 |
 | quadratic_e400_seed_9900_plateau_model | 16.2 | 37.1 | 109.3 | 221.4 |
@@ -48,12 +52,20 @@ The models' speedup over Chebyshev of degree 10, and their fraction of the optim
 | Model | 0 to 1e+02 | 1e+02 to 1e+03 | 1e+03 to 1e+04 | 1e+04 to 1e+05 |
 |---|---|---|---|---|
 | quadratic_e1300_seed_7000_final_model, speedup | 2.8 | 4.0 | 9.4 | 21.3 |
+| quadratic_e1300_seed_8000_plateau_model, speedup | 2.0 | 4.4 | 9.3 | 20.2 |
+| quadratic_e1300_seed_8100_plateau_model, speedup | 2.0 | 3.9 | 9.0 | 21.3 |
+| quadratic_e1300_seed_8200_plateau_model, speedup | 2.8 | 4.1 | 8.8 | 21.4 |
+| quadratic_e1300_seed_8300_plateau_model, speedup | 1.6 | 4.2 | 9.3 | 20.3 |
 | quadratic_e400_seed_8000_plateau_model, speedup | 1.9 | 4.6 | 9.4 | 20.3 |
 | quadratic_e400_seed_8300_plateau_model, speedup | 1.9 | 3.8 | 9.0 | 19.1 |
 | quadratic_e400_seed_9900_plateau_model, speedup | 1.8 | 3.2 | 9.1 | 18.3 |
 | linear_e1300_seed_6000_final_model, speedup | 0.9 | 1.0 | 1.0 | 1.0 |
 | linear_e1300_seed_7000_final_model, speedup | 0.8 | 0.8 | 0.8 | 0.8 |
 | quadratic_e1300_seed_7000_final_model, fraction of the optimum | 0.30 | 0.21 | 0.32 | 0.65 |
+| quadratic_e1300_seed_8000_plateau_model, fraction of the optimum | 0.21 | 0.23 | 0.32 | 0.61 |
+| quadratic_e1300_seed_8100_plateau_model, fraction of the optimum | 0.21 | 0.21 | 0.31 | 0.65 |
+| quadratic_e1300_seed_8200_plateau_model, fraction of the optimum | 0.29 | 0.22 | 0.31 | 0.65 |
+| quadratic_e1300_seed_8300_plateau_model, fraction of the optimum | 0.17 | 0.22 | 0.32 | 0.62 |
 | quadratic_e400_seed_8000_plateau_model, fraction of the optimum | 0.20 | 0.24 | 0.33 | 0.62 |
 | quadratic_e400_seed_8300_plateau_model, fraction of the optimum | 0.20 | 0.20 | 0.31 | 0.58 |
 | quadratic_e400_seed_9900_plateau_model, fraction of the optimum | 0.18 | 0.17 | 0.32 | 0.56 |
@@ -75,6 +87,10 @@ Mapped: the 640 spectra of part 1 mapped to the target exactly. Natural: the gen
 | Neumann series, 1024 terms (18 products) | 102.4 / 102.4 | 102.4 / 102.4 | 102.4 / 102.4 | 102.4 / 102.4 | 102.4 / 102.4 | 102.4 / 102.4 | 102.4 / 102.4 |
 | Chebyshev, degree 1023 (the composition, 18 products) | 3602.6 / 4260.9 | 10800.9 / 10630.5 | 19093.4 / 19229.2 | 31313.4 / 30693.0 | 50931.3 / 50811.0 | 71994.7 / 70852.0 | 90436.0 / 85807.0 |
 | quadratic_e1300_seed_7000_final_model | 46.6 / 53.1 | 93.2 / 97.4 | 187.5 / 187.6 | 288.1 / 278.4 | 148.6 / 160.0 | 29.8 / 36.2 | 38.7 / 37.5 |
+| quadratic_e1300_seed_8000_plateau_model | 54.5 / 59.5 | 94.4 / 98.2 | 179.7 / 179.8 | 302.6 / 272.5 | 145.8 / 143.9 | 93.6 / 88.9 | 65.8 / 65.5 |
+| quadratic_e1300_seed_8100_plateau_model | 49.3 / 53.1 | 88.2 / 92.5 | 181.0 / 184.4 | 291.2 / 280.8 | 166.4 / 168.5 | 63.0 / 57.3 | 27.2 / 24.3 |
+| quadratic_e1300_seed_8200_plateau_model | 49.5 / 53.5 | 86.9 / 90.9 | 184.9 / 188.3 | 294.0 / 279.8 | 164.5 / 164.3 | 65.4 / 63.5 | 22.9 / 26.0 |
+| quadratic_e1300_seed_8300_plateau_model | 50.6 / 55.7 | 93.9 / 98.0 | 183.5 / 184.0 | 285.1 / 271.3 | 142.1 / 151.5 | 75.0 / 80.6 | 44.5 / 52.7 |
 | quadratic_e400_seed_8000_plateau_model | 60.8 / 64.2 | 93.9 / 98.1 | 185.3 / 186.3 | 280.7 / 265.6 | 147.9 / 152.8 | 85.2 / 87.0 | 54.6 / 63.0 |
 | quadratic_e400_seed_8300_plateau_model | 54.4 / 56.8 | 85.6 / 90.6 | 194.9 / 192.8 | 240.0 / 237.8 | 154.2 / 162.4 | 104.4 / 112.6 | 76.6 / 90.3 |
 | quadratic_e400_seed_9900_plateau_model | 46.7 / 53.0 | 93.7 / 97.3 | 176.5 / 178.9 | 234.4 / 230.9 | 143.9 / 139.9 | 86.0 / 76.7 | 57.0 / 59.0 |
@@ -86,6 +102,10 @@ Speedup over Chebyshev of degree 10, mapped / natural:
 | Model | 1e3 | 3e3 | 1e4 | 3e4 | 1e5 | 3e5 | 1e6 (edge) |
 |---|---|---|---|---|---|---|---|
 | quadratic_e1300_seed_7000_final_model | 3.9 / 4.5 | 7.8 / 8.1 | 15.5 / 15.5 | 23.8 / 23.0 | 12.3 / 13.2 | 2.5 / 3.0 | 3.2 / 3.1 |
+| quadratic_e1300_seed_8000_plateau_model | 4.6 / 5.0 | 7.9 / 8.2 | 14.9 / 14.9 | 25.0 / 22.5 | 12.1 / 11.9 | 7.7 / 7.4 | 5.4 / 5.4 |
+| quadratic_e1300_seed_8100_plateau_model | 4.2 / 4.5 | 7.3 / 7.7 | 15.0 / 15.3 | 24.1 / 23.2 | 13.8 / 13.9 | 5.2 / 4.7 | 2.2 / 2.0 |
+| quadratic_e1300_seed_8200_plateau_model | 4.2 / 4.5 | 7.2 / 7.6 | 15.3 / 15.6 | 24.3 / 23.1 | 13.6 / 13.6 | 5.4 / 5.2 | 1.9 / 2.1 |
+| quadratic_e1300_seed_8300_plateau_model | 4.3 / 4.7 | 7.8 / 8.2 | 15.2 / 15.2 | 23.6 / 22.4 | 11.7 / 12.5 | 6.2 / 6.7 | 3.7 / 4.4 |
 | quadratic_e400_seed_8000_plateau_model | 5.1 / 5.4 | 7.8 / 8.2 | 15.3 / 15.4 | 23.2 / 22.0 | 12.2 / 12.6 | 7.0 / 7.2 | 4.5 / 5.2 |
 | quadratic_e400_seed_8300_plateau_model | 4.6 / 4.8 | 7.1 / 7.5 | 16.1 / 16.0 | 19.9 / 19.7 | 12.7 / 13.4 | 8.6 / 9.3 | 6.3 / 7.5 |
 | quadratic_e400_seed_9900_plateau_model | 3.9 / 4.5 | 7.8 / 8.1 | 14.6 / 14.8 | 19.4 / 19.1 | 11.9 / 11.6 | 7.1 / 6.3 | 4.7 / 4.9 |
@@ -100,6 +120,10 @@ Speedup over Chebyshev of degree 10, mapped / natural:
 |---|---|---|---|---|---|
 | Matrices | 4.6% | 28.0% | 39.9% | 19.5% | 8.0% |
 | L_obj, quadratic_e1300_seed_7000_final_model | 27.4% | 31.3% | 26.9% | 4.4% | 10.0% |
+| L_obj, quadratic_e1300_seed_8000_plateau_model | 28.8% | 34.6% | 26.7% | 4.8% | 5.1% |
+| L_obj, quadratic_e1300_seed_8100_plateau_model | 26.6% | 30.2% | 30.9% | 4.4% | 7.9% |
+| L_obj, quadratic_e1300_seed_8200_plateau_model | 25.4% | 32.2% | 29.3% | 5.0% | 8.1% |
+| L_obj, quadratic_e1300_seed_8300_plateau_model | 30.1% | 32.6% | 26.7% | 4.7% | 5.9% |
 | L_obj, quadratic_e400_seed_8000_plateau_model | 30.4% | 33.9% | 25.7% | 4.7% | 5.3% |
 | L_obj, quadratic_e400_seed_8300_plateau_model | 30.5% | 35.1% | 26.0% | 4.7% | 3.7% |
 | L_obj, quadratic_e400_seed_9900_plateau_model | 35.2% | 34.9% | 21.2% | 4.4% | 4.4% |
@@ -111,6 +135,10 @@ Mean L_obj per matrix, by band (the factor by which a matrix of the band outweig
 | Model | Overall | 0 to 1e+02 | 1e+02 to 1e+03 | 1e+03 to 1e+04 | 1e+04 to 1e+05 | 1e+05 to 1e+06 |
 |---|---|---|---|---|---|---|
 | quadratic_e1300_seed_7000_final_model | 0.0181 | 0.1086 | 0.0202 | 0.0122 | 0.0041 | 0.0227 |
+| quadratic_e1300_seed_8000_plateau_model | 0.0183 | 0.1156 | 0.0226 | 0.0123 | 0.0045 | 0.0116 |
+| quadratic_e1300_seed_8100_plateau_model | 0.0190 | 0.1107 | 0.0204 | 0.0147 | 0.0042 | 0.0189 |
+| quadratic_e1300_seed_8200_plateau_model | 0.0167 | 0.0927 | 0.0192 | 0.0122 | 0.0042 | 0.0169 |
+| quadratic_e1300_seed_8300_plateau_model | 0.0184 | 0.1216 | 0.0214 | 0.0123 | 0.0044 | 0.0136 |
 | quadratic_e400_seed_8000_plateau_model | 0.0185 | 0.1232 | 0.0223 | 0.0119 | 0.0045 | 0.0123 |
 | quadratic_e400_seed_8300_plateau_model | 0.0188 | 0.1259 | 0.0236 | 0.0122 | 0.0045 | 0.0088 |
 | quadratic_e400_seed_9900_plateau_model | 0.0223 | 0.1723 | 0.0278 | 0.0119 | 0.0050 | 0.0123 |
@@ -122,6 +150,10 @@ By training size (share of L_obj; every size has 20% of the matrices):
 | Model | 100 | 200 | 500 | 1000 | 2000 |
 |---|---|---|---|---|---|
 | quadratic_e1300_seed_7000_final_model | 30.3% | 26.2% | 20.0% | 10.1% | 13.3% |
+| quadratic_e1300_seed_8000_plateau_model | 33.6% | 27.5% | 20.3% | 9.9% | 8.8% |
+| quadratic_e1300_seed_8100_plateau_model | 34.0% | 25.0% | 19.7% | 10.0% | 11.3% |
+| quadratic_e1300_seed_8200_plateau_model | 29.4% | 26.2% | 21.2% | 11.3% | 12.0% |
+| quadratic_e1300_seed_8300_plateau_model | 32.8% | 27.3% | 20.4% | 10.0% | 9.5% |
 | quadratic_e400_seed_8000_plateau_model | 35.1% | 26.8% | 19.6% | 9.7% | 8.8% |
 | quadratic_e400_seed_8300_plateau_model | 33.5% | 27.8% | 21.0% | 10.4% | 7.4% |
 | quadratic_e400_seed_9900_plateau_model | 34.7% | 27.6% | 20.8% | 9.2% | 7.7% |

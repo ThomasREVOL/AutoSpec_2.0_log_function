@@ -1,48 +1,88 @@
 # Step 1 against the 0.1% target
 
-Written by `phase1_logm/tools/step1/robustness.py` on 2026-11-03 12:34, seed 20261110. Scores as in `step1_matrix_product_baselines.md` (eigenvalue level, float64). Target: fewer than 0.1% of the matrices below the series.
+Written by `phase1_logm/tools/step1/robustness.py` on 2026-11-03 23:34, seed 20261110. Scores as in `step1_matrix_product_baselines.md` (eigenvalue level, float64). Target: fewer than 0.1% of the matrices below the series, the 10-term series of the meeting and, as agreed with Oleg on 3 November, the 1024-term series (floored at float32 rounding, 2^-24). The last three rows are references at the same 10 products, given the exact lambda_min and lambda_max.
 
 ## Hypotheses, stated before the run
 
 - The brief's: no model fails the series on more than 0.1% of the matrices; failures, if any, sit at the largest condition numbers.
-- Added from Part C, before this run: the quadratic models' scores fall to 3 to 7 times Chebyshev near kappa = 1e6, so if they fail anywhere it is at size 2000 near the top of its range. The linear models are below Chebyshev on most matrices (seed 7000 at 0.8 times it), so that column measures nothing for them.
+- Added from Part C, before the first run: the quadratic models' scores fall to 3 to 7 times Chebyshev near kappa = 1e6, so if they fail anywhere it is at size 2000 near the top of its range. The linear models are below Chebyshev on most matrices (seed 7000 at 0.8 times it), so that column measures nothing for them.
+- Added with the 1024-term column, before its run (the first run showed every quadratic failure of the series at kappa below 3): against the 1024-term series, floored at 2^-24, the quadratic models fail on about a third of the matrices (the head's count on Part A's draw: 34 to 39%), every one with kappa below about 1e4, so none meets 0.1% on that bar; more often on the training-size set, whose small sizes have smaller kappa. The composition of degree 63 fails on about 1% (the head's count: 0.8%), in a narrow band just above the floor (kappa about 60 to 100), and the one of degree 124 on fewer.
 
 ## Dimension 1000, 10240 spectra
 
 condition number: median 6.03e+03, largest 1.24e+05.
 
-| Model | Mean score | Worst score | below the series: count (fraction, 95% upper bound) | residual above 1: count (fraction, 95% upper bound) | below Chebyshev: count (fraction, 95% upper bound) | Meets the target |
-|---|---|---|---|---|---|---|
-| quadratic_e1300_seed_7000_final_model | 157.0 | 0.65 | 1 (0.0098%, 0.046%) | 0 (0%, 0.029%) | 16 (0.16%, 0.24%) | yes |
-| quadratic_e400_seed_8000_plateau_model | 153.1 | 0.74 | 1 (0.0098%, 0.046%) | 0 (0%, 0.029%) | 25 (0.24%, 0.34%) | yes |
-| quadratic_e400_seed_8300_plateau_model | 145.1 | 0.76 | 1 (0.0098%, 0.046%) | 0 (0%, 0.029%) | 15 (0.15%, 0.23%) | yes |
-| quadratic_e400_seed_9900_plateau_model | 141.3 | 0.50 | 1 (0.0098%, 0.046%) | 0 (0%, 0.029%) | 26 (0.25%, 0.35%) | yes |
-| linear_e1300_seed_6000_final_model | 11.9 | 0.72 | 2 (0.02%, 0.061%) | 0 (0%, 0.029%) | 5317 (52%, 53%) | yes |
-| linear_e1300_seed_7000_final_model | 9.9 | 0.08 | 4 (0.039%, 0.089%) | 0 (0%, 0.029%) | 10240 (1e+02%, 1e+02%) | yes |
+| Model | Mean score | Worst score | below the series: count (fraction, 95% upper bound) | below the 1024-term series: count (fraction, 95% upper bound) | residual above 1: count (fraction, 95% upper bound) | below Chebyshev: count (fraction, 95% upper bound) | Meets 0.1%: the series | Meets 0.1%: the 1024-term series |
+|---|---|---|---|---|---|---|---|---|
+| quadratic_e1300_seed_7000_final_model | 157.0 | 0.65 | 1 (0.0098%, 0.046%) | 3585 (35%, 36%) | 0 (0%, 0.029%) | 16 (0.16%, 0.24%) | yes | no |
+| quadratic_e1300_seed_8000_plateau_model | 152.2 | 1.11 | 0 (0%, 0.029%) | 3561 (35%, 36%) | 0 (0%, 0.029%) | 16 (0.16%, 0.24%) | yes | no |
+| quadratic_e1300_seed_8100_plateau_model | 153.5 | 0.95 | 1 (0.0098%, 0.046%) | 3829 (37%, 38%) | 0 (0%, 0.029%) | 16 (0.16%, 0.24%) | yes | no |
+| quadratic_e1300_seed_8200_plateau_model | 153.7 | 0.96 | 1 (0.0098%, 0.046%) | 3948 (39%, 39%) | 0 (0%, 0.029%) | 13 (0.13%, 0.2%) | yes | no |
+| quadratic_e1300_seed_8300_plateau_model | 153.1 | 0.83 | 1 (0.0098%, 0.046%) | 3540 (35%, 35%) | 0 (0%, 0.029%) | 25 (0.24%, 0.34%) | yes | no |
+| quadratic_e400_seed_8000_plateau_model | 153.1 | 0.74 | 1 (0.0098%, 0.046%) | 3614 (35%, 36%) | 0 (0%, 0.029%) | 25 (0.24%, 0.34%) | yes | no |
+| quadratic_e400_seed_8300_plateau_model | 145.1 | 0.76 | 1 (0.0098%, 0.046%) | 3994 (39%, 40%) | 0 (0%, 0.029%) | 15 (0.15%, 0.23%) | yes | no |
+| quadratic_e400_seed_9900_plateau_model | 141.3 | 0.50 | 1 (0.0098%, 0.046%) | 3585 (35%, 36%) | 0 (0%, 0.029%) | 26 (0.25%, 0.35%) | yes | no |
+| linear_e1300_seed_6000_final_model | 11.9 | 0.72 | 2 (0.02%, 0.061%) | 10240 (1e+02%, 1e+02%) | 0 (0%, 0.029%) | 5317 (52%, 53%) | yes | no |
+| linear_e1300_seed_7000_final_model | 9.9 | 0.08 | 4 (0.039%, 0.089%) | 10240 (1e+02%, 1e+02%) | 0 (0%, 0.029%) | 10240 (1e+02%, 1e+02%) | yes | no |
+| Polar Express-style, degree 2 x 6 (degree 63, 10 products) | 349.2 | 4.44 | 0 (0%, 0.029%) | 35 (0.34%, 0.45%) | 0 (0%, 0.029%) | 0 (0%, 0.029%) | yes | no |
+| Polar Express-style, degree 5 x 3 (degree 124, 10 products) | 1095.8 | 4.44 | 0 (0%, 0.029%) | 0 (0%, 0.029%) | 0 (0%, 0.029%) | 0 (0%, 0.029%) | yes | yes |
+| Chebyshev, Paterson-Stockmeyer, degree 36 (10 products) | 127.0 | 4.36 | 0 (0%, 0.029%) | 579 (5.7%, 6%) | 0 (0%, 0.029%) | 0 (0%, 0.029%) | yes | no |
 
 ## Training sizes, 2048 each
 
 condition number: median 2.49e+03, largest 9.31e+05.
 
-| Model | Mean score | Worst score | below the series: count (fraction, 95% upper bound) | residual above 1: count (fraction, 95% upper bound) | below Chebyshev: count (fraction, 95% upper bound) | Meets the target |
-|---|---|---|---|---|---|---|
-| quadratic_e1300_seed_7000_final_model | 107.6 | 0.61 | 2 (0.02%, 0.061%) | 0 (0%, 0.029%) | 44 (0.43%, 0.55%) | yes |
-| quadratic_e400_seed_8000_plateau_model | 105.9 | 0.62 | 1 (0.0098%, 0.046%) | 0 (0%, 0.029%) | 62 (0.61%, 0.75%) | yes |
-| quadratic_e400_seed_8300_plateau_model | 104.4 | 0.62 | 1 (0.0098%, 0.046%) | 0 (0%, 0.029%) | 50 (0.49%, 0.62%) | yes |
-| quadratic_e400_seed_9900_plateau_model | 98.2 | 0.42 | 6 (0.059%, 0.12%) | 0 (0%, 0.029%) | 114 (1.1%, 1.3%) | yes, observed rate; not shown at 95% |
-| linear_e1300_seed_6000_final_model | 11.5 | 0.50 | 14 (0.14%, 0.21%) | 0 (0%, 0.029%) | 7150 (70%, 71%) | no |
-| linear_e1300_seed_7000_final_model | 9.5 | -256.86 | 21 (0.21%, 0.3%) | 8 (0.078%, 0.14%) | 10240 (1e+02%, 1e+02%) | no |
+| Model | Mean score | Worst score | below the series: count (fraction, 95% upper bound) | below the 1024-term series: count (fraction, 95% upper bound) | residual above 1: count (fraction, 95% upper bound) | below Chebyshev: count (fraction, 95% upper bound) | Meets 0.1%: the series | Meets 0.1%: the 1024-term series |
+|---|---|---|---|---|---|---|---|---|
+| quadratic_e1300_seed_7000_final_model | 107.6 | 0.61 | 2 (0.02%, 0.061%) | 6641 (65%, 66%) | 0 (0%, 0.029%) | 44 (0.43%, 0.55%) | yes | no |
+| quadratic_e1300_seed_8000_plateau_model | 104.6 | 0.71 | 1 (0.0098%, 0.046%) | 6424 (63%, 64%) | 0 (0%, 0.029%) | 51 (0.5%, 0.63%) | yes | no |
+| quadratic_e1300_seed_8100_plateau_model | 108.2 | 0.71 | 1 (0.0098%, 0.046%) | 6530 (64%, 65%) | 0 (0%, 0.029%) | 46 (0.45%, 0.57%) | yes | no |
+| quadratic_e1300_seed_8200_plateau_model | 109.4 | 0.79 | 1 (0.0098%, 0.046%) | 6593 (64%, 65%) | 0 (0%, 0.029%) | 39 (0.38%, 0.5%) | yes | no |
+| quadratic_e1300_seed_8300_plateau_model | 106.3 | 0.73 | 1 (0.0098%, 0.046%) | 6427 (63%, 64%) | 0 (0%, 0.029%) | 69 (0.67%, 0.82%) | yes | no |
+| quadratic_e400_seed_8000_plateau_model | 105.9 | 0.62 | 1 (0.0098%, 0.046%) | 6500 (63%, 64%) | 0 (0%, 0.029%) | 62 (0.61%, 0.75%) | yes | no |
+| quadratic_e400_seed_8300_plateau_model | 104.4 | 0.62 | 1 (0.0098%, 0.046%) | 6265 (61%, 62%) | 0 (0%, 0.029%) | 50 (0.49%, 0.62%) | yes | no |
+| quadratic_e400_seed_9900_plateau_model | 98.2 | 0.42 | 6 (0.059%, 0.12%) | 6466 (63%, 64%) | 0 (0%, 0.029%) | 114 (1.1%, 1.3%) | yes, observed rate; not shown at 95% | no |
+| linear_e1300_seed_6000_final_model | 11.5 | 0.50 | 14 (0.14%, 0.21%) | 10240 (1e+02%, 1e+02%) | 0 (0%, 0.029%) | 7150 (70%, 71%) | no | no |
+| linear_e1300_seed_7000_final_model | 9.5 | -256.86 | 21 (0.21%, 0.3%) | 10240 (1e+02%, 1e+02%) | 8 (0.078%, 0.14%) | 10240 (1e+02%, 1e+02%) | no | no |
+| Polar Express-style, degree 2 x 6 (degree 63, 10 products) | 303.9 | 3.30 | 0 (0%, 0.029%) | 123 (1.2%, 1.4%) | 0 (0%, 0.029%) | 0 (0%, 0.029%) | yes | no |
+| Polar Express-style, degree 5 x 3 (degree 124, 10 products) | 911.6 | 3.30 | 0 (0%, 0.029%) | 0 (0%, 0.029%) | 0 (0%, 0.029%) | 0 (0%, 0.029%) | yes | yes |
+| Chebyshev, Paterson-Stockmeyer, degree 36 (10 products) | 116.0 | 3.23 | 0 (0%, 0.029%) | 2234 (22%, 22%) | 0 (0%, 0.029%) | 0 (0%, 0.029%) | yes | no |
 
 Below the series, by size (count of 2048):
 
 | Model | 100 | 200 | 500 | 1000 | 2000 |
 |---|---|---|---|---|---|
 | quadratic_e1300_seed_7000_final_model | 1 | 1 | 0 | 0 | 0 |
+| quadratic_e1300_seed_8000_plateau_model | 1 | 0 | 0 | 0 | 0 |
+| quadratic_e1300_seed_8100_plateau_model | 1 | 0 | 0 | 0 | 0 |
+| quadratic_e1300_seed_8200_plateau_model | 1 | 0 | 0 | 0 | 0 |
+| quadratic_e1300_seed_8300_plateau_model | 1 | 0 | 0 | 0 | 0 |
 | quadratic_e400_seed_8000_plateau_model | 1 | 0 | 0 | 0 | 0 |
 | quadratic_e400_seed_8300_plateau_model | 1 | 0 | 0 | 0 | 0 |
 | quadratic_e400_seed_9900_plateau_model | 3 | 2 | 1 | 0 | 0 |
 | linear_e1300_seed_6000_final_model | 8 | 4 | 2 | 0 | 0 |
 | linear_e1300_seed_7000_final_model | 12 | 6 | 3 | 0 | 0 |
+| Polar Express-style, degree 2 x 6 (degree 63, 10 products) | 0 | 0 | 0 | 0 | 0 |
+| Polar Express-style, degree 5 x 3 (degree 124, 10 products) | 0 | 0 | 0 | 0 | 0 |
+| Chebyshev, Paterson-Stockmeyer, degree 36 (10 products) | 0 | 0 | 0 | 0 | 0 |
+
+Below the 1024-term series, by size (fraction of the 2048):
+
+| Model | 100 | 200 | 500 | 1000 | 2000 |
+|---|---|---|---|---|---|
+| quadratic_e1300_seed_7000_final_model | 95.6% | 88.1% | 68.4% | 36.7% | 35.4% |
+| quadratic_e1300_seed_8000_plateau_model | 96.2% | 89.5% | 68.7% | 36.5% | 22.8% |
+| quadratic_e1300_seed_8100_plateau_model | 93.1% | 87.9% | 69.4% | 38.3% | 30.1% |
+| quadratic_e1300_seed_8200_plateau_model | 94.3% | 89.1% | 70.3% | 39.3% | 29.0% |
+| quadratic_e1300_seed_8300_plateau_model | 95.0% | 87.7% | 67.9% | 35.9% | 27.3% |
+| quadratic_e400_seed_8000_plateau_model | 97.6% | 89.5% | 68.9% | 36.7% | 24.7% |
+| quadratic_e400_seed_8300_plateau_model | 94.9% | 88.5% | 70.8% | 40.0% | 11.8% |
+| quadratic_e400_seed_9900_plateau_model | 93.8% | 87.5% | 68.6% | 36.7% | 29.1% |
+| linear_e1300_seed_6000_final_model | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
+| linear_e1300_seed_7000_final_model | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
+| Polar Express-style, degree 2 x 6 (degree 63, 10 products) | 3.0% | 2.2% | 0.7% | 0.1% | 0.0% |
+| Polar Express-style, degree 5 x 3 (degree 124, 10 products) | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% |
+| Chebyshev, Paterson-Stockmeyer, degree 36 (10 products) | 45.7% | 38.9% | 18.7% | 5.2% | 0.6% |
 
 ## Where: by condition number, both sets together
 
@@ -52,10 +92,35 @@ Count below the series, then residual above 1, per band (matrices in the band in
 |---|---|---|---|---|---|---|
 | (matrices) | 55 | 500 | 3862 | 9490 | 5808 | 765 |
 | quadratic_e1300_seed_7000_final_model | 3 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| quadratic_e1300_seed_8000_plateau_model | 1 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| quadratic_e1300_seed_8100_plateau_model | 2 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| quadratic_e1300_seed_8200_plateau_model | 2 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| quadratic_e1300_seed_8300_plateau_model | 2 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | quadratic_e400_seed_8000_plateau_model | 2 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | quadratic_e400_seed_8300_plateau_model | 2 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | quadratic_e400_seed_9900_plateau_model | 7 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | linear_e1300_seed_6000_final_model | 16 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | linear_e1300_seed_7000_final_model | 17 / 0 | 0 / 0 | 4 / 4 | 4 / 4 | 0 / 0 | 0 / 0 |
+| Polar Express-style, degree 2 x 6 (degree 63, 10 products) | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Polar Express-style, degree 5 x 3 (degree 124, 10 products) | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Chebyshev, Paterson-Stockmeyer, degree 36 (10 products) | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 
-The eigenvalue level ignores rounding: on a dense matrix in float32 a model at score s also meets the precision limits of T71 (`inference_precision.md`). The norm estimate is the evaluation's, without the training's random factor.
+Below the 1024-term series (floored at 2^-24), as a fraction of the band's matrices:
+
+| Model | 0 to 1e+01 | 1e+01 to 1e+02 | 1e+02 to 1e+03 | 1e+03 to 1e+04 | 1e+04 to 1e+05 | 1e+05 to 1e+06 |
+|---|---|---|---|---|---|---|
+| quadratic_e1300_seed_7000_final_model | 100.0% | 100.0% | 100.0% | 54.4% | 0.0% | 85.1% |
+| quadratic_e1300_seed_8000_plateau_model | 100.0% | 100.0% | 100.0% | 54.5% | 0.1% | 51.5% |
+| quadratic_e1300_seed_8100_plateau_model | 100.0% | 100.0% | 100.0% | 57.0% | 0.0% | 69.9% |
+| quadratic_e1300_seed_8200_plateau_model | 100.0% | 100.0% | 100.0% | 59.2% | 0.0% | 66.3% |
+| quadratic_e1300_seed_8300_plateau_model | 100.0% | 100.0% | 100.0% | 53.3% | 0.2% | 62.7% |
+| quadratic_e400_seed_8000_plateau_model | 100.0% | 100.0% | 100.0% | 55.4% | 0.2% | 55.8% |
+| quadratic_e400_seed_8300_plateau_model | 100.0% | 100.0% | 100.0% | 59.9% | 0.0% | 20.0% |
+| quadratic_e400_seed_9900_plateau_model | 100.0% | 100.0% | 100.0% | 53.9% | 0.1% | 68.0% |
+| linear_e1300_seed_6000_final_model | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
+| linear_e1300_seed_7000_final_model | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
+| Polar Express-style, degree 2 x 6 (degree 63, 10 products) | 0.0% | 31.6% | 0.0% | 0.0% | 0.0% | 0.0% |
+| Polar Express-style, degree 5 x 3 (degree 124, 10 products) | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% |
+| Chebyshev, Paterson-Stockmeyer, degree 36 (10 products) | 0.0% | 94.2% | 60.6% | 0.0% | 0.0% | 0.0% |
+
+The eigenvalue level ignores rounding: on a dense matrix in float32 a model at score s also meets the precision limits of T71 (`inference_precision.md`). The norm estimate is the evaluation's, without the training's random factor. The floor 2^-24 is float32's unit roundoff; the 1024-term series is below it for kappa under about 62.
