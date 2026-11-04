@@ -133,12 +133,31 @@ every trained model sits where it balances the exponential guard; the trainer's 
 better than the degree-63 composition. Test (Thomas, 3 November): the Part 0 runs again with loss
 `log_ratio_exp` (L_obj + L_reg, no cond penalty), seeds 8000 to 8300 at 1300 epochs, jobs 1086693 to
 1086696 (`phase1_logm/slurm/backbone_loss.sbatch`); the linear arm the same way, seeds 6000 and 7000,
-jobs 1086703 and 1086704, so that the two arms are compared under the same loss. The rescaling test waits
-on the result. Linear result (4 November, `job_summary/2026-11-03/l1300_nocond/`): 2 of 2 usable, no
+jobs 1086703 and 1086704, so that the two arms are compared under the same loss. Linear result (4 November, `job_summary/2026-11-03/l1300_nocond/`): 2 of 2 usable, no
 collapse, held-out 14.13 and 14.04 (with the penalty: 11.9 and 9.9); on Part A's draw 99.5% and 99.1% of
 Chebyshev degree 11 (the optimum at its degree, 14.2) for κ from 1e3 to 1e5, 98% to 99% from 1e2 to 1e3
-(with the penalty: 84% and 70%). Without the penalty the linear arm reaches its optimum. Held until these jobs finish (they run it at their end): Code's label edit to
-`phase1_logm/tools/report_backbones.py`, lines 95 to 97 (cosmetic: the loss in the run's label).
+(with the penalty: 84% and 70%). Without the penalty the linear arm reaches its optimum.
+Quadratic result (4 November, `job_summary/2026-11-03/q1300_nocond/`):
+- 4 of 4 usable, no collapse in the plateau, 0 or 1 after start-up (with the penalty: 0 to 3).
+- Held-out 944.9, 983.2, 817.4 and 686.8 (with the penalty: 146.5 to 156.9). On Part A's draw 720 to 952:
+  above the compositions of degree 63 (349) and 80 (529), below that of degree 124 (1094). The seeds now
+  differ by 30%.
+- By κ, on Part A's draw:
+  - from 3e4 to 1e5, about twice the degree-124 composition (2285 to 3219 against 1477), better than it on
+    95 to 100% of those matrices;
+  - from 1e4 to 3e4, about equal to it;
+  - from 1e3 to 1e4, between the degree-63 and degree-80 compositions;
+  - below 1e3, worse than the degree-63 composition.
+- Worse than the floored 1024-term series on 4.5 to 6.7% of the matrices (with the penalty: 35 to 39%):
+  all of those below κ = 300, and 27 to 52% of those from 300 to 1e3.
+- The fingerprint is gone: cond(P)/κ is 0.7 to 1.1, no longer 1 - r.
+- `phase1_logm/results/step1_loss_balance.md` has the per-band tables; the figure is
+  `phase1_logm/results/step1_cond_penalty_collapses.png` (`phase1_logm/tools/step1/plot_loss_pairs.py`).
+- Dropping the cond penalty departs from decision 1's "change nothing else"; to be announced to Oleg and
+  Shenghao with the reason.
+- The rescaling did not stop the models from passing 349, so its test loses priority.
+- All six jobs are done, so Code's label edit to `phase1_logm/tools/report_backbones.py`, lines 95 to 97, can
+  be applied (cosmetic: the loss in the run's label).
 
 ## Lessons from Phase 0 that apply here
 

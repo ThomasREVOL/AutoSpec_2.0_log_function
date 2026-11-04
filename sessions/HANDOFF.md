@@ -82,7 +82,22 @@ versions), and what it waits on. Every session reads this before relying on anot
   against Chebyshev degree 11's 2.21, of which its cond term is 1.52. Their cond(P) is 3% of κ, against 100%
   for Chebyshev degree 11 and about 50% for the new models. Without the cond term the ranking is right:
   Chebyshev degree 11 0.690, the new models 0.692 and 0.693, the old ones 0.738 and 0.788.
-- Waits on: the four quadratic jobs, 1086693 to 1086696.
+- Stability, new tool `phase1_logm/tools/step1/plot_loss_pairs.py` (figure
+  `phase1_logm/results/step1_cond_penalty_collapses.png`). It shows the held-out collapses of the same seeds
+  under the two losses.
+  - Linear arm, collapses after start-up: 456 and 700 with the penalty, 8 and 45 without, none past 72% of
+    training.
+  - Quadratic arm: 0 to 3 with the penalty, 0 or 1 without.
+- Quadratic jobs done (4 November), in `job_summary/2026-11-03/q1300_nocond/`.
+  - 4 of 4 usable. Held-out 944.9, 983.2, 817.4 and 686.8, against about 150 with the penalty. On Part A's
+    draw 720 to 952: above the compositions of degree 63 and 80, below that of degree 124 (1094).
+  - Twice the degree-124 composition from κ = 3e4 to 1e5, worse than the degree-63 one below 1e3.
+  - Worse than the floored 1024-term series on 4.5 to 6.7%, all below κ = 1e3.
+  - `step1_loss_balance.md` rerun with `--models job_summary/2026-11-03/q1300_nocond job_summary/2026-11-03/q1300`.
+  - The by-band numbers come from the head's scratch check; details in CONTEXT.md.
+- Next for Code: rerun Parts A, C, D and E on the new models, with
+  `--models job_summary/2026-11-03/q1300_nocond job_summary/2026-11-03/l1300_nocond job_summary/2026-11-03/q1300 job_summary/2026-11-02/inference_ckpts`.
+  That gives κ up to 1e6, the training sizes and the coefficients. Waits on Thomas's go-ahead.
 
 ## 3 November, code: step 1 against the 0.1% target (baselines task, Part D)
 

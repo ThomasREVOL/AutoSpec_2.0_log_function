@@ -92,9 +92,11 @@ def label(path):
     name = os.path.basename(p)
     if name != 'stdout.log':           # a copied log: its file name says what it is
         return name.replace('_stdout.log', '')
-    return '%s T=%s, %s, %s epochs, seed %s' % (arm.group(1) if arm else '?', steps.group(1) if steps else '?',
-                                              norm.group(1) if norm else '?', schedule_epochs(p) or '?',
-                                              seed.group(1) if seed else '?')
+    loss = re.search(r'/loss_([^/]+)/', p)
+    loss = ', loss %s' % loss.group(1) if loss and loss.group(1) != 'log_ratio_exp_cond_8' else ''
+    return '%s T=%s, %s, %s epochs%s, seed %s' % (arm.group(1) if arm else '?', steps.group(1) if steps else '?',
+                                                norm.group(1) if norm else '?', schedule_epochs(p) or '?', loss,
+                                                seed.group(1) if seed else '?')
 
 
 def check(run_dir):
