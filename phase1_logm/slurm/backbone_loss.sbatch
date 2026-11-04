@@ -1,0 +1,37 @@
+#!/bin/bash
+#SBATCH --job-name=logm-backbone
+#SBATCH --account=students
+#SBATCH --partition=3090
+#SBATCH --qos=qos-student
+#SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=16G
+#SBATCH --time=08:00:00
+#SBATCH --output=/home/infres/revol-24/autospec_project/logs/logm_backbone_%j.out
+#SBATCH --error=/home/infres/revol-24/autospec_project/logs/logm_backbone_%j.err
+
+# backbone.sbatch with the loss as a variable: BACKBONE_LOSS (default log_ratio_exp_cond_8, the step 1
+# loss, so that leaving it out gives backbone.sbatch's run). First use: log_ratio_exp, step 1's loss
+# without the cond(P) penalty (phase1_logm/results/step1_loss_balance.md).
+#   sbatch --time=04:00:00 --export=ALL,TRANSITION=quadratic,BACKBONE_SEED=8000,BACKBONE_LOSS=log_ratio_exp phase1_logm/slurm/backbone_loss.sbatch
+# Same seed, same spectra and starting network as backbone.sbatch's run; the checkpoint folder differs by
+# its loss_<name> level, and the spectra cache by its name.
+
+source "$HOME/.venvs/autospec/bin/activate"
+cd "$HOME/autospec_project/AutoSpec_2.0_log_function"
+export PYTHONUNBUFFERED=1
+
+TR=${TRANSITION:?set TRANSITION}; BS=${BACKBONE_SEED:?set BACKBONE_SEED}
+export BACKBONE_EPOCHS=${BACKBONE_EPOCHS:-1300} STATE_NORM=${STATE_NORM:-rms} BACKBONE_LOSS=${BACKBONE_LOSS:-log_ratio_exp_cond_8}
+export BACKBONE_LAYERS=10 BACKBONE_LR=0.0005
+echo "########## ${TR} arm, seed ${BS}, ${BACKBONE_EPOCHS} epochs, loss ${BACKBONE_LOSS} ##########"
+
+# its own spectra cache: the cache file name has no seed, and several jobs run at once
+export DATA_DIR=../data/logm_runs/${TR}_e${BACKBONE_EPOCHS}_${BACKBONE_LOSS}_seed_${BS}
+rm -rf "data/logm_runs/${TR}_e${BACKBONE_EPOCHS}_${BACKBONE_LOSS}_seed_${BS}"
+
+bash ./src/scripts/train_logm_backbone.sh
+
+RUN=$(dirname "$(find checkpoints/randnla/logm_backbone -path "*iter_10_${TR}_${STATE_NORM}_*" -path "*_epochs_${BACKBONE_EPOCHS}/*" -path "*/loss_${BACKBONE_LOSS}/*" -path "*/seed_${BS}/*" -name stdout.log | head -1)")
+grep "^Plateau" "$RUN/stdout.log"
+python phase1_logm/tools/report_backbones.py --check "$RUN"

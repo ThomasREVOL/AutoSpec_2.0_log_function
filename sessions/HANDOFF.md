@@ -3,6 +3,27 @@
 Newest first. One entry per finished task: the date, the session, what changed (files, artifact
 versions), and what it waits on. Every session reads this before relying on another's work.
 
+## 3 November, head: step 1's loss caps the accuracy; Part 0 done; a run without the cond penalty
+
+- **Part 0 done** (Thomas): quadratic seeds 8000 to 8300 at 1300 epochs, jobs 1085894 to 1085897, 4 of 4
+  usable. Median models' held-out log ratio 151.06 / 155.03 / 156.91 / 146.51. Local copies in
+  `job_summary/2026-11-03/q1300/` (logs, `plateau_model.pth`, `plateau.json`, `index.txt`).
+- **Finding** (new tool `phase1_logm/tools/step1/loss_balance.py`, results
+  `phase1_logm/results/step1_loss_balance.md`, Part A's held-out draw):
+  - Step 1's loss `log_ratio_exp_cond_8` includes L_struct = cond(P)/8000 per matrix. A good inverse
+    has cond(P) close to κ, so this term is 5 to 100 times L_obj above κ = 1e3.
+  - The only way to lower cond(P) is to be less accurate at λ_min: cond(P) ≥ (1 − r)κ. Against the
+    exponential guard, the balance is at r* = 1 + ln(κ/120000)/15 (written before the comparison).
+  - Every quadratic model (7 seeds, 400 and 1300 epochs) has cond(P)/κ = 1 − r to three digits in every
+    κ band, and its median residual is within 0.01 to 0.02 of r* above κ = 3e3.
+  - The trainer's loss: 0.285 to 0.288 for every model, 1.57 for Chebyshev degree 63 (score 349), 1.39 for
+    degree 124 (score 1094). Without L_struct: models 0.107 to 0.127, degree 63 0.050, degree 124 0.0035.
+  - The balance also predicts Part C's curve: score about κ ln(1.2e5/κ)/150, peak near 4e4, zero at 1.2e5.
+- **New job script** `phase1_logm/slurm/backbone_loss.sbatch`: `backbone.sbatch` with `BACKBONE_LOSS` as a
+  variable (default the step 1 loss). Proposed to Thomas: seeds 8000 to 8300 at 1300 epochs with
+  `log_ratio_exp` (L_obj + L_reg, no cond penalty), paired with Part 0. Not launched yet.
+- Waits on: Thomas's go for that run; Code's rerun of Parts A, C, D and E on `q1300`.
+
 ## 3 November, code: step 1 against the 0.1% target (baselines task, Part D)
 
 - New tool `phase1_logm/tools/step1/robustness.py`, about 50 s.
