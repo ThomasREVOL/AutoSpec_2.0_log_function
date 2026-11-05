@@ -201,8 +201,7 @@ def main():
 
     models = {n: m for n, (m, tr) in M.load_models(a.models).items() if tr == 'quadratic'}
     for n, model in models.items():
-        assert model.state_norm == 'rms', '%s: the mask keeps points out of the scale only for rms' % n
-
+        assert model.state_norm in ('rms', 'exact'), '%s: the mask keeps points out of the scale only for rms and exact' % n
     lam_a = C.part_a_draw()
     lam_a = lam_a[lam_a.shape[0] // 2:]
     kap_a = C.kappa_of(lam_a)

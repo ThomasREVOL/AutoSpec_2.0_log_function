@@ -37,9 +37,61 @@ def state_scale(p1, p2, p3, state_norm, mask=None):
     return torch.sqrt((sq * mask).sum(dim=1, keepdim=True) / (3 * n)).clamp_min(1e-30)
 
 
+def exact_step(A, q, logs, k, one, mul):
+    """quadratic_step without rescaling, on blocks kept as p_i = q_i exp(l_i) so that nothing overflows.
+    The step's terms are put on the scale exp(m), m = max(0, l_1, l_2, l_3), where every factor exp(l_i - m)
+    and exp(-m) is at most 1 (A and one are not rescaled): L = L_true / exp(m), R = R_true / exp(m), and the
+    new p1 is (lin + L R) exp(2m) / |c4|. On eigenvalues the l_i are (batch, 1); on a dense matrix, scalars.
+    mul is called once. Returns the new blocks and their log scales, before the blocks are rescaled."""
+    (q1, q2, q3), (l1, l2, l3) = q, logs
+    m = torch.clamp(torch.maximum(torch.maximum(l1, l2), l3), min=0)
+    w0, w1, w2, w3 = torch.exp(-m), torch.exp(l1 - m), torch.exp(l2 - m), torch.exp(l3 - m)
+    # the per-spectrum factors are multiplied together first, so that each block is multiplied once
+    L = (w0 * k['beta']) * A + (w0 * k['a0']) * one + (w1 * k['a1']) * q1 + (w2 * k['a2']) * q2 + (w3 * k['a3']) * q3
+    R = w1 * q1 + (w0 * k['b0']) * one + (w2 * k['b2']) * q2 + (w3 * k['b3']) * q3
+    lin = (w0 * w1 * k['alpha']) * q1 + (w0 * w2 * k['eta']) * q2 + (w0 * w3 * k['gamma']) * q3
+    h = torch.maximum(l1, l3)
+    new_q3 = torch.exp(l3 - h) * q3 + (k['rho'] * torch.exp(l1 - h)) * q1
+    return (lin + mul(L, R), q1, new_q3), (2 * m - torch.log(torch.abs(k['c4']) + 1e-8), l1, h)
+
+
+def rescale_blocks(q, logs, rms):
+    """Divide each block by its own root mean square, rms(block), and add its log to the block's scale: the
+    values q_i change, the blocks p_i = q_i exp(l_i) do not."""
+    r = [rms(x) for x in q]
+    return tuple(x / s for x, s in zip(q, r)), tuple(l + torch.log(s) for l, s in zip(logs, r))
+
+
+def block_rms(x, mask=None):
+    """The root mean square of one block over the real eigenvalues (mask 1), shape (batch, 1)."""
+    if mask is None:
+        sq = (x ** 2).mean(dim=1, keepdim=True)
+    else:
+        sq = (x ** 2 * mask).sum(dim=1, keepdim=True) / mask.sum(dim=1, keepdim=True)
+    return torch.sqrt(sq.clamp_min(torch.finfo(x.dtype).tiny))
+
+
+def run_exact(A, coeffs_list, mask=None):
+    """The recurrence with state_norm='exact': the P of state_norm='none', which the coefficients alone
+    decide, computed as P = q1 exp(l1) with every block divided by its own rms after each step (exact_step,
+    rescale_blocks), which changes only rounding. Returns q1 and l1 after the last step, and every step's q1."""
+    q = (A, torch.ones_like(A), torch.ones_like(A))
+    logs = (torch.zeros_like(A[:, :1]),) * 3
+    all_q = []
+    for coeffs in coeffs_list:
+        q, logs = exact_step(A, q, logs, unpack(coeffs), 1.0, torch.mul)
+        q, logs = rescale_blocks(q, logs, lambda x: block_rms(x, mask))
+        all_q.append(q[0])
+    return q[0], logs[0], all_q
+
+
 def run_recurrence(A, coeffs_list, state_norm='rms', normalize=True, mask=None):
     """Run the recurrence on a batch of eigenvalue vectors A, shape (batch, n), from the state
-    (A, 1, 1). Returns P, the last p1, and the list of every step's p1."""
+    (A, 1, 1). Returns P, the last p1, and the list of every step's p1. With state_norm='exact', P is
+    state_norm='none''s P divided by a positive number per spectrum (run_exact), whatever normalize."""
+    if state_norm == 'exact':
+        P, _, all_X = run_exact(A, coeffs_list, mask)
+        return P, all_X
     p1, p2, p3 = A, torch.ones_like(A), torch.ones_like(A)
     all_X = []
     for coeffs in coeffs_list:
@@ -56,12 +108,13 @@ class QuadraticBackbone(nn.Module):
         """
         LinsolveBackbone's recurrence plus one rank-one product per step (phase1_logm/DESIGN_T57.md).
         One coefficient network per step. transition='linear' fixes the seven new coefficients at
-        zero, which gives LinsolveBackbone's step.
+        zero, which gives LinsolveBackbone's step. state_norm='exact' gives the polynomial of 'none'
+        without its overflow (run_exact).
         """
         super(QuadraticBackbone, self).__init__()
         assert mlp_block in ('relu_mlp_norm', 'linear_norm'), "the block must output num_coeffs + 1 values"
         assert transition in ('quadratic', 'linear')
-        assert state_norm in ('rms', 'l2', 'none')
+        assert state_norm in ('rms', 'l2', 'none', 'exact')
         self.T = T
         self.input_dim = input_dim
         self.transition = transition

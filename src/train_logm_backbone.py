@@ -84,7 +84,7 @@ def parse_args():
     parser.add_argument('--continue_from_ckpt', type=str, default='False', help='Whether to continue training from a checkpoint')
     parser.add_argument('--input_coeffs', type=str, default='False', help='Whether to input the previous coefficients to the model')
     parser.add_argument('--transition', type=str, default='quadratic', choices=['quadratic', 'linear'], help='quadratic: the step of phase1_logm/DESIGN_T57.md; linear: the same model with the seven new coefficients fixed at zero')
-    parser.add_argument('--state_norm', type=str, default='rms', choices=['rms', 'l2', 'none'], help='What the state is divided by after each step: its root mean square over the real eigenvalues, its 2-norm with the padding (as LinsolveBackbone), or nothing')
+    parser.add_argument('--state_norm', type=str, default='rms', choices=['rms', 'l2', 'none', 'exact'], help='What the state is divided by after each step: its root mean square over the real eigenvalues, its 2-norm with the padding (as LinsolveBackbone), nothing, or each block by its own rms with the scale kept apart (exact: the polynomial of none, without overflow)')
     
     parser.add_argument('--finetune_step_size', type=int, default=100, help='Epochs')
     parser.add_argument('--step_size', type=int, default=100, help='Epochs')

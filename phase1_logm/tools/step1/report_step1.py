@@ -24,7 +24,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..')
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from screen_models import GAP, TAIL_BB, parse_log  # the usability rule, defined in one place
 
-RUN = re.compile(r'iter_(\d+)_(quadratic|linear)_(rms|l2|none)_norm_.*_epochs_(\d+)/.*/seed_(\d+)$')
+RUN = re.compile(r'iter_(\d+)_(quadratic|linear)_(rms|l2|none|exact)_norm_.*_epochs_(\d+)/.*/seed_(\d+)$')
 NEW = re.compile(r'New coefficients: mean \|a\| ([-0-9.eE+]+), mean \|b\| ([-0-9.eE+]+)')
 
 

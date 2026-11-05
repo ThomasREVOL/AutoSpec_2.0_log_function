@@ -1,6 +1,6 @@
 import torch
 
-from model.logm_model import quadratic_step, unpack
+from model.logm_model import exact_step, quadratic_step, rescale_blocks, unpack
 
 
 def pad_to(spectra, target_dim):
@@ -23,7 +23,9 @@ def padding_mask(n_real, target_dim, dtype=torch.float32):
 
 def apply_quadratic_dense(A, coeffs_list, state_norm='rms', normalize=True):
     """Run the recurrence on a dense symmetric matrix A, shape (n, n), with one matrix's
-    coefficients (T tensors of 13 values). Returns X = P(A) and the number of matrix products."""
+    coefficients (T tensors of 13 values). Returns X = P(A) and the number of matrix products.
+    With state_norm='exact', X = P(A) / exp(l1), as run_exact; a block's rms is its Frobenius norm
+    over sqrt(n), which needs no matrix product."""
     n = A.shape[0]
     eye = torch.eye(n, device=A.device, dtype=A.dtype)
     products = 0
@@ -35,6 +37,15 @@ def apply_quadratic_dense(A, coeffs_list, state_norm='rms', normalize=True):
         return (Q + Q.T) / 2  # L and R commute, so the product is symmetric up to rounding
 
     p1, p2, p3 = A, eye, eye
+    if state_norm == 'exact':
+        q, logs = (p1, p2, p3), (torch.zeros((), device=A.device, dtype=A.dtype),) * 3
+        tiny = torch.finfo(A.dtype).tiny
+        for coeffs in coeffs_list:
+            k = {name: c.reshape(()) for name, c in unpack(coeffs.reshape(1, -1)).items()}
+            q, logs = exact_step(A, q, logs, k, eye, mul)
+            q, logs = rescale_blocks(q, logs, lambda X: torch.sqrt(((X ** 2).sum() / n).clamp_min(tiny)))
+        return q[0], products
+
     for coeffs in coeffs_list:
         k = {name: c.reshape(()) for name, c in unpack(coeffs.reshape(1, -1)).items()}
         p1, p2, p3 = quadratic_step(A, p1, p2, p3, k, eye, mul)

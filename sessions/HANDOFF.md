@@ -3,6 +3,70 @@
 Newest first. One entry per finished task: the date, the session, what changed (files, artifact
 versions), and what it waits on. Every session reads this before relying on another's work.
 
+## 4 November, code: state_norm = exact, the polynomial of no rescaling without overflow
+
+- **What it is.** A new rescaling mode, `exact`.
+  - Each block is kept as p_i = q_i·exp(l_i), with l_i a log scale per block and spectrum (a scalar on a dense
+    matrix).
+  - `exact_step` forms the step's terms on the scale exp(m), m = max(0, l₁, l₂, l₃), where every factor is at
+    most 1. The new p₁ is (lin + L·R)·exp(2m)/|c₄|, with L = L_true/exp(m) and R = R_true/exp(m).
+  - Each block is then divided by its own rms (`rescale_blocks`, `block_rms`). That changes only rounding.
+  - So P is state_norm='none''s P up to a positive factor. The polynomial depends only on the coefficients,
+    that is, on the 10 eigenvalues the network sees.
+  - On a dense matrix the rms is ‖Q‖_F/√n, so there is no extra matrix product.
+  - Step 1 returns q₁: the loss ignores scale.
+- **Files.**
+  - Before/after edits for Thomas:
+    - `src/model/logm_model.py`: the mode;
+    - `src/utils/logm_utils.py`: the dense applier;
+    - `src/train_logm_backbone.py`: `--state_norm` choices;
+    - `phase1_logm/tools/step1/coefficients.py`: `merge_redundant` gets an `exact` path, since the `rms`
+      blocks would merge wrongly;
+    - `dense_grid.py`: the assert;
+    - `report_step1.py`: the regex;
+    - `phase1_logm/slurm/backbone_loss.sbatch`: STATE_NORM in DATA_DIR, so two modes with the same seed and
+      loss can run at once.
+  - No edit needed: `load_model` and the norm regexes of `report_backbones.py` and `matrix_product_baselines.py`
+    already accept the mode, and the job script's find pattern matches the new folder (tested).
+  - New files:
+    - `src/test/test_logm_exact.py` (6 tests);
+    - `phase1_logm/tools/step1/exact_checks.py`, results in `phase1_logm/results/step1_exact_checks.md` (the
+      head's hypotheses and Code's, stated before the runs).
+- **Tested** in a scratch copy of `src/` with the edits applied.
+  - The 6 new tests pass, and the 6 existing ones still pass.
+  - 1. `exact` equals `none` in float64, to at most 8.1e-13, wherever `none` stays finite. `none` overflows even
+    in float64 for nocond seeds 8000 (631 of 640 matrices) and 8100 (all): their log scale reaches 2870.
+  - 2. The fills (η = 1, 2, 4, same 10 visible eigenvalues) give identical coefficients and the same polynomial
+    to 7e-13. Under `rms` the same polynomials move by 0.07 to 2.0, relative to their maximum.
+  - 3. The hand-set composition, not corrected for any scale: 349.1 under `exact` and `none` (Chebyshev degree
+    63: 349.1), −754.8 under `rms`.
+  - 4. float32 forward and backward on κ = 1e6 spectra times 1.75, unpadded and padded with the mask: finite
+    everywhere under `exact`.
+    - Cases: a fresh model, a fresh model with random new rows, the 8 trained networks, and random coefficients
+      of the trained models' size.
+    - `none` fails in every case except the fresh model, which starts linear. `rms` stays finite.
+  - Linear arm confirmed in code and by a test: its step has no fixed term, so `rms`, `none` and `exact` give
+    the same P up to one factor per matrix.
+  - Smoke run of the trainer (CPU, 40 epochs on 1,000 spectra per size):
+    - no nan and no inf;
+    - held-out −801 at epoch 0 (the initial linear model), then rising to 224;
+    - plateau 0 collapses, usable; `report_backbones.py --check` reads it.
+  - Parts A and F run on the smoke model:
+    - the dense applier agrees to 7.7e-15 in exactly 10 products;
+    - the fills change no score, by construction.
+- **Cost.** On CPU an `exact` step takes about 2.4 times an `rms` step in wall time, though the profiler gives
+  them the same operation time. Hence 8 h per job below rather than 5.
+- **Step 2 would need the true scale** (not built; DESIGN_STEP2.md unchanged).
+  - P = q₁·exp(l₁): `run_exact` returns l₁. The forward and `apply_quadratic_dense` would also return it (a
+    scalar per matrix, no product).
+  - The logarithm's loss would compare exp(l₁)·Q with log A without forming exp(l₁) in float32 when l₁ is large
+    (for example, in float64 at the eigenvalue level, or saturating above a bound).
+  - The network then sets the absolute scale through the coefficients (|c₄| and the fixed terms).
+  - DESIGN_STEP2's "rms after every step except the last" becomes unnecessary: the output carries its true
+    scale at every step.
+- Waits on: Thomas applying the edits. Then the four runs, quadratic seeds 8000 to 8300, `log_ratio_exp`, 1300
+  epochs, STATE_NORM=exact (the sbatch lines are in Code's message to the head).
+
 ## 4 November, code: Parts A, C, D and E rerun on the models without the cond penalty; Part F, the polynomial on a dense grid
 
 - **What ran.**

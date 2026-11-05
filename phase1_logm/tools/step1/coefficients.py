@@ -36,7 +36,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'src'))
 sys.path.insert(0, HERE)
-from model.logm_model import COEFF_NAMES, quadratic_step, run_recurrence, state_scale, unpack  # noqa: E402
+from model.logm_model import (COEFF_NAMES, block_rms, exact_step, quadratic_step, rescale_blocks, run_recurrence,  # noqa: E402
+                              state_scale, unpack)
 from matrix_product_baselines import load_models, scaled_by_norm_estimate, score, test_spectra  # noqa: E402
 
 SYMBOLS = ['γ', 'η', 'α', 'β', '|c₄|', 'ρ', 'a₀', 'a₁', 'a₂', 'a₃', 'b₀', 'b₂', 'b₃']
@@ -87,9 +88,15 @@ def merge_redundant(model, lam, coeffs):
     spectrum, or a list if not)."""
     coeffs = [c.clone() for c in coeffs]
     p1, p2, p3 = lam, torch.ones_like(lam), torch.ones_like(lam)
+    logs = (torch.zeros_like(lam[:, :1]),) * 3          # 'exact': the blocks are p exp(l)
     removed = []
     for k, c in enumerate(coeffs):
         blocks = {'A': lam, 'I': torch.ones_like(lam), 'p1': p1, 'p2': p2, 'p3': p3}
+        if model.state_norm == 'exact':                 # the terms as exact_step forms them, on its scale exp(m)
+            m = torch.maximum(torch.maximum(logs[0], logs[1]), logs[2]).clamp_min(0)
+            w = [torch.exp(l - m) for l in logs]
+            blocks = {'A': torch.exp(-m) * lam, 'I': torch.exp(-m).expand_as(lam), 'p1': w[0] * p1, 'p2': w[1] * p2,
+                      'p3': w[2] * p3}
         count = torch.zeros(lam.shape[0], dtype=torch.long)
         for terms in (L_TERMS, R_TERMS, LIN_TERMS):
             kept = []
@@ -114,9 +121,13 @@ def merge_redundant(model, lam, coeffs):
             count += 2
         removed.append(int(count[0]) if (count == count[0]).all() else count.tolist())
         with torch.no_grad():
-            p1, p2, p3 = quadratic_step(lam, p1, p2, p3, unpack(c), 1.0, torch.mul)
-            s = state_scale(p1, p2, p3, model.state_norm)
-            p1, p2, p3 = p1 / s, p2 / s, p3 / s
+            if model.state_norm == 'exact':
+                (p1, p2, p3), logs = exact_step(lam, (p1, p2, p3), logs, unpack(c), 1.0, torch.mul)
+                (p1, p2, p3), logs = rescale_blocks((p1, p2, p3), logs, block_rms)
+            else:
+                p1, p2, p3 = quadratic_step(lam, p1, p2, p3, unpack(c), 1.0, torch.mul)
+                s = state_scale(p1, p2, p3, model.state_norm)
+                p1, p2, p3 = p1 / s, p2 / s, p3 / s
     return coeffs, removed
 
 
