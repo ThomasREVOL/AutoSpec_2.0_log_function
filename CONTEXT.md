@@ -155,7 +155,47 @@ Quadratic result (4 November, `job_summary/2026-11-03/q1300_nocond/`):
   `phase1_logm/results/step1_cond_penalty_collapses.png` (`phase1_logm/tools/step1/plot_loss_pairs.py`).
 - Dropping the cond penalty departs from decision 1's "change nothing else"; to be announced to Oleg and
   Shenghao with the reason.
-- The rescaling did not stop the models from passing 349, so its test loses priority.
+- Of the 618 compositions that fit in 10 products (any sequence of step degrees, counted by `pe_products`),
+  (5, 5, 5) is the best, on average and in every κ band (head's search on Part A's draw). So the models'
+  advantage above κ = 3e4 is over every composition. Chebyshev of degree 1024 needs 18 or more products:
+  it is an upper bound, not a competitor at 10.
+- The rescaling did not stop the models from passing 349. Its test is still worth running, for two
+  reasons:
+  - the rms rescaling may cost accuracy at small κ, since the network cannot see s;
+  - it may also help at large κ, since s carries information about the whole spectrum.
+  It waits on Thomas's go-ahead.
+- Code's rerun (4 November; HANDOFF's code entry; `phase1_logm/results/step1_dense_grid.md`).
+  - Medians 425 to 549, against means of 720 to 952; median Chebyshev-equivalent degree 69 to 80
+    (5 x 3: 125). The mean is lifted by large κ.
+  - On natural spectra the models are above 5 x 3 from κ = 3e4 to 1e6: 4.3 to 5.4 times it at 1e6.
+  - κ below 1e2 is 4.6% of the matrices but 51 to 54% of L_obj.
+  - New failure mode: a residual above 1 on 0 to 3 matrices per set, at κ 1e4 to 1e6. The penalty models
+    have none.
+  - Part E's structure survives the change of loss.
+  - Part F: the gain above κ = 3e4 is the polynomial's. It is as good on the whole interval as at the
+    eigenvalues (median ratio 1.00).
+  - But the polynomial depends on the interior of the spectrum through the rms. Replace the interior by a
+    geometric one, keeping the 10 eigenvalues the network sees: seeds 8000 and 8300 diverge on most
+    matrices above κ = 1e3. Within the generator's family the models keep 45 to 118% of their score; the
+    penalty models keep 81 to 123%.
+  - So the rescaling is now a robustness question: the head recommends the corrected rescaling test next,
+    before Oleg's per-matrix penalty.
+  - Code's four tool edits were applied and pushed by Thomas (4 November).
+- The rescaling test, briefed to Code on 4 November.
+  - A new `state_norm='exact'`: mathematically equal to `none`, so the polynomial depends only on the 10
+    eigenvalues the network sees, but safe in float32. Its edits go to Thomas as before/after.
+  - Then seeds 8000 to 8300, loss log_ratio_exp, 1300 epochs: twins of `q1300_nocond` with only the
+    rescaling changed. The linear arm is unaffected (no fixed terms in its step).
+  - Built by Code (4 November; `phase1_logm/results/step1_exact_checks.md`, `src/test/test_logm_exact.py`).
+    - It equals `none` to 8e-13, where `none` is finite.
+    - The interior fills change nothing, to 7e-13.
+    - The hand-set composition gives 349.1, against -754.8 under rms.
+    - float32 is finite at κ = 1e6 x 1.75.
+    - A step costs about 2.4 times an rms step on CPU.
+    - Edits are with Thomas; the job script's DATA_DIR now includes STATE_NORM.
+    - Step 2 would need the true scale (the log scale l1, which the code returns), and would no longer
+      need "rms except after the last step".
+  - The message to Oleg waits for this result (Thomas).
 - All six jobs are done, so Code's label edit to `phase1_logm/tools/report_backbones.py`, lines 95 to 97, can
   be applied (cosmetic: the loss in the run's label).
 

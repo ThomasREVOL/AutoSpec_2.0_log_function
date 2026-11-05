@@ -27,8 +27,8 @@ export BACKBONE_LAYERS=10 BACKBONE_LR=0.0005
 echo "########## ${TR} arm, seed ${BS}, ${BACKBONE_EPOCHS} epochs, loss ${BACKBONE_LOSS} ##########"
 
 # its own spectra cache: the cache file name has no seed, and several jobs run at once
-export DATA_DIR=../data/logm_runs/${TR}_e${BACKBONE_EPOCHS}_${BACKBONE_LOSS}_seed_${BS}
-rm -rf "data/logm_runs/${TR}_e${BACKBONE_EPOCHS}_${BACKBONE_LOSS}_seed_${BS}"
+export DATA_DIR=../data/logm_runs/${TR}_${STATE_NORM}_e${BACKBONE_EPOCHS}_${BACKBONE_LOSS}_seed_${BS}
+rm -rf "data/logm_runs/${TR}_${STATE_NORM}_e${BACKBONE_EPOCHS}_${BACKBONE_LOSS}_seed_${BS}"
 
 bash ./src/scripts/train_logm_backbone.sh
 
