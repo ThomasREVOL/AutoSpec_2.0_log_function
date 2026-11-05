@@ -1,6 +1,8 @@
 # The quadratic transition's coefficients, step by step
 
-Written by `phase1_logm/tools/step1/coefficients.py` on 2026-11-03 23:38. Models (quadratic, 10 steps): quadratic_e1300_seed_7000_final_model, quadratic_e1300_seed_8000_plateau_model, quadratic_e1300_seed_8100_plateau_model, quadratic_e1300_seed_8200_plateau_model, quadratic_e1300_seed_8300_plateau_model, quadratic_e400_seed_8000_plateau_model, quadratic_e400_seed_8300_plateau_model, quadratic_e400_seed_9900_plateau_model. Spectra: the held-out half of `matrix_product_baselines.py`'s draw (seed 0, 640 spectra of dimension 1000), divided by the trainer's norm estimate; each spectrum gets its own coefficients. Scores are held-out means, as in that file.
+Written by `phase1_logm/tools/step1/coefficients.py` on 2026-11-04 16:27. Models (quadratic, 10 steps): quadratic_e1300_nocond_seed_8000_plateau_model, quadratic_e1300_nocond_seed_8100_plateau_model, quadratic_e1300_nocond_seed_8200_plateau_model, quadratic_e1300_nocond_seed_8300_plateau_model, quadratic_e1300_seed_7000_final_model, quadratic_e1300_seed_8000_plateau_model, quadratic_e1300_seed_8100_plateau_model, quadratic_e1300_seed_8200_plateau_model, quadratic_e1300_seed_8300_plateau_model, quadratic_e400_seed_8000_plateau_model, quadratic_e400_seed_8300_plateau_model, quadratic_e400_seed_9900_plateau_model. Spectra: the held-out half of `matrix_product_baselines.py`'s draw (seed 0, 640 spectra of dimension 1000), divided by the trainer's norm estimate; each spectrum gets its own coefficients. Scores are held-out means, as in that file.
+
+Question of 4 November (the head, no prediction): does the structure of the models trained with the cond penalty (at step 1, a₀ = a₂ = a₃ and b₀ = b₂ = b₃; 12 coefficients removable exactly) survive without it? The models trained without it (loss log_ratio_exp, "nocond" in their names) come first; the answer is in the next section.
 
 ## The step in block-matrix form
 
@@ -21,13 +23,181 @@ then the state is divided by its root mean square (rms). L·R is the step's one 
 
 At the first steps the blocks are low-degree polynomials of A and some are linearly dependent: at step 1, p₁ = A and p₂ = p₃ = I; at step 2, p₂ is a multiple of A and p₃ a combination of I and A; at step 3, p₃ is a combination of I, A and p₂. A weight on a dependent block can be merged into the others' weights with the same result. At the last step only p₁ is used and the score ignores P's scale, so |c₄| and ρ do nothing. From step 4 on, no block is dependent.
 
-| Step | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | All |
+| Coefficients removable exactly, by step | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | All |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Coefficients removable exactly | 6 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 12 |
+| quadratic_e1300_nocond_seed_8000_plateau_model | 6 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 12 |
+| quadratic_e1300_nocond_seed_8100_plateau_model | 6 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 12 |
+| quadratic_e1300_nocond_seed_8200_plateau_model | 6 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 12 |
+| quadratic_e1300_nocond_seed_8300_plateau_model | 6 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 12 |
+| quadratic_e1300_seed_7000_final_model | 6 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 12 |
+| quadratic_e1300_seed_8000_plateau_model | 6 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 12 |
+| quadratic_e1300_seed_8100_plateau_model | 6 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 12 |
+| quadratic_e1300_seed_8200_plateau_model | 6 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 12 |
+| quadratic_e1300_seed_8300_plateau_model | 6 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 12 |
+| quadratic_e400_seed_8000_plateau_model | 6 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 12 |
+| quadratic_e400_seed_8300_plateau_model | 6 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 12 |
+| quadratic_e400_seed_9900_plateau_model | 6 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 12 |
 
-Which: step 1, a₁ into β, a₂ and a₃ into a₀, b₂ and b₃ into b₀, γ into η; step 2, a₂ and a₃ into β and a₀ (and b₃ into b₀ and b₂); step 3, a₃ into β, a₀ and a₂; step 10, |c₄| and ρ. Merging them on every spectrum and rerunning gives the held-out mean score: 156.628, 151.681, 153.812, 153.544, 152.31, 152.897, 144.943, 140.967 (unmerged: 156.628, 151.681, 153.812, 153.544, 152.31, 152.897, 144.943, 140.967).
+Which: step 1, a₁ into β, a₂ and a₃ into a₀, b₂ and b₃ into b₀, γ into η; step 2, a₂ and a₃ into β and a₀ (and b₃ into b₀ and b₂); step 3, a₃ into β, a₀ and a₂; step 10, |c₄| and ρ. Merging them on every spectrum and rerunning gives the held-out mean score: 951.777, 922.43, 775.249, 720.031, 156.628, 151.681, 153.812, 153.544, 152.31, 152.897, 144.943, 140.967 (unmerged: 951.777, 922.43, 775.249, 720.031, 156.628, 151.681, 153.812, 153.544, 152.31, 152.897, 144.943, 140.967).
 
-At step 1, a₀ = a₂ = a₃ and b₀ = b₂ = b₃ in every model (the tables below): the three weights multiply the same block I, so they receive the same gradient, and they start equal (at zero) with the same weight decay.
+At step 1, a₀ = a₂ = a₃ and b₀ = b₂ = b₃ exactly on every spectrum in 12 of the 12 models. The three weights multiply the same block I, so they receive the same gradient, and they start equal (at zero) with the same weight decay; this holds whatever the loss.
+
+## Values: quadratic_e1300_nocond_seed_8000_plateau_model
+
+Median over the spectra.
+
+| Step | γ | η | α | β | |c₄| | ρ | a₀ | a₁ | a₂ | a₃ | b₀ | b₂ | b₃ |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | -0.0664 | 0.079 | -0.142 | 0.314 | 0.00624 | 0.0199 | -0.0628 | 0.266 | -0.0628 | -0.0628 | -0.113 | -0.113 | -0.113 |
+| 2 | 0.169 | -0.126 | 0.0703 | 0.0529 | 0.0103 | 0.233 | -0.097 | 0.0752 | -0.162 | 0.0584 | 0.531 | 0.0705 | 0.0336 |
+| 3 | -0.025 | 0.224 | 0.282 | -0.199 | 0.0575 | 0.754 | 0.264 | -0.263 | 0.116 | -0.658 | -0.146 | -0.282 | 0.468 |
+| 4 | 0.118 | -0.577 | 0.0104 | -0.68 | 0.478 | -0.111 | 0.477 | 0.242 | -0.839 | -0.248 | 0.196 | -0.969 | -1.27 |
+| 5 | 0.0278 | -0.019 | -0.176 | 0.0148 | 0.193 | 0.29 | -0.118 | 0.238 | 0.0945 | 0.113 | 0.0322 | -0.131 | -0.00155 |
+| 6 | -0.123 | -0.0879 | 0.173 | 6.46 | 0.012 | 0.207 | 0.108 | -0.015 | -0.0774 | -0.0293 | 0.00561 | 1.23 | 0.852 |
+| 7 | -0.295 | 0.132 | 0.137 | -0.0925 | 0.207 | -0.0397 | 0.0561 | 0.014 | -0.00507 | -0.262 | 0.549 | -0.484 | -0.413 |
+| 8 | 0.311 | 0.0459 | -0.145 | 0.0837 | 0.498 | -0.0779 | 0.0574 | -0.163 | 0.176 | -0.728 | 0.00182 | -0.847 | 0.137 |
+| 9 | 0.235 | -0.057 | -0.397 | -0.0178 | 1.07 | -0.0369 | 0.00424 | 1.04 | 0.212 | 0.42 | 0.0897 | 0.112 | -0.0934 |
+| 10 | 0.183 | -0.0922 | -0.323 | -0.178 | 0.0317 | -0.021 | 0.165 | 1.23 | -0.112 | 0.3 | 0.00273 | -0.23 | 0.383 |
+
+Interquartile range over the spectra.
+
+| Step | γ | η | α | β | |c₄| | ρ | a₀ | a₁ | a₂ | a₃ | b₀ | b₂ | b₃ |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.0072 | 0.0073 | 0.02 | 0.011 | 0.01 | 0.0087 | 0.0099 | 0.0095 | 0.0099 | 0.0099 | 0.025 | 0.025 | 0.025 |
+| 2 | 0.03 | 0.0084 | 0.0018 | 0.0015 | 0.0051 | 0.029 | 0.0046 | 0.0036 | 0.018 | 0.0067 | 0.014 | 0.0065 | 0.011 |
+| 3 | 0.0038 | 0.016 | 0.022 | 0.0021 | 0.0021 | 0.039 | 0.018 | 0.02 | 0.0043 | 0.053 | 0.01 | 0.018 | 0.03 |
+| 4 | 0.0033 | 0.07 | 0.011 | 0.0042 | 0.033 | 0.004 | 0.057 | 0.022 | 0.079 | 0.035 | 0.032 | 0.082 | 0.099 |
+| 5 | 0.0083 | 0.0019 | 0.013 | 0.00034 | 0.0087 | 0.016 | 0.01 | 0.016 | 0.0054 | 0.0011 | 0.0021 | 0.0044 | 0.0033 |
+| 6 | 0.0056 | 0.011 | 0.012 | 0.16 | 0.0041 | 0.013 | 0.0038 | 0.0021 | 0.0027 | 0.0013 | 0.00075 | 0.02 | 0.019 |
+| 7 | 0.0065 | 0.0056 | 0.007 | 0.0038 | 0.014 | 0.00034 | 0.0055 | 0.0014 | 0.0015 | 0.0094 | 0.013 | 0.011 | 0.0035 |
+| 8 | 0.02 | 0.00056 | 0.0047 | 0.0015 | 0.021 | 0.0015 | 0.0023 | 0.0078 | 0.011 | 0.043 | 0.0017 | 0.0062 | 0.0019 |
+| 9 | 0.0057 | 0.004 | 0.022 | 0.0011 | 0.034 | 0.0038 | 0.00028 | 0.035 | 0.0085 | 0.02 | 0.00062 | 0.00061 | 0.0018 |
+| 10 | 0.014 | 0.0072 | 0.012 | 0.01 | 0.0012 | 0.0051 | 0.0075 | 0.058 | 0.0051 | 0.029 | 0.0019 | 0.0026 | 0.011 |
+
+## Across the 12 models
+
+Largest minus smallest of the models' medians. It is of the order of the values themselves: the models found different recurrences, so a median over the models would not describe any of them. Each model's own medians are in the section after the zeroing.
+
+| Step | γ | η | α | β | |c₄| | ρ | a₀ | a₁ | a₂ | a₃ | b₀ | b₂ | b₃ |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.89 | 0.24 | 2.4 | 1.4 | 0.74 | 0.75 | 0.66 | 1.7 | 0.66 | 0.66 | 0.29 | 0.29 | 0.29 |
+| 2 | 0.28 | 2.2 | 0.92 | 3 | 0.57 | 1.3 | 0.62 | 0.73 | 1.5 | 0.39 | 0.94 | 0.55 | 0.56 |
+| 3 | 0.68 | 0.63 | 0.58 | 13 | 0.53 | 1.7 | 0.54 | 0.73 | 0.62 | 1.1 | 0.64 | 1.2 | 1 |
+| 4 | 1.6 | 1.6 | 0.91 | 1.2 | 0.73 | 0.71 | 1.1 | 1.2 | 1.5 | 1 | 3.3 | 3.8 | 2.1 |
+| 5 | 0.49 | 0.78 | 0.94 | 2.6 | 0.45 | 1.9 | 0.63 | 1.1 | 0.72 | 1.4 | 1.1 | 1.5 | 1.3 |
+| 6 | 1.8 | 2 | 0.9 | 11 | 0.61 | 2 | 0.65 | 1.3 | 0.68 | 0.8 | 0.38 | 1.6 | 2.8 |
+| 7 | 1.7 | 1.3 | 0.69 | 0.64 | 0.49 | 1.4 | 1.2 | 0.75 | 0.56 | 0.68 | 1.4 | 1.5 | 1.1 |
+| 8 | 1.3 | 0.76 | 0.89 | 0.44 | 0.46 | 1 | 0.9 | 1.4 | 1.2 | 0.98 | 0.99 | 2.5 | 2.3 |
+| 9 | 0.88 | 1.6 | 1.1 | 1.2 | 1 | 0.83 | 0.62 | 1.4 | 0.59 | 1.3 | 0.58 | 2.3 | 2.2 |
+| 10 | 1.2 | 2.2 | 0.41 | 0.53 | 0.4 | 0.59 | 1.9 | 2.1 | 0.55 | 2.8 | 2.4 | 5.8 | 1.5 |
+
+## Dependence on the spectrum
+
+Within a model the coefficients vary from one spectrum to another by an interquartile range of 0.0084, 0.0053, 0.0096, 0.0079, 0.0059, 0.012, 0.0057, 0.0077, 0.0078, 0.012, 0.0068, 0.019 (the median over the steps and coefficients, per model). With each model's median coefficients given to every spectrum, the held-out mean score becomes:
+
+| Model | Own coefficients | Median coefficients for every spectrum |
+|---|---|---|
+| quadratic_e1300_nocond_seed_8000_plateau_model | 951.8 | 126.5 |
+| quadratic_e1300_nocond_seed_8100_plateau_model | 922.4 | 526.3 |
+| quadratic_e1300_nocond_seed_8200_plateau_model | 775.2 | 395.0 |
+| quadratic_e1300_nocond_seed_8300_plateau_model | 720.0 | 146.7 |
+| quadratic_e1300_seed_7000_final_model | 156.6 | 105.7 |
+| quadratic_e1300_seed_8000_plateau_model | 151.7 | 78.6 |
+| quadratic_e1300_seed_8100_plateau_model | 153.8 | 114.6 |
+| quadratic_e1300_seed_8200_plateau_model | 153.5 | 119.2 |
+| quadratic_e1300_seed_8300_plateau_model | 152.3 | 72.2 |
+| quadratic_e400_seed_8000_plateau_model | 152.9 | 63.6 |
+| quadratic_e400_seed_8300_plateau_model | 144.9 | 102.3 |
+| quadratic_e400_seed_9900_plateau_model | 141.0 | 80.8 |
+
+## Zeroing, without retraining
+
+One coefficient at one step (|c₄| set to 1): the number of models, of 12, that keep at least 95% of their held-out mean score. Each model's fraction is in the CSV.
+
+| Step | γ | η | α | β | |c₄| | ρ | a₀ | a₁ | a₂ | a₃ | b₀ | b₂ | b₃ |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 2 | 2 | 0 | 1 | 0 | 5 | 1 | 0 | 1 | 1 | 2 | 2 | 2 |
+| 2 | 1 | 1 | 0 | 2 | 0 | 3 | 2 | 2 | 3 | 1 | 4 | 3 | 3 |
+| 3 | 5 | 1 | 2 | 2 | 2 | 5 | 3 | 1 | 1 | 3 | 4 | 5 | 3 |
+| 4 | 3 | 0 | 0 | 5 | 0 | 3 | 1 | 1 | 0 | 2 | 2 | 2 | 3 |
+| 5 | 1 | 4 | 2 | 5 | 0 | 4 | 2 | 0 | 4 | 4 | 4 | 4 | 5 |
+| 6 | 3 | 4 | 2 | 4 | 0 | 2 | 2 | 0 | 2 | 4 | 5 | 6 | 5 |
+| 7 | 5 | 3 | 1 | 6 | 0 | 1 | 0 | 0 | 7 | 3 | 5 | 4 | 3 |
+| 8 | 1 | 2 | 2 | 3 | 1 | 2 | 0 | 2 | 3 | 2 | 2 | 5 | 6 |
+| 9 | 2 | 1 | 4 | 1 | 0 | 4 | 1 | 0 | 1 | 3 | 2 | 3 | 6 |
+| 10 | 3 | 0 | 1 | 4 | 12 | 12 | 0 | 3 | 3 | 3 | 3 | 1 | 6 |
+
+One coefficient, or a group, at every step: the held-out mean score as a fraction of the model's own (1 = no change, 0 = the series' level, below 0 = worse than the series).
+
+| Zeroed at every step | quadratic_e1300_nocond_seed_8000_plateau_model | quadratic_e1300_nocond_seed_8100_plateau_model | quadratic_e1300_nocond_seed_8200_plateau_model | quadratic_e1300_nocond_seed_8300_plateau_model | quadratic_e1300_seed_7000_final_model | quadratic_e1300_seed_8000_plateau_model | quadratic_e1300_seed_8100_plateau_model | quadratic_e1300_seed_8200_plateau_model | quadratic_e1300_seed_8300_plateau_model | quadratic_e400_seed_8000_plateau_model | quadratic_e400_seed_8300_plateau_model | quadratic_e400_seed_9900_plateau_model |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| γ | -0.03 | -0.00 | -0.02 | -0.36 | -0.05 | 0.25 | 0.00 | -0.21 | -3.65 | -3.54 | 0.00 | 0.00 |
+| η | -0.01 | -0.00 | -0.10 | -0.07 | -0.18 | -0.00 | -2.71 | 0.05 | -4.19 | -0.01 | 0.00 | 0.00 |
+| α | -0.00 | -0.00 | -0.00 | 0.00 | -0.17 | 0.00 | -0.00 | -0.00 | -5.51 | 0.00 | 0.00 | 0.00 |
+| β | 0.00 | 0.00 | -0.03 | -0.00 | -0.13 | 0.17 | -0.24 | 0.00 | 0.02 | 0.06 | 0.01 | 0.00 |
+| ρ | -0.23 | -0.00 | -1.05 | -0.12 | -0.28 | -0.28 | -0.03 | -0.02 | 0.14 | 0.02 | 0.00 | 0.00 |
+| a₀ | -0.00 | -0.00 | -0.04 | -0.02 | -5.10 | -1.26 | -0.48 | -0.03 | -5.38 | -0.00 | 0.06 | -0.02 |
+| a₁ | -0.38 | -0.42 | -0.14 | -0.15 | -0.45 | -1.70 | -4.93 | -5.48 | -0.87 | -2.00 | -0.01 | -5.71 |
+| a₂ | -0.00 | 0.00 | -0.00 | -0.00 | -0.36 | 0.01 | 0.08 | 0.00 | -5.36 | -0.00 | 0.03 | -0.01 |
+| a₃ | -0.00 | 0.00 | -0.53 | -0.01 | -0.30 | 0.08 | -0.07 | -0.00 | 0.41 | 0.00 | 0.01 | 0.00 |
+| b₀ | -0.01 | 0.00 | 0.01 | 0.02 | -3.95 | -0.33 | 0.00 | 0.05 | 0.00 | -0.73 | -0.91 | -0.01 |
+| b₂ | -0.00 | 0.00 | -0.01 | -0.00 | -1.62 | 0.75 | -0.00 | 0.12 | -0.25 | -0.59 | 0.02 | 0.00 |
+| b₃ | -0.01 | 0.00 | 0.00 | -0.01 | -0.07 | 0.01 | -0.01 | 0.00 | -1.33 | 1.20 | 0.01 | 0.04 |
+| a₀, a₂, a₃, b₀, b₂, b₃ (leaves the minimal form L = βA + a₁p₁, R = p₁) | -0.00 | -0.00 | -0.03 | -0.00 | -1.55 | -0.00 | -0.02 | 0.00 | -5.52 | -0.00 | 0.00 | -0.00 |
+| b₀, b₂, b₃ (R = p₁) | -0.00 | 0.00 | -0.07 | -0.00 | -4.84 | -3.85 | -0.00 | 0.00 | -5.51 | -0.01 | -0.03 | -2.92 |
+| a₀, b₀ (the constants in L and R) | -0.00 | -0.00 | -0.05 | -0.01 | -3.70 | -0.00 | -0.00 | 0.00 | -5.52 | -0.00 | 0.00 | -0.00 |
+| γ, η (the linear step's p₃ and p₂ terms) | -0.09 | -0.00 | -0.13 | -0.00 | -0.15 | -5.35 | -0.08 | -0.05 | -3.59 | -0.02 | -0.02 | 0.00 |
+
+## Values: quadratic_e1300_nocond_seed_8100_plateau_model
+
+Median over the spectra.
+
+| Step | γ | η | α | β | |c₄| | ρ | a₀ | a₁ | a₂ | a₃ | b₀ | b₂ | b₃ |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.0486 | -0.0169 | -0.12 | 0.778 | 0.0946 | -0.495 | -0.216 | 0.621 | -0.216 | -0.216 | -0.169 | -0.169 | -0.169 |
+| 2 | -0.0567 | -0.0423 | 0.247 | -0.148 | 0.0785 | -0.206 | -0.125 | -0.444 | 0.197 | -0.177 | -0.405 | 0.165 | 0.00916 |
+| 3 | -0.167 | -0.327 | 0.0645 | -13 | 0.0707 | 1.07 | -0.0761 | -0.00263 | -0.114 | -0.0636 | -0.129 | -0.252 | 0.381 |
+| 4 | 0.0121 | -0.0752 | -0.214 | 0.00453 | 0.23 | 0.0427 | -0.17 | 0.111 | 0.264 | 0.302 | -0.0895 | -0.0563 | -0.0926 |
+| 5 | 0.0447 | 0.0284 | 0.167 | -0.186 | 0.346 | -0.0149 | 0.164 | 0.205 | 0.074 | -0.856 | 0.224 | 0.258 | -0.029 |
+| 6 | -0.161 | -0.126 | 0.259 | 0.0457 | 0.29 | -0.236 | -0.214 | 0.479 | -0.181 | -0.627 | -0.249 | -0.213 | -1.31 |
+| 7 | -0.403 | -0.0433 | 0.338 | -0.194 | 0.124 | -0.486 | 0.492 | -0.349 | 0.0579 | 0.203 | -0.297 | 0.414 | -0.484 |
+| 8 | 0.143 | 0.06 | -0.101 | 0.271 | 0.692 | -0.0468 | 0.187 | -0.282 | -0.204 | -0.134 | -0.135 | -1.36 | 1.57 |
+| 9 | 0.27 | 0.0329 | 0.00104 | -0.416 | 0.364 | 0.248 | -0.00371 | -0.108 | -0.106 | -0.105 | -0.0131 | 0.146 | 0.342 |
+| 10 | 0.0348 | -0.0684 | -0.0645 | -0.118 | 0.103 | 0.158 | 0.0806 | 2.12 | 0.16 | 0.318 | 0.00863 | 0.0393 | 0.228 |
+
+## Values: quadratic_e1300_nocond_seed_8200_plateau_model
+
+Median over the spectra.
+
+| Step | γ | η | α | β | |c₄| | ρ | a₀ | a₁ | a₂ | a₃ | b₀ | b₂ | b₃ |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | -0.0119 | 0.00959 | -1.98 | 0.981 | 0.242 | 0.0615 | -0.00475 | 1.29 | -0.00475 | -0.00475 | -0.0158 | -0.0158 | -0.0158 |
+| 2 | 0.0161 | 0.342 | -0.204 | 0.25 | 0.135 | 0.267 | 0.115 | -0.205 | -0.00584 | -0.313 | 0.0429 | -0.346 | 0.0441 |
+| 3 | 0.101 | -0.0658 | 0.242 | 0.0475 | 0.0677 | -0.0896 | -0.198 | -0.17 | 0.143 | 0.457 | -0.19 | -0.363 | -0.353 |
+| 4 | 0.114 | -0.0393 | 0.164 | -0.004 | 0.183 | -0.151 | 0.0291 | 0.0231 | 0.00906 | -0.291 | 0.189 | -0.409 | -0.299 |
+| 5 | 0.207 | -0.0758 | 0.151 | 0.0148 | 0.272 | 0.206 | 0.198 | -0.422 | 0.269 | -0.558 | -0.181 | -0.475 | 0.299 |
+| 6 | -0.0813 | -0.157 | 0.0475 | 0.0258 | 0.414 | 0.652 | -0.162 | -0.829 | 0.285 | 0.105 | 0.0561 | -0.00828 | -0.0494 |
+| 7 | 0.362 | -0.17 | 0.271 | -0.18 | 0.226 | 0.294 | 0.321 | 0.225 | 0.0645 | -0.3 | 0.326 | 0.576 | 0.193 |
+| 8 | -0.206 | -0.0381 | 0.696 | 0.23 | 0.265 | -0.158 | 0.307 | -0.821 | 0.439 | 0.25 | 0.00821 | 0.366 | 0.28 |
+| 9 | -0.106 | 0.291 | 0.75 | 0.096 | 0.486 | -0.211 | -0.0428 | 0.255 | -0.376 | -0.0576 | 0.0316 | -1.8 | -0.00464 |
+| 10 | 0.00927 | -0.143 | 0.0854 | -0.279 | 0.00691 | -0.0545 | 0.177 | 0.127 | 0.346 | 0.0229 | 0.00153 | -1.68 | 0.0491 |
+
+## Values: quadratic_e1300_nocond_seed_8300_plateau_model
+
+Median over the spectra.
+
+| Step | γ | η | α | β | |c₄| | ρ | a₀ | a₁ | a₂ | a₃ | b₀ | b₂ | b₃ |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.0145 | -0.0163 | 0.253 | -0.233 | 0.0483 | 0.0269 | 0.0214 | -0.179 | 0.0214 | 0.0214 | -0.0309 | -0.0309 | -0.0309 |
+| 2 | 0.0622 | 0.0772 | -0.15 | 0.279 | 0.151 | 0.0863 | -0.0223 | 0.0869 | -0.223 | -0.0313 | -0.0106 | -0.29 | -0.0538 |
+| 3 | 0.283 | -0.164 | -0.294 | 0.495 | 0.0385 | -0.446 | 0.15 | -0.572 | -0.192 | 0.0796 | -0.334 | 0.573 | -0.389 |
+| 4 | -0.4 | -1.09 | 0.354 | 0.0862 | 0.725 | 0.358 | -0.205 | -0.173 | 0.532 | 0.262 | 0.252 | 1.95 | 0.588 |
+| 5 | 0.0602 | -0.0441 | 0.105 | -0.104 | 0.0208 | 1.52 | 0.172 | -0.301 | -0.309 | 0.0203 | -0.114 | -0.00864 | 0.302 |
+| 6 | 0.567 | -0.0753 | 0.753 | -0.155 | 0.0941 | 1.41 | 0.393 | 0.47 | 0.407 | -0.353 | -0.000966 | 0.269 | 0.459 |
+| 7 | -0.222 | -0.142 | 0.269 | 0.00127 | 0.154 | -0.477 | 0.134 | -0.159 | 0.378 | -0.0172 | 0.0152 | 0.101 | -0.292 |
+| 8 | -0.501 | 0.09 | -0.187 | 0.115 | 0.29 | 0.17 | -0.0618 | -0.0539 | -0.101 | -0.368 | -0.0303 | -1.27 | 1.11 |
+| 9 | 0.048 | 0.0446 | 0.235 | 0.535 | 0.0292 | -0.124 | -0.175 | 0.14 | -0.116 | -0.0287 | 0.00375 | 0.251 | -0.223 |
+| 10 | -0.732 | -0.184 | -0.00321 | 0.0471 | 0.0144 | 0.084 | -0.0394 | 0.0211 | -0.000587 | -0.519 | -0.017 | -4.08 | 0.643 |
 
 ## Values: quadratic_e1300_seed_7000_final_model
 
@@ -45,91 +215,6 @@ Median over the spectra.
 | 8 | -0.286 | -0.11 | 0.125 | 0.324 | 0.47 | 0.506 | -0.588 | 0.601 | 0.684 | -0.479 | -0.76 | 1.14 | -0.69 |
 | 9 | -0.12 | 0.0312 | 0.24 | 0.225 | 0.176 | -0.164 | 0.0271 | -0.111 | -0.232 | -0.7 | 0.0229 | -0.0135 | 0.0308 |
 | 10 | -0.106 | 0.353 | -0.278 | 0.0961 | 0.0894 | 0.142 | 0.06 | -0.00509 | -0.159 | 0.26 | 0.0437 | -0.381 | 0.00642 |
-
-Interquartile range over the spectra.
-
-| Step | γ | η | α | β | |c₄| | ρ | a₀ | a₁ | a₂ | a₃ | b₀ | b₂ | b₃ |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 0.0028 | 0.0056 | 0.0095 | 0.045 | 0.029 | 0.021 | 0.0022 | 0.052 | 0.0022 | 0.0022 | 0.0057 | 0.0057 | 0.0057 |
-| 2 | 0.005 | 0.085 | 0.033 | 0.024 | 0.042 | 0.0077 | 0.0064 | 0.0022 | 0.002 | 0.0023 | 0.0059 | 0.015 | 0.015 |
-| 3 | 0.0098 | 0.005 | 0.0045 | 0.0074 | 0.021 | 0.0029 | 0.0036 | 0.0015 | 0.01 | 0.021 | 0.0068 | 0.033 | 0.014 |
-| 4 | 0.0057 | 0.0025 | 0.008 | 0.036 | 0.015 | 0.03 | 0.0018 | 0.0041 | 0.0016 | 0.0037 | 0.011 | 0.0041 | 0.0093 |
-| 5 | 0.0011 | 0.0051 | 0.0032 | 0.00093 | 0.00077 | 0.00052 | 0.00071 | 0.00075 | 0.00038 | 0.00043 | 0.0018 | 0.012 | 0.00066 |
-| 6 | 0.014 | 0.0035 | 0.0017 | 0.015 | 0.043 | 0.0032 | 0.015 | 0.0089 | 0.0086 | 0.0093 | 0.0083 | 0.0021 | 0.025 |
-| 7 | 0.0012 | 0.01 | 0.016 | 0.011 | 0.028 | 0.0078 | 0.042 | 0.019 | 0.0048 | 0.025 | 0.036 | 0.0015 | 0.017 |
-| 8 | 0.014 | 0.014 | 0.0052 | 0.00073 | 0.035 | 0.018 | 0.042 | 0.029 | 0.039 | 0.026 | 0.034 | 0.07 | 0.034 |
-| 9 | 0.0023 | 0.0017 | 0.003 | 0.0047 | 0.00053 | 0.0049 | 0.00034 | 0.00025 | 0.001 | 0.0078 | 0.00082 | 0.0034 | 0.00041 |
-| 10 | 0.0095 | 0.0075 | 0.0013 | 0.0058 | 0.013 | 0.0016 | 0.0013 | 0.0027 | 0.014 | 0.022 | 0.001 | 0.023 | 0.0024 |
-
-## Across the 8 models
-
-Largest minus smallest of the models' medians. It is of the order of the values themselves: the models found different recurrences, so a median over the models would not describe any of them. Each model's own medians are in the section after the zeroing.
-
-| Step | γ | η | α | β | |c₄| | ρ | a₀ | a₁ | a₂ | a₃ | b₀ | b₂ | b₃ |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 0.89 | 0.24 | 1.4 | 0.93 | 0.64 | 0.67 | 0.66 | 0.83 | 0.66 | 0.66 | 0.29 | 0.29 | 0.29 |
-| 2 | 0.25 | 2.1 | 0.92 | 3 | 0.56 | 1.3 | 0.62 | 0.73 | 1.5 | 0.29 | 0.49 | 0.55 | 0.56 |
-| 3 | 0.64 | 0.6 | 0.58 | 3.5 | 0.5 | 0.96 | 0.46 | 0.35 | 0.62 | 0.67 | 0.47 | 0.81 | 0.9 |
-| 4 | 1.6 | 1.6 | 0.91 | 0.86 | 0.73 | 0.71 | 0.72 | 1.2 | 1.5 | 0.88 | 3.3 | 2.5 | 2.1 |
-| 5 | 0.49 | 0.78 | 0.94 | 2.6 | 0.45 | 1.4 | 0.63 | 1.1 | 0.53 | 0.84 | 0.96 | 1.5 | 1.3 |
-| 6 | 1.6 | 2 | 0.3 | 5.2 | 0.61 | 1.3 | 0.27 | 0.5 | 0.4 | 0.79 | 0.21 | 0.81 | 2.2 |
-| 7 | 1.7 | 1.3 | 0.69 | 0.64 | 0.49 | 1.4 | 0.91 | 0.75 | 0.47 | 0.5 | 1.3 | 1.5 | 1.1 |
-| 8 | 1.3 | 0.76 | 0.32 | 0.44 | 0.42 | 1 | 0.88 | 1.2 | 1.2 | 0.7 | 0.99 | 1.8 | 1.4 |
-| 9 | 0.88 | 1.6 | 1 | 0.88 | 0.62 | 0.83 | 0.62 | 0.64 | 0.32 | 1.3 | 0.58 | 0.98 | 2.2 |
-| 10 | 1 | 2.2 | 0.36 | 0.33 | 0.39 | 0.59 | 1.8 | 0.66 | 0.53 | 2.8 | 2.4 | 2.7 | 1.3 |
-
-## Dependence on the spectrum
-
-Within a model the coefficients vary little from one spectrum to another (interquartile ranges of about 0.01, above), but that variation matters: with each model's median coefficients given to every spectrum, the held-out mean score falls to:
-
-| Model | Own coefficients | Median coefficients for every spectrum |
-|---|---|---|
-| quadratic_e1300_seed_7000_final_model | 156.6 | 105.7 |
-| quadratic_e1300_seed_8000_plateau_model | 151.7 | 78.6 |
-| quadratic_e1300_seed_8100_plateau_model | 153.8 | 114.6 |
-| quadratic_e1300_seed_8200_plateau_model | 153.5 | 119.2 |
-| quadratic_e1300_seed_8300_plateau_model | 152.3 | 72.2 |
-| quadratic_e400_seed_8000_plateau_model | 152.9 | 63.6 |
-| quadratic_e400_seed_8300_plateau_model | 144.9 | 102.3 |
-| quadratic_e400_seed_9900_plateau_model | 141.0 | 80.8 |
-
-## Zeroing, without retraining
-
-One coefficient at one step (|c₄| set to 1): the number of models, of 8, that keep at least 95% of their held-out mean score. Each model's fraction is in the CSV.
-
-| Step | γ | η | α | β | |c₄| | ρ | a₀ | a₁ | a₂ | a₃ | b₀ | b₂ | b₃ |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 2 | 2 | 0 | 1 | 0 | 3 | 1 | 0 | 1 | 1 | 2 | 2 | 2 |
-| 2 | 1 | 1 | 0 | 2 | 0 | 3 | 2 | 2 | 1 | 1 | 3 | 2 | 1 |
-| 3 | 4 | 1 | 2 | 2 | 2 | 5 | 3 | 1 | 1 | 3 | 4 | 5 | 3 |
-| 4 | 3 | 0 | 0 | 3 | 0 | 3 | 1 | 1 | 0 | 2 | 2 | 2 | 3 |
-| 5 | 1 | 4 | 2 | 4 | 0 | 4 | 2 | 0 | 4 | 4 | 4 | 4 | 4 |
-| 6 | 3 | 4 | 2 | 3 | 0 | 2 | 2 | 0 | 2 | 4 | 4 | 5 | 4 |
-| 7 | 5 | 3 | 1 | 4 | 0 | 1 | 0 | 0 | 5 | 2 | 4 | 3 | 3 |
-| 8 | 1 | 2 | 2 | 3 | 1 | 1 | 0 | 2 | 3 | 2 | 1 | 5 | 5 |
-| 9 | 1 | 1 | 3 | 1 | 0 | 3 | 0 | 0 | 1 | 2 | 2 | 3 | 4 |
-| 10 | 3 | 0 | 1 | 4 | 8 | 8 | 0 | 3 | 2 | 2 | 2 | 1 | 5 |
-
-One coefficient, or a group, at every step: the held-out mean score as a fraction of the model's own (1 = no change, 0 = the series' level, below 0 = worse than the series).
-
-| Zeroed at every step | quadratic_e1300_seed_7000_final_model | quadratic_e1300_seed_8000_plateau_model | quadratic_e1300_seed_8100_plateau_model | quadratic_e1300_seed_8200_plateau_model | quadratic_e1300_seed_8300_plateau_model | quadratic_e400_seed_8000_plateau_model | quadratic_e400_seed_8300_plateau_model | quadratic_e400_seed_9900_plateau_model |
-|---|---|---|---|---|---|---|---|---|
-| γ | -0.05 | 0.25 | 0.00 | -0.21 | -3.65 | -3.54 | 0.00 | 0.00 |
-| η | -0.18 | -0.00 | -2.71 | 0.05 | -4.19 | -0.01 | 0.00 | 0.00 |
-| α | -0.17 | 0.00 | -0.00 | -0.00 | -5.51 | 0.00 | 0.00 | 0.00 |
-| β | -0.13 | 0.17 | -0.24 | 0.00 | 0.02 | 0.06 | 0.01 | 0.00 |
-| ρ | -0.28 | -0.28 | -0.03 | -0.02 | 0.14 | 0.02 | 0.00 | 0.00 |
-| a₀ | -5.10 | -1.26 | -0.48 | -0.03 | -5.38 | -0.00 | 0.06 | -0.02 |
-| a₁ | -0.45 | -1.70 | -4.93 | -5.48 | -0.87 | -2.00 | -0.01 | -5.71 |
-| a₂ | -0.36 | 0.01 | 0.08 | 0.00 | -5.36 | -0.00 | 0.03 | -0.01 |
-| a₃ | -0.30 | 0.08 | -0.07 | -0.00 | 0.41 | 0.00 | 0.01 | 0.00 |
-| b₀ | -3.95 | -0.33 | 0.00 | 0.05 | 0.00 | -0.73 | -0.91 | -0.01 |
-| b₂ | -1.62 | 0.75 | -0.00 | 0.12 | -0.25 | -0.59 | 0.02 | 0.00 |
-| b₃ | -0.07 | 0.01 | -0.01 | 0.00 | -1.33 | 1.20 | 0.01 | 0.04 |
-| a₀, a₂, a₃, b₀, b₂, b₃ (leaves the minimal form L = βA + a₁p₁, R = p₁) | -1.55 | -0.00 | -0.02 | 0.00 | -5.52 | -0.00 | 0.00 | -0.00 |
-| b₀, b₂, b₃ (R = p₁) | -4.84 | -3.85 | -0.00 | 0.00 | -5.51 | -0.01 | -0.03 | -2.92 |
-| a₀, b₀ (the constants in L and R) | -3.70 | -0.00 | -0.00 | 0.00 | -5.52 | -0.00 | 0.00 | -0.00 |
-| γ, η (the linear step's p₃ and p₂ terms) | -0.15 | -5.35 | -0.08 | -0.05 | -3.59 | -0.02 | -0.02 | 0.00 |
 
 ## Values: quadratic_e1300_seed_8000_plateau_model
 

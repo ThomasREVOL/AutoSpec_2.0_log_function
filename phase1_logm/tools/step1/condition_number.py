@@ -6,7 +6,7 @@ Measures, methods and counting as in matrix_product_baselines.py (Part A), at th
 kappa = lambda_max / lambda_min. Three parts:
   1. Part A's test draw (640 held-out spectra, dimension 1000) by kappa band: each method's mean score, and the
      trained models' speedup, their score over Chebyshev's of degree 10 (the trainer's reference) and over the
-     Polar Express-style composition at the same 10 products (the optimum at that cost).
+     Polar Express-style composition of degree 5 x 3 (the best composition at the same 10 products, Part A).
   2. Prescribed kappa: the same 640 spectra mapped by lambda -> lambda^q, q = log(kappa_target) / log(kappa),
      which keeps lambda_max = 1 and the spectrum's shape on a log scale, and gives kappa_target exactly; at
      1e3, 1e4, 1e5 and 1e6. Checked against natural spectra of about the same kappa (within a factor 10^0.25):
@@ -65,7 +65,14 @@ HYPOTHESES = [
     "same kappa give scores within about 10% for them; for the models the difference may be larger.",
     "The well-conditioned matrices carry a larger share of L_obj than of the matrices (Oleg's suspicion), by a "
     "factor of 3 or more for kappa below 1e3, since their scores are several times lower.",
+    "Added on 4 November by the head, before the rerun with the models trained without the cond penalty (loss "
+    "log_ratio_exp, listed first): without the penalty, the decline past kappa = 3e4 and the collapse above 1e5 "
+    "disappear (under it, the loss balance of `step1_loss_balance.md` predicted a zero score at kappa = 1.2e5); the "
+    "new models stay above the composition of degree 5 x 3 from 3e4 up to 1e6. (The first run compared the models "
+    "with the composition of degree 2 x 6, called the optimum at 10 products; Part A's search shows that 5 x 3 is "
+    "the best composition at that cost, so the comparison now uses it.)",
 ]
+
 
 
 def draw(seed, num, dim):
@@ -127,7 +134,7 @@ def methods_residuals(lam, models):
 
 
 CHEB = 'Chebyshev, degree 10 (the trainer\'s reference, 9 products)'
-OPT = 'Polar Express-style, degree 2 x 6 (10 products)'
+OPT = 'Polar Express-style, degree 5 x 3 (10 products)'
 
 
 def band_masks(kappa):
@@ -193,12 +200,15 @@ def main():
               'Held-out half of Part A\'s draw (640 spectra, dimension 1000). Mean score:', '', head, sep,
               '| (matrices) | ' + ' | '.join(str(int(masks[i].sum())) for i in used) + ' |']
     lines += ['| %s | %s |' % (n, ' | '.join(mean_or_dash(s, masks[i]) for i in used)) for n, s in sc_a.items()]
-    lines += ['', 'The models\' speedup over Chebyshev of degree 10, and their fraction of the optimum at 10 products '
-              '(the composition, degree 2 x 6): ratios of the band means.', '', head.replace('Method', 'Model'), sep]
+    lines += ['', 'The models\' speedup over Chebyshev of degree 10, and their score over the composition of degree 5 x 3 '
+              '(the best composition at 10 products, Part A): ratios of the band means; in brackets, the share of the '
+              'band\'s matrices on which the model scores above the composition.', '', head.replace('Method', 'Model'), sep]
     for n in model_names:
         lines.append('| %s, speedup | %s |' % (n, ' | '.join('%.1f' % (sc_a[n][masks[i]].mean() / sc_a[CHEB][masks[i]].mean()) for i in used)))
     for n in model_names:
-        lines.append('| %s, fraction of the optimum | %s |' % (n, ' | '.join('%.2f' % (sc_a[n][masks[i]].mean() / sc_a[OPT][masks[i]].mean()) for i in used)))
+        lines.append('| %s, over 5 x 3 | %s |' % (n, ' | '.join('%.2f (%.0f%%)' % (sc_a[n][masks[i]].mean() / sc_a[OPT][masks[i]].mean(),
+                                                                                 100 * (sc_a[n] > sc_a[OPT])[masks[i]].double().mean())
+                                                                for i in used)))
     lines += ['']
 
     # ---- 2. prescribed kappa, mapped and natural
@@ -237,17 +247,19 @@ def main():
             m, nat = scores2.get((t, 'mapped', n)), scores2.get((t, 'natural', n))
             cells.append('%s / %s' % ('%.1f' % m.mean() if m is not None else '-', '%.1f' % nat.mean() if nat is not None else '-'))
         lines.append('| %s | %s |' % (n, ' | '.join(cells)))
-    lines += ['', 'Speedup over Chebyshev of degree 10, mapped / natural:', '',
-              '| Model | ' + ' | '.join(target_label(t) for t in TARGETS) + ' |', '|---|' + '---|' * len(TARGETS)]
-    for n in model_names:
-        cells = []
-        for t in TARGETS:
-            parts = []
-            for kind in ('mapped', 'natural'):
-                s, c = scores2.get((t, kind, n)), scores2.get((t, kind, CHEB))
-                parts.append('%.1f' % (s.mean() / c.mean()) if s is not None else '-')
-            cells.append(' / '.join(parts))
-        lines.append('| %s | %s |' % (n, ' | '.join(cells)))
+    for title, ref, digits in (('Speedup over Chebyshev of degree 10', CHEB, 1),
+                               ('Score over the composition of degree 5 x 3 (the best composition at 10 products)', OPT, 2)):
+        lines += ['', '%s, mapped / natural:' % title, '',
+                  '| Model | ' + ' | '.join(target_label(t) for t in TARGETS) + ' |', '|---|' + '---|' * len(TARGETS)]
+        for n in model_names:
+            cells = []
+            for t in TARGETS:
+                parts = []
+                for kind in ('mapped', 'natural'):
+                    s, c = scores2.get((t, kind, n)), scores2.get((t, kind, ref))
+                    parts.append(('%.' + str(digits) + 'f') % (s.mean() / c.mean()) if s is not None else '-')
+                cells.append(' / '.join(parts))
+            lines.append('| %s | %s |' % (n, ' | '.join(cells)))
     lines += ['']
 
     # ---- 3. the weighting on training-like spectra

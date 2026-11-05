@@ -106,6 +106,9 @@ HYPOTHESIS = [
     "6.4; the Neumann series with 1024 terms 102.4, below the quadratic arm; Chebyshev of degree 1023 far "
     "above every 10-product method.",
     "",
+    "Rerun of 4 November with the models trained without the cond penalty (loss log_ratio_exp, listed first): no "
+    "new hypothesis for this file; the head's scratch check on this draw gave them held-out means of 720 to 952.",
+    "",
 ]
 
 
@@ -121,6 +124,15 @@ def ps_count(m):
 
 def pe_products(degrees):
     return ps_count(degrees[0] - 1) + sum(2 + ps_count(d - 1) for d in degrees[1:])
+
+def pe_sequences(budget, first=True):
+    """Every degree sequence of the composition (each degree at least 2) that costs at most budget products."""
+    out = []
+    for d in range(2, (budget // 2 + 2) ** 2 + 2):   # ps_count(m) >= 2 sqrt(m) - 2 bounds the degree
+        cost = ps_count(d - 1) + (0 if first else 2)
+        if cost <= budget:
+            out += [(d,)] + [(d,) + rest for rest in pe_sequences(budget - cost, False)]
+    return out
 
 
 def ns_products(k):
@@ -538,8 +550,8 @@ def main():
               'Held-out mean score in float64 (this table) and in float32 (the trainer\'s precision); the Chebyshev '
               'degree with the same held-out mean score, and its cost by Paterson-Stockmeyer.', '',
               '| Model | Mean, float64 | Mean, float32 | Chebyshev degree with the same mean | Its products (Paterson-Stockmeyer) | '
-              'Polar Express-style at 10 products, times the model |', '|---|---|---|---|---|---|']
-    pe10 = per['Polar Express-style, degree 2 x 6 steps']['score'][ho].mean().item()
+              'The best composition at 10 products (degree 5 x 3), times the model |', '|---|---|---|---|---|---|']
+    pe10 = per['Polar Express-style, degree 5 x 3 steps']['score'][ho].mean().item()
     for name in models:
         s = per[name]['score'][ho].mean().item()
         m = int(torch.nonzero(cheb_mean >= s)[0]) if (cheb_mean >= s).any() else None
@@ -555,6 +567,24 @@ def main():
     for name, (products, degree, res, group) in methods.items():
         s = per[name]['score'][ho]
         lines.append('| %s | %d | %s |' % (name, products, ' | '.join(fmt(s[mk].mean().item()) if mk.any() else '-' for mk in masks)))
+
+    # ---- every composition that fits in 10 products
+    seqs = pe_sequences(T)
+    by_degree = {}
+    for s in seqs:
+        by_degree.setdefault(int(np.prod(s)) - 1, s)
+    comp = {m: score(residual_from_delta(pe_delta(lam[ho], list(s))), lam[ho]) for m, s in by_degree.items()}
+    best = max(by_degree)
+    beaten = torch.stack([comp[m] > comp[best] for m in by_degree if m != best]).any(dim=0)
+    band_best = [max(by_degree, key=lambda m: comp[m][mk].mean().item()) for mk in masks if mk.any()]
+    best_seqs = ', '.join('(%s)' % ', '.join(map(str, s)) for s in seqs if int(np.prod(s)) - 1 == best)
+    lines += ['', '## Every composition that fits in 10 products', '',
+              '%d degree sequences (each degree at least 2, in any order) cost at most %d products by the count above; '
+              'they give %d different degrees of P. The largest, %d, comes only from %s. A composition is Chebyshev of '
+              'degree d_1 ... d_k - 1 on the exact interval (Checks), so its residual is that degree\'s. On the held-out '
+              'half, a sequence does better than %s on %d matrices of %d; the best mean score in each band of the table '
+              'above is degree %s.' % (len(seqs), T, len(by_degree), best, best_seqs, best_seqs, int(beaten.sum()),
+                                       B - half, ', '.join(str(m) for m in band_best))]
 
     # ---- alone to 1e-16
     alone = {'Newton-Schulz': ns_alone_to_tol(lam)}

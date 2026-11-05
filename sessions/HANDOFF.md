@@ -3,6 +3,112 @@
 Newest first. One entry per finished task: the date, the session, what changed (files, artifact
 versions), and what it waits on. Every session reads this before relying on another's work.
 
+## 4 November, code: Parts A, C, D and E rerun on the models without the cond penalty; Part F, the polynomial on a dense grid
+
+- **What ran.**
+  - Parts A, C, D and E: `--models job_summary/2026-11-03/q1300_nocond job_summary/2026-11-03/l1300_nocond
+    job_summary/2026-11-03/q1300 job_summary/2026-11-02/inference_ckpts`.
+  - The four result files in `phase1_logm/results/` are replaced. The large CSVs are in `job_summary/2026-11-04/`.
+  - The four tools needed small edits: the head's hypotheses, Part A's composition search, 5 x 3 as Part C's
+    reference, and two hard-coded sentences in Part E. They were tested and run from a scratch copy. Thomas has
+    the before/after edits; the results above come from the edited versions.
+  - New tool `phase1_logm/tools/step1/dense_grid.py` (Part F), run with
+    `--models job_summary/2026-11-03/q1300_nocond job_summary/2026-11-03/q1300` (15 min). Results in
+    `phase1_logm/results/step1_dense_grid.md`, per-matrix CSV in `job_summary/2026-11-04/`.
+- **Part A.**
+  - The new models' held-out mean scores are 951.8, 922.4, 775.2 and 720.0, the same in float32.
+  - Their medians are much lower, 549, 482, 452 and 425: the mean is carried by the large κ. The median
+    Chebyshev-equivalent degree is 69 to 80, below the 5 x 3 composition's 124.
+  - The 5 x 3 composition's mean is 1.15 to 1.52 times theirs.
+  - The linear models trained without the penalty score 14.1 and 14.1.
+  - Composition search (new section):
+    - 637 degree sequences fit in 10 products. Each degree is at least 2; a first step costs ps_count(d − 1), a
+      later one 2 + ps_count(d − 1). The head counted 618.
+    - They give 73 distinct degrees. The largest, 124, comes only from (5, 5, 5).
+    - No sequence beats (5, 5, 5) on any of the 640 matrices, so it is the best in every band.
+    - The column "times the model" now uses 5 x 3 instead of 2 x 6.
+- **Part C** (the head's hypothesis holds on natural spectra; one seed declines on mapped spectra at 1e6). The
+  new models' score over the 5 x 3 composition:
+
+  | κ | Part A's draw (share of matrices above it) | Mapped | Natural |
+  |---|---|---|---|
+  | 1e3 to 1e4 | 0.35 to 0.45 (0%) | | |
+  | 1e4 to 1e5 | 1.04 to 1.41 (39 to 67%) | | |
+  | 3e4 | | 1.06 to 1.49 | 1.09 to 1.55 |
+  | 1e5 | | 2.72 to 3.15 | 2.76 to 3.63 |
+  | 3e5 | | 3.65 to 5.14 | 4.26 to 5.35 |
+  | 1e6 | | 0.58 (seed 8000), 2.82 to 4.08 | 4.29 to 5.43 |
+
+  - The speedup over Chebyshev degree 10 at natural κ = 1e6 is 552 to 699 (2.0 to 5.4 with the penalty).
+  - Weighting: κ below 1e2 is 4.6% of the matrices and 51 to 54% of the new models' L_obj (25 to 30% with the
+    penalty). κ below 1e3 is about 85% of their L_obj.
+  - The linear models without the penalty get a residual above 1 on mapped spectra from κ = 3e5 (mean scores
+    −24 to −177). On natural spectra they are fine (14.3).
+- **Part D** (the head's hypothesis holds, except for a few outright failures at large κ).
+  - Against the floored 1024-term series, the new models fail on 5.0, 5.0, 5.3 and 6.4% at dimension 1000, and
+    on 19 to 21% of the training-size set. None meets 0.1%.
+  - By band: 100% fail below κ = 1e2, 48 to 59% from 1e2 to 1e3, at most 0.1% above 1e3. The models trained
+    with the penalty: 35 to 39% and 63 to 64%, unchanged.
+  - Against the 10-term series: 1 to 3 failures per set of 10,240. The target is still met at 95% (upper
+    bounds at most 0.089%).
+  - **New: residual above 1** (x P(x) changes sign), all at κ 1e4 to 1e6. The models trained with the penalty
+    have none.
+    - Dimension 1000: 0, 1, 0, 0 matrices.
+    - Training sizes: 1, 3, 0, 1 matrices.
+    - Worst scores: −1949 (seed 8100, dimension 1000); −18849, −51627 and −812 (training sizes).
+  - The above-1e3 failures against the 1024-term series are these matrices.
+  - The linear model without the penalty, seed 7000: 6 failures of the 10-term series at dimension 1000
+    (0.059%, upper bound 0.12%), 5 of them with a residual above 1. Over both sets, its residuals above 1 are
+    all at κ 1e4 to 1e5.
+- **Part E** (the structure survives).
+  - a₀ = a₂ = a₃ and b₀ = b₂ = b₃ hold exactly at step 1 in 12 of 12 models. 12 coefficients are removable in
+    each, with identical scores after merging.
+  - The cause (three weights on the same block I, same gradient, zero start) does not depend on the loss.
+  - The new models depend more on their per-spectrum coefficients. Given their median coefficients, they score
+    126.5, 526.3, 395.0 and 146.7, that is 13 to 57% of their own (42 to 78% with the penalty).
+  - Zeroing any coefficient, or any group, at every step brings every new model to at most 0.02 of its score.
+- **Part F, new: the learned polynomial on its interval.** Code's hypotheses were written before the run; one
+  was added after a 16-spectrum smoke test, as the file says.
+  - **The gain above 3e4 is the polynomial's.**
+    - Method: coefficients and every step's rms scale from the real spectrum; the polynomial evaluated on the
+      eigenvalues, a geometric grid of 1e4 points and 2e4 Chebyshev nodes of [λmin, λmax].
+    - Bound: for degree 1025 the nodes give the maximum on the interval to 0.3%; 4 times as many nodes change
+      nothing.
+    - Interval score over eigenvalue score: median 1.00 for every model and set.
+    - The share above 5 x 3 is the same on the interval as at the eigenvalues, within 3 points: 95 to 100%
+      from κ = 3e4 to 1e5, 99 to 100% on natural spectra from 1e5 to 1e6.
+  - **But the polynomial depends on the interior of the spectrum, through the rms scales.**
+    - Test: keep the 10 eigenvalues the network sees (so the coefficients are identical, checked) and replace
+      the interior by top·(bottom/top)^(t^η).
+    - **Geometric interior (η = 1).** The generator draws η from 2 to 4, so η = 1 is outside its family: on
+      Part A's draw 41% of the eigenvalues lie in the top tenth of the log range and 3% in the bottom tenth.
+      - Seeds 8000 and 8300: x P(x) changes sign on most matrices above κ = 1e3 (seed 8000: 258 of 343 from
+        1e3 to 1e4, and all but one above 1e4).
+      - Seed 8200: from about 3e4, and on nearly all matrices from 1e5, mapped or natural.
+      - Seed 8100: no sign change on Part A's draw (at most 52 of 640 mapped at 1e6), but its scores fall to 45
+        to 82, from 100 to 3219.
+      - The models trained with the penalty also lose most of their score: 2 to 129, against 43 to 280. Seeds
+        8100 and 8200 never change sign, seed 8000 on 3 matrices, seed 8300 on most above κ = 1e4.
+    - **Within the family (η = 2 and 4), on Part A's draw.**
+      - The new models keep 45 to 118% of their score, not within 20%, so Code's hypothesis is refuted.
+      - The models trained with the penalty keep 81 to 123%.
+      - From 1e5 the new models change sign on some mapped spectra (up to 539 of 640, seed 8300 at η = 2 and
+        κ = 1e6) and on a few natural ones (up to 31 of 167).
+  - **Below λmin, on [λmin/2, λmax].**
+    - From κ = 3e4 the new models stay above the composition there too (from 3e4 to 1e5: 1708 to 2814,
+      against 718). From 1e4 to 3e4, three of the four are above it.
+    - Below 1e4 they are under it.
+    - Sign changes appear on none of Part A's draw. They appear on mapped spectra from 1e5 (up to 115 of 640),
+      and on 2 natural matrices at 1e6.
+  - Reading: the coefficients were learned for the rms of the generator's spectra, whose mass sits near λmax.
+    - On a dense matrix the applier computes the same rms from the matrix. So the result holds for matrices
+      like the generator's.
+    - A matrix with the same extremes and more eigenvalues near λmin gets a different polynomial, and the new
+      models are much more sensitive to this than the old.
+    - Whether Part D's sign changes at large κ are such spectra is not tested.
+- Waits on: Thomas applying the edits to `matrix_product_baselines.py`, `condition_number.py`, `robustness.py`
+  and `coefficients.py`.
+
 ## 3 November, code: baselines task rerun with the 1300-epoch models; Part D against the 1024-term series
 
 - Parts A, C, D and E rerun with `--models job_summary/2026-11-03/q1300 job_summary/2026-11-02/inference_ckpts`:

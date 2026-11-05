@@ -16,7 +16,9 @@ estimate), the 13 coefficients of each of the 10 steps, one set per spectrum. Re
 |c4| is reported, not c4: the step divides by |c4| + 1e-8. Every model's numbers go to the CSV.
 
 No hypothesis is tested: the tables describe the trained models. Zeroing shows which coefficients these
-models rely on, not which a model retrained without them could do without.
+models rely on, not which a model retrained without them could do without. The question of 4 November (the
+head, no prediction) is whether the structure of the models trained with the cond penalty (at step 1,
+a0 = a2 = a3 and b0 = b2 = b3; 12 coefficients removable exactly) survives without it.
 
     python phase1_logm/tools/step1/coefficients.py [--models DIR ...] [--seed 0] [--out MD]
 
@@ -171,27 +173,39 @@ def main():
              'the held-out half of `matrix_product_baselines.py`\'s draw (seed %d, %d spectra of dimension 1000), '
              'divided by the trainer\'s norm estimate; each spectrum gets its own coefficients. Scores are held-out '
              'means, as in that file.'
-             % (datetime.datetime.now().strftime('%Y-%m-%d %H:%M'), T, ', '.join(names), a.seed, lam.shape[0]), '']
+             % (datetime.datetime.now().strftime('%Y-%m-%d %H:%M'), T, ', '.join(names), a.seed, lam.shape[0]), '',
+             'Question of 4 November (the head, no prediction): does the structure of the models trained with the cond '
+             'penalty (at step 1, a₀ = a₂ = a₃ and b₀ = b₂ = b₃; 12 coefficients removable exactly) survive without it? '
+             'The models trained without it (loss log_ratio_exp, "nocond" in their names) come first; the answer is in '
+             'the next section.', '']
     lines += BLOCK_FORM
 
-    removed = merged[ref][1]
     lines += ['## Redundant by construction', '',
               'At the first steps the blocks are low-degree polynomials of A and some are linearly dependent: at step 1, '
               'p₁ = A and p₂ = p₃ = I; at step 2, p₂ is a multiple of A and p₃ a combination of I and A; at step 3, p₃ is '
               'a combination of I, A and p₂. A weight on a dependent block can be merged into the others\' weights with '
               'the same result. At the last step only p₁ is used and the score ignores P\'s scale, so |c₄| and ρ do '
               'nothing. From step 4 on, no block is dependent.', '',
-              '| Step | ' + ' | '.join(str(k + 1) for k in range(T)) + ' | All |',
-              '|---|' + '---|' * (T + 1),
-              '| Coefficients removable exactly | ' + ' | '.join(str(r) for r in removed) + ' | %s |'
-              % (sum(removed) if all(isinstance(r, int) for r in removed) else '-'), '',
+              '| Coefficients removable exactly, by step | ' + ' | '.join(str(k + 1) for k in range(T)) + ' | All |',
+              '|---|' + '---|' * (T + 1)]
+    for n in names:
+        removed = merged[n][1]
+        lines.append('| %s | %s | %s |' % (n, ' | '.join(str(r) if isinstance(r, int) else 'varies' for r in removed),
+                                           sum(removed) if all(isinstance(r, int) for r in removed) else '-'))
+    tied = {n: max((coeffs[n][0][:, IDX[x]] - coeffs[n][0][:, IDX[y]]).abs().max().item()
+                   for x, y in (('a0', 'a2'), ('a0', 'a3'), ('b0', 'b2'), ('b0', 'b3'))) for n in names}
+    untied = [n for n in names if tied[n] > 0]
+    lines += ['',
               'Which: step 1, a₁ into β, a₂ and a₃ into a₀, b₂ and b₃ into b₀, γ into η; step 2, a₂ and a₃ into β and a₀ '
               '(and b₃ into b₀ and b₂); step 3, a₃ into β, a₀ and a₂; step %d, |c₄| and ρ. Merging them on every spectrum '
               'and rerunning gives the held-out mean score: %s (unmerged: %s).'
               % (T, ', '.join('%.6g' % merged[n][0] for n in names), ', '.join('%.6g' % own[n] for n in names)), '',
-              'At step 1, a₀ = a₂ = a₃ and b₀ = b₂ = b₃ in every model (the tables below): the three weights multiply '
-              'the same block I, so they receive the same gradient, and they start equal (at zero) with the same '
-              'weight decay.', '']
+              'At step 1, a₀ = a₂ = a₃ and b₀ = b₂ = b₃ exactly on every spectrum in %d of the %d models%s. The three '
+              'weights multiply the same block I, so they receive the same gradient, and they start equal (at zero) with '
+              'the same weight decay; this holds whatever the loss.'
+              % (len(names) - len(untied), len(names),
+                 '' if not untied else ' (not in %s: largest difference %s)'
+                 % (', '.join(untied), ', '.join('%.2g' % tied[n] for n in untied))), '']
 
     lines += ['## Values: %s' % ref, '', 'Median over the spectra.', '']
     lines += table(quart[ref][2], '%.3g')
@@ -204,10 +218,11 @@ def main():
               'own medians are in the section after the zeroing.', '']
     lines += table(medians.max(dim=0).values - medians.min(dim=0).values, '%.2g')
 
+    iqr = {n: (quart[n][3] - quart[n][1]).median().item() for n in names}
     lines += ['## Dependence on the spectrum', '',
-              'Within a model the coefficients vary little from one spectrum to another (interquartile ranges of '
-              'about 0.01, above), but that variation matters: with each model\'s median coefficients given to every '
-              'spectrum, the held-out mean score falls to:', '',
+              'Within a model the coefficients vary from one spectrum to another by an interquartile range of %s (the '
+              'median over the steps and coefficients, per model). With each model\'s median coefficients given to '
+              'every spectrum, the held-out mean score becomes:' % ', '.join('%.2g' % iqr[n] for n in names), '',
               '| Model | Own coefficients | Median coefficients for every spectrum |', '|---|---|---|']
     lines += ['| %s | %.1f | %.1f |' % (n, own[n], fixed[n]) for n in names] + ['']
 

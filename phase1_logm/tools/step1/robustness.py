@@ -75,7 +75,12 @@ HYPOTHESES = [
     "so none meets 0.1% on that bar; more often on the training-size set, whose small sizes have smaller kappa. "
     "The composition of degree 63 fails on about 1% (the head's count: 0.8%), in a narrow band just above the "
     "floor (kappa about 60 to 100), and the one of degree 124 on fewer.",
+    "Added on 4 November by the head, before the rerun with the models trained without the cond penalty (loss "
+    "log_ratio_exp, listed first): on the dimension-1000 set they fail against the floored 1024-term series on "
+    "about 5% of the matrices, all with kappa below 1e3; more on the training-size set, whose small sizes have "
+    "small kappa; none meets 0.1%.",
 ]
+
 
 
 def upper95(k, n):
