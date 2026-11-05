@@ -195,7 +195,77 @@ Quadratic result (4 November, `job_summary/2026-11-03/q1300_nocond/`):
     - Edits are with Thomas; the job script's DATA_DIR now includes STATE_NORM.
     - Step 2 would need the true scale (the log scale l1, which the code returns), and would no longer
       need "rms except after the last step".
-  - The message to Oleg waits for this result (Thomas).
+  - Launched 4 November: jobs 1089288 to 1089291, seeds 8000 to 8300, `--time=12:00:00` (MaxWall of
+    qos-student is 36 h). A first submission with the old job script was cancelled. No `git pull` on the
+    cluster while they run.
+  - Result (`job_summary/2026-11-04/q1300_exact/`): 4 of 4 usable, no collapse in the plateau, 4, 0, 0 and
+    0 after start-up.
+    - Trainer held-out 832.0, 1249.5, 1005.4 and 991.2, against 944.9, 983.2, 817.4 and 686.8 under rms
+      (paired by seed: 8000 lower, the other three higher).
+    - Part A's draw (head's scratch check):
+      - means 825 to 1153 and medians 336 to 851, against 720 to 952 and 425 to 549 under rms;
+      - κ 3e4 to 1e5: 2873 to 3641, against 2285 to 3219 (5 x 3: 1477), so the large-κ gain does not
+        need s;
+      - κ below 1e3 better than rms (300 to 1e3: 129 to 214, against 105 to 116), but still far below
+        5 x 3 (525);
+      - worse than the floored 1024-term series on 1.9 to 4.4%, against 4.5 to 6.7%, all below κ = 1e3;
+      - no residual above 1 on this draw; float32 = float64.
+    - The seed spread stays wide (825 to 1153), so it does not come from the rms either.
+    - Head's recommendation: `exact` for the quadratic arm from now on, and for step 2 in place of "rms
+      except after the last step" (a change to the 2 November choice, to announce).
+  - The message to Oleg waits for Code's rerun of Parts A, C, D, E and F on the exact models (Thomas).
+- Next run, briefed to Code on 4 November: Oleg's per-matrix penalty.
+  - The loss is log_ratio_exp plus w * mean(max(0, 1 - ρ)²), with ρ = log r / log r_ref and r_ref the
+    1024-term series floored at a measured float32 limit.
+  - L_obj and L_reg are unchanged, so only one thing changes. The weight goes in the loss name
+    (log_ratio_exp_neu_1 for w = 1).
+  - Seeds 8000 to 8300 under exact. The edits come as their own batch, after the rerun's.
+  - If failures barely move, the next diagnostic is training on small κ only (capacity or input, not
+    weighting).
+  - Head's size check on the exact models (Part A's draw, float32): with w = 1 the penalty would be 0.0058
+    to 0.0070, against L_obj 0.0021 to 0.0032 and L_reg 0.0001 to 0.0006. So it would be the largest term.
+    The floor (2^-24 or 2^-20) barely changes it.
+  - Built by Code (5 November, 00:00), loss `log_ratio_exp_neu_1`.
+    - The floor NEU_FLOOR = 2^-16 (1.5e-5) is measured: the trainer's float32 residual for Chebyshev of
+      degree 124 reaches 7e-7 to 9e-6 for κ from 10 to 100. So the series is replaced by the floor below
+      κ ≈ 92, and 2^-24 is out of reach in float32.
+    - Penalty gradients are 2.2 to 3.6 times L_obj's. w = 1 is kept as the strongest test; w = 0.3 is the
+      fallback if large κ loses more than 20%.
+    - At start-up the untrained model has r > 1 at large κ, where log r_ref is about -1e-3, so the penalty
+      is huge in the first epochs (2468 at epoch 0). Clipping caps it; no NaN in the smoke run.
+    - Launched 5 November around 00:40 (commit 0ebe494): jobs 1089543 to 1089550, seeds 8000 to 8700,
+      quadratic, exact, `--time=12:00:00`. Two rounds of 4; 8000 to 8300 are paired with
+      `job_summary/2026-11-04/q1300_exact`. The 17 tests pass in the autospec environment. No `git pull`
+      on the cluster until all 8 finish.
+- Penalty result (5 November, `job_summary/2026-11-05/q1300_neu1/`): the hypothesis is refuted, the
+  alternative holds.
+  - 8 of 8 usable, no collapse after start-up. Trainer held-out 608.5 to 978.2, median of the 8 about 760.
+  - Part A's draw (head's scratch check):
+    - failures against the floored series 1.6 to 4.5% across the 8 seeds; the same with floor 2^-16 or
+      2^-24;
+    - paired, against exact: 2.66 to 2.50, 1.88 to 1.56, 4.38 to 1.56 and 2.97 to 1.88%; still all below
+      κ = 1e3, and every matrix below 1e2 fails;
+    - means, paired: 825 to 961, 1153 to 711, 952 to 778, 1027 to 785;
+    - κ 3e4 to 1e5: +11, -31, -15 and -18%;
+    - small κ gains a little (κ < 3e2: 62 to 79 becomes 77 to 107).
+  - Key fact: from κ = 1e2 to 1e3, where float32 is not the limit, every model (exact or penalty) is below
+    the 2 x 6 composition, which the step can express exactly under exact. So training does not find a
+    solution the architecture holds.
+  - Next, proposed (`sessions/tasks/2026-11-05_small_kappa.md`, waits on Thomas):
+    - arm 1, training on κ < 1e3 only, which separates competition between bands from optimization;
+    - arm 2, hid_dim 64 on the full range, which tests capacity;
+    - 2 seeds each, under exact with log_ratio_exp.
+  - Head's recommendation: keep exact with log_ratio_exp (no penalty) as the reference configuration
+    until small κ is understood.
+  - Code's session -24 closed on 5 November. Its exact rerun's E and F, and the result files for A, C and
+    D, did not reach the repository; they are listed in the task file.
+- Code's rerun on the exact models (A, C and D reported to the head; E and F unfinished):
+  - Part C at κ = 1e6: 4.7 to 8.2 times 5 x 3 on natural spectra, 3.9 to 8.2 on mapped ones. Seed 8000's
+    mapped drop is gone (3.91, against 0.58 under rms).
+  - Part D: below the 1024-term series 2.8 to 4.6% at dimension 1000 (rms 5.0 to 6.4%) and 13 to 18% on
+    the training sizes (rms 19 to 21%), all below κ = 1e3. No residual above 1 in either set (rms 0 to 3).
+  - Part E: the step 1 ties hold; with median coefficients the models keep 26 to 82% of their score (rms
+    13 to 57%).
 - All six jobs are done, so Code's label edit to `phase1_logm/tools/report_backbones.py`, lines 95 to 97, can
   be applied (cosmetic: the loss in the run's label).
 

@@ -3,6 +3,47 @@
 Newest first. One entry per finished task: the date, the session, what changed (files, artifact
 versions), and what it waits on. Every session reads this before relying on another's work.
 
+## 5 November, head: the per-matrix penalty runs launched
+
+- Jobs 1089543 to 1089550: quadratic, `STATE_NORM=exact`, loss `log_ratio_exp_neu_1` (Code's, commit
+  0ebe494, floor 2^-16), 1300 epochs, `--time=12:00:00`.
+  - Seeds 8000 to 8300 run first: the paired test against `job_summary/2026-11-04/q1300_exact`.
+  - Seeds 8400 to 8700 follow, as the start of the large batch.
+- The hypotheses are in CONTEXT.md (failures below 1%, large κ losing less than 20%, 4 of 4 usable).
+  - The alternative: failures barely move, which would point to capacity rather than weighting.
+- No `git pull` on the cluster until all 8 finish.
+- When they finish:
+  - copy into `job_summary/2026-11-05/q1300_neu1/` as `quadratic_e1300_neu1_seed_*`, with index.txt;
+  - report_backbones;
+  - the head's comparison with the exact twins;
+  - Code's Parts A, C and D.
+- Done (5 November), copied to `job_summary/2026-11-05/q1300_neu1/`.
+  - 8 of 8 usable, held-out 608.5 to 978.2.
+  - The penalty barely moves the failures (1.6 to 4.5%, against 1.9 to 4.4% under exact) and costs 15 to
+    31% at large κ on 3 of 4 paired seeds. Details are in CONTEXT.md (head's scratch check on Part A's
+    draw).
+- Next for Code: `sessions/tasks/2026-11-05_small_kappa.md`, which waits on Thomas's go. It also lists
+  what the closed Code session left unfinished: E and F on the exact models, the A, C and D result files,
+  and Part D on the penalty models.
+
+## 4 November, head: the rescaling test launched
+
+- Jobs 1089288 to 1089291: quadratic, seeds 8000 to 8300, loss log_ratio_exp, 1300 epochs,
+  `STATE_NORM=exact`, `--time=12:00:00`. These are twins of `job_summary/2026-11-03/q1300_nocond` with
+  only the rescaling changed. The hypotheses are in `phase1_logm/results/step1_exact_checks.md`.
+- Code's edits are applied (54b6b82), and the job script's spectra folder now includes STATE_NORM
+  (d39dd9a). A first submission (1089279 to 1089282) ran on the old job script and was cancelled.
+- No `git pull` on the cluster while these jobs run.
+- When they finish:
+  - copy into `job_summary/2026-11-04/q1300_exact/` as `quadratic_e1300_exact_seed_*`;
+  - then report_backbones, loss_balance, plot_loss_pairs, and Code's Parts A, C, D and F on them.
+- Done (4 November), copied to `job_summary/2026-11-04/q1300_exact/`. 4 of 4 usable, trainer held-out
+  832.0, 1249.5, 1005.4 and 991.2. Head's scratch comparison with the rms twins is in CONTEXT.md:
+  - the large-κ gain holds;
+  - small κ is better;
+  - 1.9 to 4.4% fail the floored 1024-term series, against 4.5 to 6.7%.
+- Next for Code: Parts A, C, D, E and F on the exact models (briefed 4 November).
+
 ## 4 November, code: state_norm = exact, the polynomial of no rescaling without overflow
 
 - **What it is.** A new rescaling mode, `exact`.
