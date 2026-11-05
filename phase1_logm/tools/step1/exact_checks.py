@@ -21,7 +21,8 @@ is at most 1. Checks:
      new coefficients, (c) the trained models' networks, (d) random coefficients of the trained models' size
      (normal, per step and coefficient, with the standard deviation of the models' coefficients), as leaves.
      'none' and 'rms' alongside.
-The trainer's smoke run is not here (see sessions/HANDOFF.md).
+The trainer's smoke run is not here (see sessions/HANDOFF.md). After the runs, VERDICTS says which hypotheses
+hold (5 November, from Parts A to F: step1_matrix_product_baselines.md to step1_dense_grid.md).
 
     python phase1_logm/tools/step1/exact_checks.py --models DIR ... [--out MD]
 
@@ -70,6 +71,39 @@ HYPOTHESES = [
     "the rms models (2285 to 3219) but above the 5 x 3 composition (1477); below kappa = 1e3 they score above the rms "
     "models (90 to 100), and so fail the floored 1024-term series less often. No sign changes at large kappa (Part D's "
     "residuals above 1) beyond those of the rms models.",
+]
+
+VERDICTS = [
+    "The head's. The fills change nothing: check 2 here, and in Part F (step1_dense_grid.md) on the trained exact "
+    "models the fill scores lie between the interval's and the eigenvalues' on every matrix where x P(x) stays "
+    "positive, as they must for an unchanged polynomial. Small kappa improves, as predicted: below the floored "
+    "1024-term series on 3.3, 2.8, 4.6 and 3.5% of Part D's dimension-1000 set, against 5.0, 5.0, 5.3 and 6.4% for "
+    "the rms twins (training sizes 14, 13, 18 and 15%, against 20, 19, 19 and 21%); from kappa = 3e2 to 1e3 on Part "
+    "A's draw 129 to 214, against 105 to 116 (5 x 3: 525). Every matrix below kappa = 1e2 still fails. Large kappa: "
+    "the gain holds without the scales, so rms was not needed: from 3e4 to 1e5 on Part A's draw 2873 to 3641, against "
+    "2285 to 3219 (paired by seed, 8000 is lower: 2873 against 3080); on Part C's natural spectra at 1e6, 4.7 to 8.2 "
+    "times 5 x 3, against 4.3 to 5.4. Risk: 4 of 4 usable; collapses after start-up 4, 0, 0 and 0, against 0 or 1.",
+    "Code's. Reliability: usability holds (4 of 4); more collapses after start-up holds for seed 8000 only. Quality "
+    "from kappa = 3e4 to 1e5: above 5 x 3 holds (on every matrix of the band, Part F); below the rms models is refuted "
+    "(above them for 3 of 4 seeds). Below 1e3, above the rms models and fewer failures against the series: holds. No "
+    "sign changes at large kappa beyond the rms models: holds on natural spectra, where the exact models have no "
+    "residual at or above 1 (Part D's two sets of 10,240, against 0 to 3 per set for the rms models, and Part F's "
+    "natural sets). It does not hold for every seed on mapped spectra (Part A's 640 spectra mapped to kappa = 1e5, 3e5 "
+    "and 1e6, in Parts C and F): at the eigenvalues the residual reaches 1 on 18, 37 and 60 matrices for seed 8000, on "
+    "1 and 5 (3e5, 1e6) for 8300, on 1 (1e6) for 8200 and on none for 8100, always at the top of the spectrum, where "
+    "x P(x) falls below about 1e-6 of its maximum or crosses zero; the rms twins have 72, 78, 14 and 82 at 1e6, but "
+    "seed 8000 has more under exact at 1e5 (18 against 0) and 3e5 (37 against 31). Below lambda_min (x P(x) changes "
+    "sign on [lambda_min / 2, lambda_max]): 15, 20 and 28 matrices for seed 8000, at most 4 for the others, against 0 "
+    "to 115 for the rms twins (seed 8000's: 0, 42 and 83).",
+    "In the other files, stated before the runs. Part C (step1_condition_number.md): holds, beyond the prediction at "
+    "1e6 (natural spectra 4.7 to 8.2 times 5 x 3; mapped 3.9 to 8.2, seed 8000's drop gone, 3.91 against 0.58; mapped "
+    "within 20% of natural from 1e5, the widest gap 0.83 for seed 8000 at 1e6). Part D (step1_robustness.md): holds "
+    "(above). Part E (step1_coefficients.md): the structure survives in all 16 models (the tied rows of the last layer "
+    "are bitwise equal); Code's prediction that the exact models keep less of their score with their median "
+    "coefficients is refuted: 26, 57, 52 and 82%, against 13, 57, 51 and 20% for the rms twins. Part F "
+    "(step1_dense_grid.md): the exact polynomial is as good on the interval as at the eigenvalues (median ratio 1.00 "
+    "in every set where no matrix scores 0; seed 8000's mapped sets and seed 8300's at 1e6 have such matrices, above) "
+    "and the share above 5 x 3 is the same on both.",
 ]
 
 
@@ -261,6 +295,7 @@ def main():
              'Written by `phase1_logm/tools/step1/exact_checks.py` on %s. Models: %s. See the tool\'s docstring for '
              'the checks.' % (datetime.datetime.now().strftime('%Y-%m-%d %H:%M'), ', '.join(models)), '',
              '## Hypotheses for the runs with exact, stated before them', ''] + ['- ' + h for h in HYPOTHESES] + [
+             '', '## After the runs: which hypotheses hold', ''] + ['- ' + v for v in VERDICTS] + [
              '', '## 1. exact equals none (float64)', '',
              'Part A\'s held-out spectra, each model\'s own coefficients. Relative difference: the largest |P_exact - '
              'P_none| over the matrix\'s largest |P_none|, worst matrix; l1 is the log scale of P under exact.', '',

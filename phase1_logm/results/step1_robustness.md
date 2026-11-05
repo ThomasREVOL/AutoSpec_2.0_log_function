@@ -1,6 +1,6 @@
 # Step 1 against the 0.1% target
 
-Written by `phase1_logm/tools/step1/robustness.py` on 2026-11-04 16:15, seed 20261110. Scores as in `step1_matrix_product_baselines.md` (eigenvalue level, float64). Target: fewer than 0.1% of the matrices below the series, the 10-term series of the meeting and, as agreed with Oleg on 3 November, the 1024-term series (floored at float32 rounding, 2^-24). The last three rows are references at the same 10 products, given the exact lambda_min and lambda_max.
+Written by `phase1_logm/tools/step1/robustness.py` on 2026-11-04 23:33, seed 20261110. Scores as in `step1_matrix_product_baselines.md` (eigenvalue level, float64). Target: fewer than 0.1% of the matrices below the series, the 10-term series of the meeting and, as agreed with Oleg on 3 November, the 1024-term series (floored at float32 rounding, 2^-24). The last three rows are references at the same 10 products, given the exact lambda_min and lambda_max.
 
 ## Hypotheses, stated before the run
 
@@ -8,6 +8,7 @@ Written by `phase1_logm/tools/step1/robustness.py` on 2026-11-04 16:15, seed 202
 - Added from Part C, before the first run: the quadratic models' scores fall to 3 to 7 times Chebyshev near kappa = 1e6, so if they fail anywhere it is at size 2000 near the top of its range. The linear models are below Chebyshev on most matrices (seed 7000 at 0.8 times it), so that column measures nothing for them.
 - Added with the 1024-term column, before its run (the first run showed every quadratic failure of the series at kappa below 3): against the 1024-term series, floored at 2^-24, the quadratic models fail on about a third of the matrices (the head's count on Part A's draw: 34 to 39%), every one with kappa below about 1e4, so none meets 0.1% on that bar; more often on the training-size set, whose small sizes have smaller kappa. The composition of degree 63 fails on about 1% (the head's count: 0.8%), in a narrow band just above the floor (kappa about 60 to 100), and the one of degree 124 on fewer.
 - Added on 4 November by the head, before the rerun with the models trained without the cond penalty (loss log_ratio_exp, listed first): on the dimension-1000 set they fail against the floored 1024-term series on about 5% of the matrices, all with kappa below 1e3; more on the training-size set, whose small sizes have small kappa; none meets 0.1%.
+- Added on 4 November by Code, before the rerun with the models trained with state_norm exact ("exact" in their names, listed first; their hypotheses are in step1_exact_checks.md; the head's count on Part A's draw: 1.9 to 4.4% fail): at dimension 1000 they fail against the floored 1024-term series on 2 to 5% of the matrices, all with kappa below 1e3, fewer than the rms models (5.0 to 6.4%); on the training-size set more, but fewer than the rms models (19 to 21%); none meets 0.1%; residuals above 1 on no more matrices than the rms models (0 to 3 per set).
 
 ## Dimension 1000, 10240 spectra
 
@@ -15,6 +16,10 @@ condition number: median 6.03e+03, largest 1.24e+05.
 
 | Model | Mean score | Worst score | below the series: count (fraction, 95% upper bound) | below the 1024-term series: count (fraction, 95% upper bound) | residual above 1: count (fraction, 95% upper bound) | below Chebyshev: count (fraction, 95% upper bound) | Meets 0.1%: the series | Meets 0.1%: the 1024-term series |
 |---|---|---|---|---|---|---|---|---|
+| quadratic_e1300_exact_seed_8000_plateau_model | 832.0 | 1.10 | 0 (0%, 0.029%) | 335 (3.3%, 3.6%) | 0 (0%, 0.029%) | 15 (0.15%, 0.23%) | yes | no |
+| quadratic_e1300_exact_seed_8100_plateau_model | 1167.0 | 0.78 | 1 (0.0098%, 0.046%) | 286 (2.8%, 3.1%) | 0 (0%, 0.029%) | 14 (0.14%, 0.21%) | yes | no |
+| quadratic_e1300_exact_seed_8200_plateau_model | 959.3 | 0.86 | 1 (0.0098%, 0.046%) | 468 (4.6%, 4.9%) | 0 (0%, 0.029%) | 13 (0.13%, 0.2%) | yes | no |
+| quadratic_e1300_exact_seed_8300_plateau_model | 1030.2 | 0.87 | 1 (0.0098%, 0.046%) | 355 (3.5%, 3.8%) | 0 (0%, 0.029%) | 15 (0.15%, 0.23%) | yes | no |
 | quadratic_e1300_nocond_seed_8000_plateau_model | 951.7 | 0.91 | 1 (0.0098%, 0.046%) | 510 (5%, 5.3%) | 0 (0%, 0.029%) | 28 (0.27%, 0.37%) | yes | no |
 | quadratic_e1300_nocond_seed_8100_plateau_model | 930.0 | -1948.65 | 3 (0.029%, 0.076%) | 515 (5%, 5.4%) | 1 (0.0098%, 0.046%) | 18 (0.18%, 0.26%) | yes | no |
 | quadratic_e1300_nocond_seed_8200_plateau_model | 767.0 | 0.82 | 1 (0.0098%, 0.046%) | 538 (5.3%, 5.6%) | 0 (0%, 0.029%) | 19 (0.19%, 0.27%) | yes | no |
@@ -41,6 +46,10 @@ condition number: median 2.49e+03, largest 9.31e+05.
 
 | Model | Mean score | Worst score | below the series: count (fraction, 95% upper bound) | below the 1024-term series: count (fraction, 95% upper bound) | residual above 1: count (fraction, 95% upper bound) | below Chebyshev: count (fraction, 95% upper bound) | Meets 0.1%: the series | Meets 0.1%: the 1024-term series |
 |---|---|---|---|---|---|---|---|---|
+| quadratic_e1300_exact_seed_8000_plateau_model | 1095.1 | 0.61 | 1 (0.0098%, 0.046%) | 1456 (14%, 15%) | 0 (0%, 0.029%) | 53 (0.52%, 0.65%) | yes | no |
+| quadratic_e1300_exact_seed_8100_plateau_model | 1642.1 | 0.76 | 2 (0.02%, 0.061%) | 1292 (13%, 13%) | 0 (0%, 0.029%) | 49 (0.48%, 0.61%) | yes | no |
+| quadratic_e1300_exact_seed_8200_plateau_model | 1332.1 | 0.73 | 1 (0.0098%, 0.046%) | 1794 (18%, 18%) | 0 (0%, 0.029%) | 41 (0.4%, 0.52%) | yes | no |
+| quadratic_e1300_exact_seed_8300_plateau_model | 1465.4 | 0.70 | 1 (0.0098%, 0.046%) | 1505 (15%, 15%) | 0 (0%, 0.029%) | 39 (0.38%, 0.5%) | yes | no |
 | quadratic_e1300_nocond_seed_8000_plateau_model | 1086.2 | -18849.00 | 2 (0.02%, 0.061%) | 2051 (20%, 21%) | 1 (0.0098%, 0.046%) | 69 (0.67%, 0.82%) | yes | no |
 | quadratic_e1300_nocond_seed_8100_plateau_model | 1164.1 | -51626.53 | 4 (0.039%, 0.089%) | 1916 (19%, 19%) | 3 (0.029%, 0.076%) | 56 (0.55%, 0.68%) | yes | no |
 | quadratic_e1300_nocond_seed_8200_plateau_model | 990.6 | 0.61 | 1 (0.0098%, 0.046%) | 1994 (19%, 20%) | 0 (0%, 0.029%) | 63 (0.62%, 0.76%) | yes | no |
@@ -65,6 +74,10 @@ Below the series, by size (count of 2048):
 
 | Model | 100 | 200 | 500 | 1000 | 2000 |
 |---|---|---|---|---|---|
+| quadratic_e1300_exact_seed_8000_plateau_model | 1 | 0 | 0 | 0 | 0 |
+| quadratic_e1300_exact_seed_8100_plateau_model | 1 | 1 | 0 | 0 | 0 |
+| quadratic_e1300_exact_seed_8200_plateau_model | 1 | 0 | 0 | 0 | 0 |
+| quadratic_e1300_exact_seed_8300_plateau_model | 1 | 0 | 0 | 0 | 0 |
 | quadratic_e1300_nocond_seed_8000_plateau_model | 1 | 0 | 0 | 0 | 1 |
 | quadratic_e1300_nocond_seed_8100_plateau_model | 1 | 0 | 1 | 1 | 1 |
 | quadratic_e1300_nocond_seed_8200_plateau_model | 1 | 0 | 0 | 0 | 0 |
@@ -89,6 +102,10 @@ Below the 1024-term series, by size (fraction of the 2048):
 
 | Model | 100 | 200 | 500 | 1000 | 2000 |
 |---|---|---|---|---|---|
+| quadratic_e1300_exact_seed_8000_plateau_model | 31.6% | 24.7% | 11.7% | 2.7% | 0.3% |
+| quadratic_e1300_exact_seed_8100_plateau_model | 29.2% | 21.2% | 10.2% | 2.3% | 0.2% |
+| quadratic_e1300_exact_seed_8200_plateau_model | 37.3% | 30.7% | 15.3% | 3.9% | 0.4% |
+| quadratic_e1300_exact_seed_8300_plateau_model | 31.6% | 26.2% | 12.4% | 3.0% | 0.3% |
 | quadratic_e1300_nocond_seed_8000_plateau_model | 47.2% | 32.8% | 15.7% | 4.1% | 0.5% |
 | quadratic_e1300_nocond_seed_8100_plateau_model | 40.0% | 32.4% | 16.2% | 4.4% | 0.5% |
 | quadratic_e1300_nocond_seed_8200_plateau_model | 42.5% | 32.6% | 17.0% | 4.7% | 0.5% |
@@ -116,6 +133,10 @@ Count below the series, then residual above 1, per band (matrices in the band in
 | Model | 0 to 1e+01 | 1e+01 to 1e+02 | 1e+02 to 1e+03 | 1e+03 to 1e+04 | 1e+04 to 1e+05 | 1e+05 to 1e+06 |
 |---|---|---|---|---|---|---|
 | (matrices) | 55 | 500 | 3862 | 9490 | 5808 | 765 |
+| quadratic_e1300_exact_seed_8000_plateau_model | 1 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| quadratic_e1300_exact_seed_8100_plateau_model | 3 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| quadratic_e1300_exact_seed_8200_plateau_model | 2 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| quadratic_e1300_exact_seed_8300_plateau_model | 2 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | quadratic_e1300_nocond_seed_8000_plateau_model | 2 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 1 / 1 |
 | quadratic_e1300_nocond_seed_8100_plateau_model | 2 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 4 / 3 | 1 / 1 |
 | quadratic_e1300_nocond_seed_8200_plateau_model | 2 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
@@ -140,6 +161,10 @@ Below the 1024-term series (floored at 2^-24), as a fraction of the band's matri
 
 | Model | 0 to 1e+01 | 1e+01 to 1e+02 | 1e+02 to 1e+03 | 1e+03 to 1e+04 | 1e+04 to 1e+05 | 1e+05 to 1e+06 |
 |---|---|---|---|---|---|---|
+| quadratic_e1300_exact_seed_8000_plateau_model | 100.0% | 100.0% | 32.0% | 0.0% | 0.0% | 0.0% |
+| quadratic_e1300_exact_seed_8100_plateau_model | 100.0% | 100.0% | 26.5% | 0.0% | 0.0% | 0.0% |
+| quadratic_e1300_exact_seed_8200_plateau_model | 100.0% | 100.0% | 44.2% | 0.0% | 0.0% | 0.0% |
+| quadratic_e1300_exact_seed_8300_plateau_model | 100.0% | 100.0% | 33.8% | 0.0% | 0.0% | 0.0% |
 | quadratic_e1300_nocond_seed_8000_plateau_model | 100.0% | 100.0% | 51.9% | 0.0% | 0.0% | 0.1% |
 | quadratic_e1300_nocond_seed_8100_plateau_model | 100.0% | 100.0% | 48.4% | 0.0% | 0.1% | 0.1% |
 | quadratic_e1300_nocond_seed_8200_plateau_model | 100.0% | 100.0% | 51.2% | 0.0% | 0.0% | 0.0% |

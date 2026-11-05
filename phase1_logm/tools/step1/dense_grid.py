@@ -93,6 +93,14 @@ HYPOTHESES = [
     "training family. Hypothesis: within the family the fill keeps the score within 20% (eta = 2 and 4, the "
     "family's ends); the models trained with the cond penalty, whose polynomials are lower in score, break less "
     "under the geometric fill.",
+    "Added on 4 November by Code, before the run on the models trained with state_norm exact (\"exact\" in their "
+    "names, listed first; their hypotheses are in step1_exact_checks.md). Under exact the scales change only "
+    "rounding, so a fill gives the same polynomial (step1_exact_checks.md, check 2) at the fill's eigenvalues, which "
+    "lie in the interval: here a check on the trained models, whose fill score must be at least their interval "
+    "score. The exact polynomial is as good on the interval as at the eigenvalues (median interval / eigenvalue ratio "
+    "at least 0.95 in every set), and above kappa = 3e4 the share of matrices above the 5 x 3 composition is the "
+    "same on the interval as at the eigenvalues, within 3 points; on [lambda_min / 2, lambda_max], residuals above "
+    "1 on no more matrices than the rms models trained without the penalty.",
 ]
 
 

@@ -1,6 +1,6 @@
 # Step 1 by condition number
 
-Written by `phase1_logm/tools/step1/condition_number.py` on 2026-11-04 16:11, seed 20261103. Scores as in `step1_matrix_product_baselines.md` (held-out means, eigenvalue level, float64); kappa = lambda_max / lambda_min.
+Written by `phase1_logm/tools/step1/condition_number.py` on 2026-11-04 23:32, seed 20261103. Scores as in `step1_matrix_product_baselines.md` (held-out means, eigenvalue level, float64); kappa = lambda_max / lambda_min.
 
 ## Hypotheses, stated before the run
 
@@ -8,6 +8,7 @@ Written by `phase1_logm/tools/step1/condition_number.py` on 2026-11-04 16:11, se
 - Chebyshev of degree 10 and the composition depend almost only on kappa, so mapped and natural spectra of the same kappa give scores within about 10% for them; for the models the difference may be larger.
 - The well-conditioned matrices carry a larger share of L_obj than of the matrices (Oleg's suspicion), by a factor of 3 or more for kappa below 1e3, since their scores are several times lower.
 - Added on 4 November by the head, before the rerun with the models trained without the cond penalty (loss log_ratio_exp, listed first): without the penalty, the decline past kappa = 3e4 and the collapse above 1e5 disappear (under it, the loss balance of `step1_loss_balance.md` predicted a zero score at kappa = 1.2e5); the new models stay above the composition of degree 5 x 3 from 3e4 up to 1e6. (The first run compared the models with the composition of degree 2 x 6, called the optimum at 10 products; Part A's search shows that 5 x 3 is the best composition at that cost, so the comparison now uses it.)
+- Added on 4 November by Code, before the rerun with the models trained with state_norm exact ("exact" in their names, listed first; their hypotheses are in step1_exact_checks.md). Under exact the polynomial depends only on the 10 eigenvalues the network sees, and Part F found the rms models' polynomials as good on the whole interval as at the eigenvalues. So the exact models stay above the 5 x 3 composition from 3e4 to 1e6 on both kinds of spectra, about 4 to 5 times it at natural 1e6 like the rms models; none falls below it on mapped spectra at 1e6 (the rms seed 8000: 0.58 times it); and from 1e5 each exact model's mapped ratio is within 20% of its natural one.
 
 ## The training range
 
@@ -37,6 +38,10 @@ Held-out half of Part A's draw (640 spectra, dimension 1000). Mean score:
 | Polar Express-style, degree 5 x 3 (10 products) | 174.9 | 499.6 | 1015.6 | 1404.9 |
 | Neumann series, 1024 terms (18 products) | 102.4 | 102.4 | 102.4 | 102.4 |
 | Chebyshev, degree 1023 (the composition, 18 products) | 210.0 | 2013.2 | 11870.4 | 28930.4 |
+| quadratic_e1300_exact_seed_8000_plateau_model | 23.7 | 155.2 | 324.5 | 1792.2 |
+| quadratic_e1300_exact_seed_8100_plateau_model | 25.8 | 196.9 | 719.9 | 2105.5 |
+| quadratic_e1300_exact_seed_8200_plateau_model | 25.6 | 120.4 | 464.9 | 1948.3 |
+| quadratic_e1300_exact_seed_8300_plateau_model | 28.0 | 142.2 | 576.8 | 1982.7 |
 | quadratic_e1300_nocond_seed_8000_plateau_model | 16.4 | 106.2 | 459.2 | 1959.1 |
 | quadratic_e1300_nocond_seed_8100_plateau_model | 19.4 | 107.7 | 393.4 | 1975.4 |
 | quadratic_e1300_nocond_seed_8200_plateau_model | 19.3 | 103.8 | 362.7 | 1608.0 |
@@ -58,6 +63,10 @@ The models' speedup over Chebyshev of degree 10, and their score over the compos
 
 | Model | 0 to 1e+02 | 1e+02 to 1e+03 | 1e+03 to 1e+04 | 1e+04 to 1e+05 |
 |---|---|---|---|---|
+| quadratic_e1300_exact_seed_8000_plateau_model, speedup | 2.6 | 13.4 | 27.0 | 148.3 |
+| quadratic_e1300_exact_seed_8100_plateau_model, speedup | 2.8 | 17.0 | 59.9 | 174.2 |
+| quadratic_e1300_exact_seed_8200_plateau_model, speedup | 2.8 | 10.4 | 38.7 | 161.2 |
+| quadratic_e1300_exact_seed_8300_plateau_model, speedup | 3.0 | 12.3 | 48.0 | 164.0 |
 | quadratic_e1300_nocond_seed_8000_plateau_model, speedup | 1.8 | 9.2 | 38.2 | 162.1 |
 | quadratic_e1300_nocond_seed_8100_plateau_model, speedup | 2.1 | 9.3 | 32.7 | 163.4 |
 | quadratic_e1300_nocond_seed_8200_plateau_model, speedup | 2.1 | 9.0 | 30.2 | 133.0 |
@@ -74,6 +83,10 @@ The models' speedup over Chebyshev of degree 10, and their score over the compos
 | linear_e1300_nocond_seed_7000_plateau_model, speedup | 1.0 | 1.2 | 1.2 | 1.2 |
 | linear_e1300_seed_6000_final_model, speedup | 0.9 | 1.0 | 1.0 | 1.0 |
 | linear_e1300_seed_7000_final_model, speedup | 0.8 | 0.8 | 0.8 | 0.8 |
+| quadratic_e1300_exact_seed_8000_plateau_model, over 5 x 3 | 0.14 (0%) | 0.31 (0%) | 0.32 (0%) | 1.28 (60%) |
+| quadratic_e1300_exact_seed_8100_plateau_model, over 5 x 3 | 0.15 (0%) | 0.39 (0%) | 0.71 (0%) | 1.50 (59%) |
+| quadratic_e1300_exact_seed_8200_plateau_model, over 5 x 3 | 0.15 (0%) | 0.24 (0%) | 0.46 (0%) | 1.39 (62%) |
+| quadratic_e1300_exact_seed_8300_plateau_model, over 5 x 3 | 0.16 (0%) | 0.28 (0%) | 0.57 (0%) | 1.41 (65%) |
 | quadratic_e1300_nocond_seed_8000_plateau_model, over 5 x 3 | 0.09 (0%) | 0.21 (0%) | 0.45 (0%) | 1.39 (67%) |
 | quadratic_e1300_nocond_seed_8100_plateau_model, over 5 x 3 | 0.11 (0%) | 0.22 (0%) | 0.39 (0%) | 1.41 (64%) |
 | quadratic_e1300_nocond_seed_8200_plateau_model, over 5 x 3 | 0.11 (0%) | 0.21 (0%) | 0.36 (0%) | 1.14 (54%) |
@@ -105,6 +118,10 @@ Mapped: the 640 spectra of part 1 mapped to the target exactly. Natural: the gen
 | Polar Express-style, degree 5 x 3 (10 products) | 652.0 / 685.4 | 959.6 / 970.7 | 1271.5 / 1264.7 | 1443.2 / 1432.0 | 1523.4 / 1521.0 | 1549.1 / 1547.7 | 1558.4 / 1556.6 |
 | Neumann series, 1024 terms (18 products) | 102.4 / 102.4 | 102.4 / 102.4 | 102.4 / 102.4 | 102.4 / 102.4 | 102.4 / 102.4 | 102.4 / 102.4 | 102.4 / 102.4 |
 | Chebyshev, degree 1023 (the composition, 18 products) | 3602.6 / 4260.9 | 10800.9 / 10630.5 | 19093.4 / 19229.2 | 31313.4 / 30693.0 | 50931.3 / 50811.0 | 71994.7 / 70852.0 | 90436.0 / 85807.0 |
+| quadratic_e1300_exact_seed_8000_plateau_model | 204.5 / 209.2 | 315.1 / 291.6 | 617.0 / 667.2 | 2052.6 / 1992.1 | 4865.0 / 5197.9 | 6711.9 / 7388.7 | 6097.6 / 7330.0 |
+| quadratic_e1300_exact_seed_8100_plateau_model | 334.9 / 375.7 | 616.1 / 655.1 | 1074.5 / 1006.1 | 2339.2 / 2252.1 | 7234.5 / 7071.4 | 13130.1 / 12272.4 | 12794.2 / 12773.0 |
+| quadratic_e1300_exact_seed_8200_plateau_model | 189.9 / 214.6 | 425.2 / 445.4 | 675.2 / 759.1 | 2215.2 / 2145.2 | 6244.6 / 6507.1 | 9748.0 / 9461.5 | 9431.3 / 9464.6 |
+| quadratic_e1300_exact_seed_8300_plateau_model | 218.2 / 248.8 | 546.5 / 576.5 | 741.9 / 843.7 | 2239.4 / 2156.3 | 6379.6 / 6685.2 | 11805.3 / 11119.2 | 11593.9 / 11310.6 |
 | quadratic_e1300_nocond_seed_8000_plateau_model | 155.9 / 187.5 | 370.1 / 388.7 | 834.7 / 877.3 | 2152.6 / 2139.0 | 4792.5 / 4900.0 | 5655.3 / 6592.1 | 905.4 / 6674.9 |
 | quadratic_e1300_nocond_seed_8100_plateau_model | 146.4 / 167.2 | 343.9 / 365.6 | 635.0 / 726.9 | 2127.6 / 2214.9 | 4738.9 / 5520.8 | 6603.5 / 7612.5 | 5434.7 / 7741.5 |
 | quadratic_e1300_nocond_seed_8200_plateau_model | 138.8 / 151.4 | 268.4 / 288.9 | 748.8 / 777.4 | 1724.7 / 1695.7 | 4139.7 / 4202.4 | 6916.2 / 7036.5 | 6360.9 / 7516.1 |
@@ -126,6 +143,10 @@ Speedup over Chebyshev of degree 10, mapped / natural:
 
 | Model | 1e3 | 3e3 | 1e4 | 3e4 | 1e5 | 3e5 | 1e6 (edge) |
 |---|---|---|---|---|---|---|---|
+| quadratic_e1300_exact_seed_8000_plateau_model | 17.2 / 17.6 | 26.2 / 24.3 | 51.1 / 55.3 | 169.8 / 164.8 | 402.1 / 429.7 | 554.7 / 610.7 | 503.9 / 605.8 |
+| quadratic_e1300_exact_seed_8100_plateau_model | 28.2 / 31.6 | 51.3 / 54.5 | 89.0 / 83.3 | 193.5 / 186.3 | 598.0 / 584.5 | 1085.2 / 1014.3 | 1057.4 / 1055.7 |
+| quadratic_e1300_exact_seed_8200_plateau_model | 16.0 / 18.1 | 35.4 / 37.1 | 55.9 / 62.9 | 183.2 / 177.4 | 516.2 / 537.9 | 805.7 / 782.0 | 779.5 / 782.2 |
+| quadratic_e1300_exact_seed_8300_plateau_model | 18.4 / 20.9 | 45.5 / 48.0 | 61.4 / 69.9 | 185.2 / 178.3 | 527.3 / 552.6 | 975.7 / 919.0 | 958.2 / 934.8 |
 | quadratic_e1300_nocond_seed_8000_plateau_model | 13.1 / 15.8 | 30.8 / 32.3 | 69.1 / 72.7 | 178.0 / 176.9 | 396.2 / 405.0 | 467.4 / 544.8 | 74.8 / 551.7 |
 | quadratic_e1300_nocond_seed_8100_plateau_model | 12.3 / 14.1 | 28.6 / 30.4 | 52.6 / 60.2 | 176.0 / 183.2 | 391.7 / 456.4 | 545.8 / 629.2 | 449.2 / 639.8 |
 | quadratic_e1300_nocond_seed_8200_plateau_model | 11.7 / 12.7 | 22.3 / 24.0 | 62.0 / 64.4 | 142.6 / 140.2 | 342.2 / 347.4 | 571.6 / 581.6 | 525.7 / 621.2 |
@@ -147,6 +168,10 @@ Score over the composition of degree 5 x 3 (the best composition at 10 products)
 
 | Model | 1e3 | 3e3 | 1e4 | 3e4 | 1e5 | 3e5 | 1e6 (edge) |
 |---|---|---|---|---|---|---|---|
+| quadratic_e1300_exact_seed_8000_plateau_model | 0.31 / 0.31 | 0.33 / 0.30 | 0.49 / 0.53 | 1.42 / 1.39 | 3.19 / 3.42 | 4.33 / 4.77 | 3.91 / 4.71 |
+| quadratic_e1300_exact_seed_8100_plateau_model | 0.51 / 0.55 | 0.64 / 0.67 | 0.85 / 0.80 | 1.62 / 1.57 | 4.75 / 4.65 | 8.48 / 7.93 | 8.21 / 8.21 |
+| quadratic_e1300_exact_seed_8200_plateau_model | 0.29 / 0.31 | 0.44 / 0.46 | 0.53 / 0.60 | 1.53 / 1.50 | 4.10 / 4.28 | 6.29 / 6.11 | 6.05 / 6.08 |
+| quadratic_e1300_exact_seed_8300_plateau_model | 0.33 / 0.36 | 0.57 / 0.59 | 0.58 / 0.67 | 1.55 / 1.51 | 4.19 / 4.40 | 7.62 / 7.18 | 7.44 / 7.27 |
 | quadratic_e1300_nocond_seed_8000_plateau_model | 0.24 / 0.27 | 0.39 / 0.40 | 0.66 / 0.69 | 1.49 / 1.49 | 3.15 / 3.22 | 3.65 / 4.26 | 0.58 / 4.29 |
 | quadratic_e1300_nocond_seed_8100_plateau_model | 0.22 / 0.24 | 0.36 / 0.38 | 0.50 / 0.57 | 1.47 / 1.55 | 3.11 / 3.63 | 4.26 / 4.92 | 3.49 / 4.97 |
 | quadratic_e1300_nocond_seed_8200_plateau_model | 0.21 / 0.22 | 0.28 / 0.30 | 0.59 / 0.61 | 1.20 / 1.18 | 2.72 / 2.76 | 4.46 / 4.55 | 4.08 / 4.83 |
@@ -171,6 +196,10 @@ Score over the composition of degree 5 x 3 (the best composition at 10 products)
 | | 0 to 1e+02 | 1e+02 to 1e+03 | 1e+03 to 1e+04 | 1e+04 to 1e+05 | 1e+05 to 1e+06 |
 |---|---|---|---|---|---|
 | Matrices | 4.6% | 28.0% | 39.9% | 19.5% | 8.0% |
+| L_obj, quadratic_e1300_exact_seed_8000_plateau_model | 54.4% | 28.7% | 15.4% | 1.4% | 0.1% |
+| L_obj, quadratic_e1300_exact_seed_8100_plateau_model | 45.1% | 20.5% | 33.4% | 1.0% | 0.1% |
+| L_obj, quadratic_e1300_exact_seed_8200_plateau_model | 52.6% | 33.1% | 12.8% | 1.4% | 0.1% |
+| L_obj, quadratic_e1300_exact_seed_8300_plateau_model | 55.6% | 31.5% | 11.4% | 1.3% | 0.1% |
 | L_obj, quadratic_e1300_nocond_seed_8000_plateau_model | 52.6% | 33.7% | 12.4% | 1.2% | 0.1% |
 | L_obj, quadratic_e1300_nocond_seed_8100_plateau_model | 52.4% | 33.2% | 13.1% | 1.2% | 0.1% |
 | L_obj, quadratic_e1300_nocond_seed_8200_plateau_model | 51.5% | 32.4% | 14.7% | 1.3% | 0.1% |
@@ -192,6 +221,10 @@ Mean L_obj per matrix, by band (the factor by which a matrix of the band outweig
 
 | Model | Overall | 0 to 1e+02 | 1e+02 to 1e+03 | 1e+03 to 1e+04 | 1e+04 to 1e+05 | 1e+05 to 1e+06 |
 |---|---|---|---|---|---|---|
+| quadratic_e1300_exact_seed_8000_plateau_model | 0.0091 | 0.1084 | 0.0093 | 0.0035 | 0.0007 | 0.0001 |
+| quadratic_e1300_exact_seed_8100_plateau_model | 0.0110 | 0.1087 | 0.0080 | 0.0092 | 0.0006 | 0.0001 |
+| quadratic_e1300_exact_seed_8200_plateau_model | 0.0089 | 0.1027 | 0.0105 | 0.0028 | 0.0006 | 0.0001 |
+| quadratic_e1300_exact_seed_8300_plateau_model | 0.0083 | 0.1007 | 0.0093 | 0.0024 | 0.0006 | 0.0001 |
 | quadratic_e1300_nocond_seed_8000_plateau_model | 0.0105 | 0.1215 | 0.0127 | 0.0033 | 0.0006 | 0.0002 |
 | quadratic_e1300_nocond_seed_8100_plateau_model | 0.0104 | 0.1195 | 0.0123 | 0.0034 | 0.0006 | 0.0001 |
 | quadratic_e1300_nocond_seed_8200_plateau_model | 0.0106 | 0.1201 | 0.0123 | 0.0039 | 0.0007 | 0.0002 |
@@ -213,6 +246,10 @@ By training size (share of L_obj; every size has 20% of the matrices):
 
 | Model | 100 | 200 | 500 | 1000 | 2000 |
 |---|---|---|---|---|---|
+| quadratic_e1300_exact_seed_8000_plateau_model | 40.8% | 30.6% | 20.6% | 6.5% | 1.6% |
+| quadratic_e1300_exact_seed_8100_plateau_model | 58.4% | 22.5% | 14.7% | 3.5% | 0.9% |
+| quadratic_e1300_exact_seed_8200_plateau_model | 41.3% | 30.8% | 20.6% | 6.0% | 1.4% |
+| quadratic_e1300_exact_seed_8300_plateau_model | 41.9% | 30.4% | 20.9% | 5.5% | 1.3% |
 | quadratic_e1300_nocond_seed_8000_plateau_model | 41.9% | 30.9% | 20.0% | 5.8% | 1.4% |
 | quadratic_e1300_nocond_seed_8100_plateau_model | 40.6% | 31.1% | 20.9% | 6.0% | 1.4% |
 | quadratic_e1300_nocond_seed_8200_plateau_model | 40.8% | 30.1% | 21.2% | 6.4% | 1.5% |

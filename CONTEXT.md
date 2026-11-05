@@ -248,6 +248,19 @@ Quadratic result (4 November, `job_summary/2026-11-03/q1300_nocond/`):
     - means, paired: 825 to 961, 1153 to 711, 952 to 778, 1027 to 785;
     - κ 3e4 to 1e5: +11, -31, -15 and -18%;
     - small κ gains a little (κ < 3e2: 62 to 79 becomes 77 to 107).
+  - Code's Part D on the penalty models (10,240 matrices per set), below the floored series, exact to
+    penalty, paired by seed:
+    - dimension 1000: 3.3 to 3.2, 2.8 to 2.4, 4.6 to 1.9 and 3.5 to 2.4%;
+    - training sizes: 14.2 to 11.1, 12.6 to 9.3, 17.5 to 7.6 and 14.7 to 8.8% (unpaired 8.4 to 16.2%).
+    - All of the gain is from κ = 1e2 to 3e2 (86 to 100% becomes 41 to 95%). Below κ = 1e2 every matrix
+      fails for all 12 models; above 1e3 none fails.
+    - The floor 2^-16 gives the same counts as 2^-24.
+    - So the penalty does act, but only on the 1e2 to 3e2 band, and at a cost at large κ.
+  - Correction to the divergence caveat (Code's Part F CSV): on mapped spectra a residual of at least 1 at
+    the eigenvalues themselves, with the worst point at λmax (x P(x) about 0 there).
+    - exact seed 8000: 18, 37 and 60 of 640 at κ = 1e5, 3e5 and 1e6; 8300: 1 and 5; 8200: 1; 8100: none.
+    - rms twins at 1e6: 72, 78, 14 and 82.
+    - None on natural spectra.
   - Key fact: from κ = 1e2 to 1e3, where float32 is not the limit, every model (exact or penalty) is below
     the 2 x 6 composition, which the step can express exactly under exact. So training does not find a
     solution the architecture holds.
@@ -257,6 +270,38 @@ Quadratic result (4 November, `job_summary/2026-11-03/q1300_nocond/`):
     - 2 seeds each, under exact with log_ratio_exp.
   - Head's recommendation: keep exact with log_ratio_exp (no penalty) as the reference configuration
     until small κ is understood.
+  - Arm 1's design (5 November, Code and head): `--max_kappa` filters the held-out set too, so the rule
+    and the plateau model judge κ < 1e3, and the comparison is made offline.
+  - Lead (head, from Code's Part F): below κ = 1e3 the exact models score about the same on
+    [λmin/2, λmax] as at their eigenvalues, while the composition falls from about 470 to 159. So the
+    learned polynomial looks built for a wider interval, as if the network hedged on λmin, which an
+    asymmetric cost would explain (too large blows up, too small only costs accuracy).
+    - Code checks it offline: the effective lower end l_eff, and λmin / l_eff by band.
+    - If confirmed, the second arm should be a log-eigenvalue input rather than hid_dim 64 (no such option
+      exists yet; `input_values` has only ori_svals, krylov_approx and subspace_iter).
+    - Result (Code, `phase1_logm/results/step1_effective_interval.md`): the networks hedge at every κ,
+      most at large κ.
+      - λmin / l_eff is 1.3 to 3.5 below 1e3, about 1.1 to 1.6 from 1e3 to 1e4, and 1.5 to 7.5 above 1e4.
+      - Chebyshev-equivalent degree, on [λmin, λmax] then on [l_eff, λmax]:
+        - below κ = 1e2, about 20 to 26 even on its own interval (124 available, 63 for the hand-set
+          composition);
+        - from 3e2 to 1e3, 42 to 60 becomes 62 to 106;
+        - above 1e4, 128 to 134 becomes 160 to 359.
+      - So at small κ hedging explains a factor of at most about 1.5. The polynomial is poor on the interval
+        it aims at, which points to optimization or competition, not input resolution.
+      - Arms 1 and 2 stay as planned. Log input is a later candidate, aimed at the large-κ hedging.
+  - The coefficient network is 11 wide, not 16 (Code, 5 November; checked by the head).
+    - `relu_mlp_norm` (`TwoLayerReluMLPwithNorm`, `src/model/modules.py` lines 124 to 135) is
+      Linear(state_dim, state_dim), ReLU, Linear(state_dim, 14), with state_dim = 11. It ignores `hid_dim`,
+      which only reaches the checkpoint path, and it has no normalization layer: the network reads raw
+      eigenvalues.
+    - The same holds for Phase 0's LinsolveBackbone, a correction for the Phase 0 record.
+    - Arm 2 as first written (HID_DIM=64) would have trained the same network, so it is replaced by a new
+      block `relu_mlp_norm_hid` that uses `hid_dim` (width 64, seeds 8000 and 8100).
+    - All four jobs launch together after both edit batches.
+  - Code applied batch 1 itself at Thomas's request (5 November, as relayed by Code). Code's small-κ edits
+    (`--max_kappa`, HID_DIM, job script) are built and checked, and go to Thomas next. The hypotheses
+    file is `phase1_logm/results/step1_small_kappa.md`.
   - Code's session -24 closed on 5 November. Its exact rerun's E and F, and the result files for A, C and
     D, did not reach the repository; they are listed in the task file.
 - Code's rerun on the exact models (A, C and D reported to the head; E and F unfinished):
@@ -266,6 +311,16 @@ Quadratic result (4 November, `job_summary/2026-11-03/q1300_nocond/`):
     the training sizes (rms 19 to 21%), all below κ = 1e3. No residual above 1 in either set (rms 0 to 3).
   - Part E: the step 1 ties hold; with median coefficients the models keep 26 to 82% of their score (rms
     13 to 57%).
+  - Part F (Code -4b, 5 November, scratch copy):
+    - on the interval as at the eigenvalues (ratio 1.00 in every set);
+    - below λmin, from κ = 1e5 to 1e6, 2794 to 6386 against 752 to 778 for 5 x 3.
+    - Caveat: on mapped spectra from κ = 1e5, seed 8000 changes sign inside the interval on 1 to 5 of 640
+      matrices, and below λmin on 15 to 28 (8300 on up to 4, 8200 on 1, 8100 on none; rms up to 115). So
+      "no residual above 1" holds for Part D's natural sets only.
+  - Part D at dimension 1000: 3.3, 2.8, 4.6 and 3.5% below the series floored at 2^-24. From κ = 1e2 to 1e3,
+    26.5 to 44.2% (rms 48 to 59%). By size, 29 to 37% at size 100, down to 0.2 to 0.4% at 2000.
+  - Code was restarted as session -4b. On 5 November it was asked to bring the rerun into the repository
+    with Part D on the penalty models, then to prepare the small-κ task.
 - All six jobs are done, so Code's label edit to `phase1_logm/tools/report_backbones.py`, lines 95 to 97, can
   be applied (cosmetic: the loss in the run's label).
 

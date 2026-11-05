@@ -15,7 +15,9 @@ Oleg's per-matrix penalty (`log_ratio_exp_neu_1`, floor 2^-16, 8 seeds,
 - 8 of 8 usable;
 - failures 1.6 to 4.5%, against 1.9 to 4.4%;
 - 15 to 31% lost in the κ = 3e4 to 1e5 band on 3 of the 4 paired seeds.
-So the weakness is not a weighting problem.
+- Code's Part D on the training sizes: failures fall from 13 to 18% to 8 to 11%, all of it from κ = 1e2 to
+  3e2. Below κ = 1e2 every matrix still fails, for all 12 models.
+So more weight helps a little at the edge of the weak band and not at all inside it.
 
 The key fact: from κ = 1e2 to 1e3, where float32 is not the limit, every model is below the degree-63
 composition (2 x 6).

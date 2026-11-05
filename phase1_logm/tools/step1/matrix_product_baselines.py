@@ -109,6 +109,10 @@ HYPOTHESIS = [
     "Rerun of 4 November with the models trained without the cond penalty (loss log_ratio_exp, listed first): no "
     "new hypothesis for this file; the head's scratch check on this draw gave them held-out means of 720 to 952.",
     "",
+    "Rerun of 4 November with the models trained with state_norm exact (\"exact\" in their names, listed first; "
+    "their hypotheses are in step1_exact_checks.md): the head's scratch check on this draw gave them held-out means "
+    "of 825 to 1153 and medians of 336 to 851.",
+    "",
 ]
 
 

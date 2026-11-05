@@ -3,6 +3,174 @@
 Newest first. One entry per finished task: the date, the session, what changed (files, artifact
 versions), and what it waits on. Every session reads this before relying on another's work.
 
+## 5 November, code: the effective-interval diagnostic; the small-κ arms prepared
+
+- **Batch 1 applied by Code at Thomas's request** (a one-time exception): the six tool edits of the entry below,
+  identical to the tested versions. They compile and import.
+- **The effective interval** (new tool `phase1_logm/tools/step1/effective_interval.py`, asked by the head).
+  - Results in `phase1_logm/results/step1_effective_interval.md`; per matrix in
+    `job_summary/2026-11-05/step1_effective_interval.csv`.
+  - Measure: λmin / l_eff, where l_eff is the lowest point down to which the polynomial stays as good as on
+    [λmin, λmax] (normalized residual within 0.5% of its maximum there). The compositions give 1.00 below κ = 1e4
+    and 1.01 to 1.03 above: that is the method's floor.
+  - The exact and penalty models act as if λmin were 1.3 to 3.5 times smaller below κ = 1e3, and 1.5 to 7.5 times
+    above 1e4. So the head's hypothesis holds at small κ; "close to 1 at large κ" is refuted.
+  - The Chebyshev-equivalent degree on the effective interval separates the interval from the quality on it. For
+    the exact models:
+    - 21 to 26 below κ = 1e2, against 124 available and 63 for the hand-set composition;
+    - 38 to 106 from 1e2 to 1e3;
+    - 160 to 360 above 1e4.
+  - Reading: at small κ the polynomial is mainly poor on the interval it aims at, so the cause is optimization or
+    competition between bands, not input resolution. The head was advised to keep arms 1 and 2; a log input would
+    target the large-κ hedging.
+- **The small-κ arms** (`sessions/tasks/2026-11-05_small_kappa.md`). Edits are built and tested in a scratch copy;
+  the before/after edits are with Thomas.
+  - `src/utils/generate_eigenspectrum.py`: `generate_linsolve(..., max_kappa=None)`, a rejection next to the
+    second-eigenvalue test. With None the spectra are bit-identical, checked at sizes 100, 500 and 2000; the
+    generator's source hash in provenance.json changes.
+  - `src/train_logm_backbone.py`: `--max_kappa`.
+    - It is appended to `spike_tag` as `_maxkappa_1000`, so it reaches the checkpoint path and both caches.
+    - It is passed to the training and held-out draws: the head agreed the held-out set is filtered too.
+    - It is recorded in provenance.json.
+  - `src/scripts/train_logm_backbone.sh`: `HID_DIM` (default 16) and `MAX_KAPPA` (empty by default).
+  - `phase1_logm/slurm/backbone_loss.sbatch`:
+    - DATA_DIR gets `_k1e3` or `_h64` only when set;
+    - the final `find` now also requires `*/shift_0.0/*` or `*/shift_0.0_maxkappa_*/*`, and `*/hid_dim_N/*`, so it
+      cannot pick the original exact run's folder.
+  - Smoke runs (5 epochs, 1,000 spectra per size, local GPU): both run to the end, with no NaN, and the plateau rule
+    reads them.
+    - Arm 1: every cache filtered (largest held-out κ 999.8).
+    - Arm 2: the `hid_dim_64` folder, but see the next point.
+  - **Arm 2 as planned changes nothing.**
+    - `relu_mlp_norm` (`TwoLayerReluMLPwithNorm`, `src/model/modules.py`, line 124) ignores `hid_dim`: its hidden
+      layer is `state_dim` = 11 wide. So every coefficient network so far, Phase 0's included, has 11 hidden units,
+      not 16.
+    - `load_model` builds models with the class default hid_dim=64 and loads them without error, which confirms it.
+    - Fix, agreed with the head and built: a new block `relu_mlp_norm_hid` (`TwoLayerReluMLPwithNormHid`) that uses
+      `hid_dim`, registered in `mlp_block_dict` and accepted by QuadraticBackbone. `relu_mlp_norm` stays unchanged.
+    - `load_model` detects the width from `mlp.0.weight`. All 28 trained checkpoints still load, at width 11.
+    - New tests in `src/test/test_logm_block.py` (4); 21 pass with the others.
+    - Smoke run at width 64: first layer 64 x 11, no NaN, usable, and it reloads at width 64.
+    - The baseline is 288 parameters per step; width 64 has 1,613.
+    - Arm 2 is `MLP_BLOCK=relu_mlp_norm_hid HID_DIM=64`. Its edit goes to Thomas once the arm 1 batch is applied;
+      then one commit, one pull, and the four jobs together.
+  - Cost: at size 2000 only 0.6% of draws pass, so arm 1 spends about 1.5 to 2 hours generating spectra per job.
+  - The hypotheses (the head's, Code's, the caveats) are in `phase1_logm/results/step1_small_kappa.md`, written
+    before the runs. Code's arm 2 prediction is withdrawn: it assumed 16 units.
+- Waits on:
+  - Thomas applying the arm 1 edits;
+  - then the block edit;
+  - then one commit and pull, and his go for the four jobs.
+
+## 5 November, code: Parts A to F on the exact models; Part D on the penalty models
+
+- **What ran** (session -24 on 4 November, finished and written by session -4b on 5 November, from a scratch copy
+  with the tool edits below applied):
+  - Parts A, C, D and E: `--models job_summary/2026-11-04/q1300_exact job_summary/2026-11-03/q1300_nocond
+    job_summary/2026-11-03/l1300_nocond job_summary/2026-11-03/q1300 job_summary/2026-11-02/inference_ckpts`.
+  - Part F: the exact, nocond and q1300 models.
+  - Part D on the penalty models: `--models job_summary/2026-11-05/q1300_neu1 job_summary/2026-11-04/q1300_exact
+    job_summary/2026-11-03/q1300_nocond job_summary/2026-11-02/inference_ckpts`.
+  - `exact_checks.py` again, now with the exact models, and with the verdicts.
+- **Files** in `phase1_logm/results/`:
+  - replaced: `step1_matrix_product_baselines.md/.csv`, `step1_condition_number.md`, `step1_robustness.md`,
+    `step1_robustness_failures.csv`, `step1_coefficients.md/.csv`, `step1_dense_grid.md`, `step1_exact_checks.md`;
+  - new: `step1_robustness_neu1.md`, `step1_robustness_neu1_failures.csv`, `step1_penalty_robustness.md`.
+  - The large CSVs are in `job_summary/2026-11-04/` (replaced; supersets of the earlier ones) and
+    `job_summary/2026-11-05/step1_robustness_neu1.csv`.
+  - New tool: `phase1_logm/tools/step1/penalty_robustness.py`, which pairs the penalty models with their exact
+    twins from Part D's CSV, at the floors 2^-24 and 2^-16.
+- **Part A.** It reproduces the head's numbers exactly.
+  - Means 825.3, 1152.6, 952.4 and 1026.8; medians 336 to 851; float32 = float64.
+  - Seed 8100's mean is above the 5 x 3 composition's (1152.6 against 1094.2).
+  - κ 3e4 to 1e5: 2873 to 3641, against 2285 to 3219 under rms. Paired by seed, 8000 is lower than its twin (2873
+    against 3080).
+- **Part C.** Over 5 x 3 at κ = 1e6:
+  - natural spectra 4.71, 8.21, 6.08 and 7.27 (rms 4.29 to 5.43);
+  - mapped spectra 3.91, 8.21, 6.05 and 7.44 (rms 0.58, 3.49, 4.08 and 2.82).
+  - Seed 8000's mapped drop is gone. From 1e5, mapped is within 20% of natural for every seed.
+- **Part D, against the 1024-term series floored at 2^-24.**
+  - Dimension 1000: 3.3, 2.8, 4.6 and 3.5% (rms 5.0 to 6.4%). Training sizes: 14, 13, 18 and 15% (rms 19 to 21%).
+  - All failures are below κ = 1e3: 100% below 1e2, 26.5 to 44.2% from 1e2 to 1e3.
+  - By size: 29 to 37% at size 100, 0.2 to 0.4% at size 2000.
+  - No residual above 1 in either set (rms 0 to 3).
+- **Part E.**
+  - The step-1 ties hold in all 16 quadratic models: the tied last-layer rows are bitwise equal. A first run with 4
+    threads showed differences of 1e-17 from the matrix product's rounding, and was redone with the default.
+  - With their median coefficients the exact models keep 26, 57, 52 and 82% of their score (rms 13, 57, 51 and 20%).
+  - Zeroing any coefficient at every step brings them to at most 0.07 of their score.
+- **Part F.**
+  - On the interval as at the eigenvalues: median ratio 1.00, and the same share above 5 x 3.
+  - Below λmin, from κ = 1e5 to 1e6: 2794 to 6386, against 752 to 778 for 5 x 3.
+- **Divergence: natural spectra only, not mapped ones.**
+  - No exact model reaches a residual of 1 on natural spectra: Part D's two sets and Part F's natural sets.
+  - On mapped spectra (Part A's 640 mapped to κ = 1e5, 3e5 and 1e6, used by Parts C and F), the residual at the
+    eigenvalues reaches 1 on:
+    - seed 8000: 18, 37 and 60 matrices;
+    - seed 8300: 1 and 5 (3e5, 1e6); seed 8200: 1 (1e6); seed 8100: none.
+  - Every one has its worst point at the top of the spectrum, where x P(x) falls below about 1e-6 of its maximum
+    or crosses zero. Part F's "residual above 1" column counts only r > 1, so it missed most of them. They are
+    what makes Part F's median ratio "nan" for those sets.
+  - The rms twins at 1e6: 72, 78, 14 and 82. Exact seed 8000 has more at 1e5 (18 against 0) and 3e5 (37 against
+    31).
+  - Below λmin, x P(x) changes sign on 15, 20 and 28 matrices for seed 8000 and on at most 4 for the others; for
+    the rms twins, 0 to 115.
+- **The verdicts** are in `step1_exact_checks.md`, "After the runs".
+  - The head's hypotheses hold: small κ improves; the large-κ gain holds without the scales, so rms was not needed.
+  - Code's hold, except two predictions:
+    - that the exact models would score below the rms models from 3e4 to 1e5 (refuted for 3 of 4 seeds);
+    - that they would keep less of their score with median coefficients (refuted).
+  - "No sign changes beyond the rms models" holds on natural spectra, but not for seed 8000 on mapped ones at 1e5
+    and 3e5.
+  - The four exact-trained models pass checks 1, 2 and 4: exact = none to 2.4e-13; their log scale is only 0.1
+    to 9.7.
+- **Part D on the penalty models** (`step1_penalty_robustness.md`).
+  - Below the floored series, exact to penalty, paired by seed:
+    - dimension 1000: 3.3 to 3.2%, 2.8 to 2.4%, 4.6 to 1.9%, 3.5 to 2.4% (seeds 8400 to 8700: 2.2 to 4.6%);
+    - training sizes: 14.2 to 11.1%, 12.6 to 9.3%, 17.5 to 7.6%, 14.7 to 8.8% (8400 to 8700: 8.4 to 16.2%).
+  - The gain is all from κ = 1e2 to 1e3: from 1e2 to 3e2, 86 to 100% fall to 41 to 95% at dimension 1000. Below
+    1e2 every matrix still fails, for all 12 models.
+  - The floor 2^-16 gives exactly the counts of 2^-24.
+  - No residual above 1.
+  - Mean score at dimension 1000: 832 to 968, 1167 to 720, 959 to 789, 1030 to 795.
+  - Code's hypothesis (in `robustness.py`): within 2 points of each twin at dimension 1000 holds for 3 of 4 (8200
+    drops 2.7 points). The rest holds.
+- **Tool edits, applied by Code on 5 November at Thomas's request** (hypothesis text and the verdicts; the results
+  above come from the edited versions):
+  - `matrix_product_baselines.py`, `condition_number.py`, `robustness.py`, `coefficients.py`, `dense_grid.py`,
+    `exact_checks.py`.
+  - They are batch 1, now applied, so the small-κ edits can follow.
+
+## 5 November, code: the per-matrix penalty, loss `log_ratio_exp_neu_<w>`
+
+- **What it is.** Oleg's per-matrix penalty against the floored Neumann series.
+  - `compute_linsolve_loss` adds w·mean max(0, 1 − ρ)² to log_ratio_exp's L_obj + L_reg, which are unchanged.
+  - ρ = log r / log r_ref; r_ref = max((1 − λmin/λmax)^(2^T), NEU_FLOOR); `neumann_rho` in
+    `src/utils/train_utils.py`.
+  - The weight is read from the loss name after `_neu_`.
+  - The trainer logs, per epoch: `Neumann 1024-term series: epoch mean penalty … | below it (rho < 1): selection
+    k/640, held-out k/640`.
+- **Floor: NEU_FLOOR = 2^-16 = 1.53e-5, measured** (`phase1_logm/tools/step1/neumann_penalty_checks.py`, results
+  in `phase1_logm/results/step1_neumann_penalty_checks.md`).
+  - The trainer's float32 residual of Chebyshev of degree 124, whose true residual is 2e-15 to 5e-11, reaches
+    7.2e-7 (median) at κ = 10, 2.9e-6 at 30, 7.1e-6 at 60 and 9.06e-6 = 2^-16.75 at 100.
+  - The hand-set composition under exact gets at most 6e-7 where it converges.
+  - The series is below the floor for κ under about 92. 2^-24 is out of reach in float32.
+- **Checks.**
+  - The loss minus (log_ratio_exp + penalty) is 0.0, and L_obj, L_reg and r are bitwise identical.
+  - Chebyshev 124 gets a penalty of 0 on Part A's 1280 matrices and Part D's 10,240 (smallest ρ 1.11 and 1.09).
+  - The gradient is finite where ρ < 0.
+  - On the exact models, the penalty at w = 1 is 1.7 to 2.2 times L_obj on Part A and 3.4 to 3.7 times on the
+    training sizes. Its gradient is 2.3 to 3.6 times L_obj's.
+  - `src/test/test_neumann_penalty.py` (5 tests); 17 tests pass with the existing ones.
+- **Smoke runs** (log_ratio_exp against neu_1, exact, seed 8000).
+  - They ran on the local GPU, not the CPU, and stopped at epoch 25 of 40 when session -24 ended.
+  - At epoch 24, held-out 113.6 against 106.9; below the series on 159 against 190 of 640.
+  - No NaN. The penalty is 2468 at epoch 0 (r > 1 at large κ, where log r_ref is about −1e-3) and 0.9 by epoch 3.
+  - They are superseded by the cluster runs.
+- Applied by Thomas (0ebe494) and launched by the head (jobs 1089543 to 1089550). The results are in the head's
+  entry below and in Part D above.
+
 ## 5 November, head: the per-matrix penalty runs launched
 
 - Jobs 1089543 to 1089550: quadratic, `STATE_NORM=exact`, loss `log_ratio_exp_neu_1` (Code's, commit

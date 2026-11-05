@@ -79,6 +79,18 @@ HYPOTHESES = [
     "log_ratio_exp, listed first): on the dimension-1000 set they fail against the floored 1024-term series on "
     "about 5% of the matrices, all with kappa below 1e3; more on the training-size set, whose small sizes have "
     "small kappa; none meets 0.1%.",
+    "Added on 4 November by Code, before the rerun with the models trained with state_norm exact (\"exact\" in their "
+    "names, listed first; their hypotheses are in step1_exact_checks.md; the head's count on Part A's draw: 1.9 to "
+    "4.4% fail): at dimension 1000 they fail against the floored 1024-term series on 2 to 5% of the matrices, all "
+    "with kappa below 1e3, fewer than the rms models (5.0 to 6.4%); on the training-size set more, but fewer than the "
+    "rms models (19 to 21%); none meets 0.1%; residuals above 1 on no more matrices than the rms models (0 to 3 per "
+    "set).",
+    "Added on 5 November, before the run on the models trained with the per-matrix penalty (loss log_ratio_exp_neu_1, "
+    "\"neu1\" in their names, seeds 8000 to 8300 paired with the exact runs), from the head's check on Part A's draw "
+    "(1.6 to 4.5% below the floored series, against 1.9 to 4.4% for the exact models): the penalty barely moves the "
+    "failures. At dimension 1000 each penalty model fails on about as many matrices as its exact twin (within 2 "
+    "points), all with kappa below 1e3, and every matrix below 1e2 fails; the training floor 2^-16 changes the "
+    "counts by less than a point, since below kappa = 1e2 the residuals are far above both floors.",
 ]
 
 

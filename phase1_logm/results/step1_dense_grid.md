@@ -1,6 +1,6 @@
 # Step 1: the learned polynomial on its whole interval
 
-Written by `phase1_logm/tools/step1/dense_grid.py` on 2026-11-04 16:31. Models: quadratic_e1300_nocond_seed_8000_plateau_model, quadratic_e1300_nocond_seed_8100_plateau_model, quadratic_e1300_nocond_seed_8200_plateau_model, quadratic_e1300_nocond_seed_8300_plateau_model, quadratic_e1300_seed_8000_plateau_model, quadratic_e1300_seed_8100_plateau_model, quadratic_e1300_seed_8200_plateau_model, quadratic_e1300_seed_8300_plateau_model. Scores as in `step1_matrix_product_baselines.md` (eigenvalue level, float64); see the tool's docstring for the points and the measures.
+Written by `phase1_logm/tools/step1/dense_grid.py` on 2026-11-05 00:17. Models: quadratic_e1300_exact_seed_8000_plateau_model, quadratic_e1300_exact_seed_8100_plateau_model, quadratic_e1300_exact_seed_8200_plateau_model, quadratic_e1300_exact_seed_8300_plateau_model, quadratic_e1300_nocond_seed_8000_plateau_model, quadratic_e1300_nocond_seed_8100_plateau_model, quadratic_e1300_nocond_seed_8200_plateau_model, quadratic_e1300_nocond_seed_8300_plateau_model, quadratic_e1300_seed_8000_plateau_model, quadratic_e1300_seed_8100_plateau_model, quadratic_e1300_seed_8200_plateau_model, quadratic_e1300_seed_8300_plateau_model. Scores as in `step1_matrix_product_baselines.md` (eigenvalue level, float64); see the tool's docstring for the points and the measures.
 
 ## Hypotheses, stated before the run
 
@@ -9,6 +9,7 @@ Written by `phase1_logm/tools/step1/dense_grid.py` on 2026-11-04 16:31. Models: 
 - Below lambda_min the models do worse than the composition, whose x P(x) stays between 0 and 1 there, and some have a residual above 1 on [lambda_min / 2, lambda_max] (x P(x) changes sign below lambda_min).
 - What the run can test: all three. The points resolve a polynomial of degree 1025 to 0.3% (the nodes) and show where it is worst; the fill keeps the network's input exactly, so only the scales and the positions change. It cannot say why the polynomial is good, nor whether a model trained on other spectra would behave the same.
 - Added after a smoke test on 16 spectra and the geometric fill on Part A's 640, before the other fills were run and before the models trained with the cond penalty were added: the geometric fill (eta = 1) breaks the new models (a residual above 1 on 258 of the 343 matrices from kappa = 1e3 to 1e4 and on all 227 above 1e4), which refutes the second hypothesis. The generator draws eta between 2 and 4: on Part A's draw 41% of the eigenvalues lie in the top tenth of the log range and 3% in the bottom tenth, so a geometric interior is outside the training family. Hypothesis: within the family the fill keeps the score within 20% (eta = 2 and 4, the family's ends); the models trained with the cond penalty, whose polynomials are lower in score, break less under the geometric fill.
+- Added on 4 November by Code, before the run on the models trained with state_norm exact ("exact" in their names, listed first; their hypotheses are in step1_exact_checks.md). Under exact the scales change only rounding, so a fill gives the same polynomial (step1_exact_checks.md, check 2) at the fill's eigenvalues, which lie in the interval: here a check on the trained models, whose fill score must be at least their interval score. The exact polynomial is as good on the interval as at the eigenvalues (median interval / eigenvalue ratio at least 0.95 in every set), and above kappa = 3e4 the share of matrices above the 5 x 3 composition is the same on the interval as at the eigenvalues, within 3 points; on [lambda_min / 2, lambda_max], residuals above 1 on no more matrices than the rms models trained without the penalty.
 
 ## Checks
 
@@ -20,6 +21,66 @@ Written by `phase1_logm/tools/step1/dense_grid.py` on 2026-11-04 16:31. Models: 
 ## On the interval
 
 Mean scores. "Interval / eigenvalues" is the median over the matrices of the score on the interval over the score at the eigenvalues (1 = the polynomial is as good everywhere between the eigenvalues). "Above 5 x 3" is the share of the matrices on which the model scores above the composition, at the eigenvalues and on the interval (the composition's score is the same on both). "Worst point" is where the interval residual is reached: at or below the 5th smallest eigenvalue, between, or at or above the 5th largest (shares of the matrices).
+
+**quadratic_e1300_exact_seed_8000_plateau_model**
+
+| Spectra | Matrices | Model: eigenvalues | interval | interval / eigenvalues | 5 x 3 | Above 5 x 3: eigenvalues | interval | Worst point: bottom / between / top |
+|---|---|---|---|---|---|---|---|---|
+| Part A's draw, kappa 0 to 1e+03 | 70 | 143.9 | 143.8 | 1.00 | 471.8 | 0% | 0% | 13 / 83 / 4 |
+| Part A's draw, kappa 1e+03 to 1e+04 | 343 | 324.5 | 324.0 | 1.00 | 1015.6 | 0% | 0% | 55 / 45 / 0 |
+| Part A's draw, kappa 1e+04 to 3e+04 | 153 | 1269.6 | 1259.1 | 1.00 | 1370.2 | 41% | 41% | 0 / 100 / 0 |
+| Part A's draw, kappa 3e+04 to 1e+05 | 74 | 2872.8 | 2868.4 | 1.00 | 1476.6 | 100% | 100% | 0 / 100 / 0 |
+| mapped to 1e5 | 640 | 4865.0 | 4859.6 | nan | 1523.4 | 96% | 96% | 0 / 97 / 3 |
+| mapped to 3e5 | 640 | 6711.9 | 6666.7 | nan | 1549.1 | 93% | 93% | 93 / 0 / 7 |
+| mapped to 1e6 (edge) | 640 | 6097.6 | 6066.7 | nan | 1558.4 | 90% | 90% | 90 / 0 / 10 |
+| natural, about 1e5 | 1548 | 5197.9 | 5196.5 | 1.00 | 1521.0 | 100% | 100% | 9 / 91 / 0 |
+| natural, about 3e5 | 1095 | 7388.7 | 7388.3 | 1.00 | 1547.7 | 100% | 100% | 100 / 0 / 0 |
+| natural, about 1e6 (edge) | 167 | 7330.0 | 7329.6 | 1.00 | 1556.6 | 100% | 100% | 100 / 0 / 0 |
+
+**quadratic_e1300_exact_seed_8100_plateau_model**
+
+| Spectra | Matrices | Model: eigenvalues | interval | interval / eigenvalues | 5 x 3 | Above 5 x 3: eigenvalues | interval | Worst point: bottom / between / top |
+|---|---|---|---|---|---|---|---|---|
+| Part A's draw, kappa 0 to 1e+03 | 70 | 182.2 | 182.1 | 1.00 | 471.8 | 0% | 0% | 4 / 90 / 6 |
+| Part A's draw, kappa 1e+03 to 1e+04 | 343 | 719.9 | 719.3 | 1.00 | 1015.6 | 0% | 0% | 21 / 79 / 0 |
+| Part A's draw, kappa 1e+04 to 3e+04 | 153 | 1362.6 | 1361.3 | 1.00 | 1370.2 | 40% | 40% | 63 / 37 / 0 |
+| Part A's draw, kappa 3e+04 to 1e+05 | 74 | 3641.4 | 3633.6 | 1.00 | 1476.6 | 100% | 100% | 0 / 100 / 0 |
+| mapped to 1e5 | 640 | 7234.5 | 7201.1 | 1.00 | 1523.4 | 100% | 100% | 0 / 100 / 0 |
+| mapped to 3e5 | 640 | 13130.1 | 13114.4 | 1.00 | 1549.1 | 100% | 100% | 95 / 5 / 0 |
+| mapped to 1e6 (edge) | 640 | 12794.2 | 12776.4 | 1.00 | 1558.4 | 100% | 100% | 100 / 0 / 0 |
+| natural, about 1e5 | 1548 | 7071.4 | 7068.8 | 1.00 | 1521.0 | 100% | 100% | 1 / 99 / 0 |
+| natural, about 3e5 | 1095 | 12272.4 | 12270.7 | 1.00 | 1547.7 | 100% | 100% | 72 / 28 / 0 |
+| natural, about 1e6 (edge) | 167 | 12773.0 | 12772.3 | 1.00 | 1556.6 | 100% | 100% | 100 / 0 / 0 |
+
+**quadratic_e1300_exact_seed_8200_plateau_model**
+
+| Spectra | Matrices | Model: eigenvalues | interval | interval / eigenvalues | 5 x 3 | Above 5 x 3: eigenvalues | interval | Worst point: bottom / between / top |
+|---|---|---|---|---|---|---|---|---|
+| Part A's draw, kappa 0 to 1e+03 | 70 | 112.2 | 112.1 | 1.00 | 471.8 | 0% | 0% | 21 / 74 / 4 |
+| Part A's draw, kappa 1e+03 to 1e+04 | 343 | 464.9 | 463.8 | 1.00 | 1015.6 | 0% | 0% | 40 / 59 / 1 |
+| Part A's draw, kappa 1e+04 to 3e+04 | 153 | 1344.5 | 1342.5 | 1.00 | 1370.2 | 44% | 44% | 6 / 94 / 0 |
+| Part A's draw, kappa 3e+04 to 1e+05 | 74 | 3196.6 | 3191.7 | 1.00 | 1476.6 | 100% | 100% | 0 / 100 / 0 |
+| mapped to 1e5 | 640 | 6244.6 | 6226.2 | 1.00 | 1523.4 | 100% | 100% | 0 / 100 / 0 |
+| mapped to 3e5 | 640 | 9748.0 | 9744.2 | 1.00 | 1549.1 | 100% | 100% | 99 / 1 / 0 |
+| mapped to 1e6 (edge) | 640 | 9431.3 | 9429.1 | 1.00 | 1558.4 | 99% | 99% | 100 / 0 / 0 |
+| natural, about 1e5 | 1548 | 6507.1 | 6503.8 | 1.00 | 1521.0 | 100% | 100% | 10 / 90 / 0 |
+| natural, about 3e5 | 1095 | 9461.5 | 9460.6 | 1.00 | 1547.7 | 100% | 100% | 98 / 2 / 0 |
+| natural, about 1e6 (edge) | 167 | 9464.6 | 9464.0 | 1.00 | 1556.6 | 100% | 100% | 100 / 0 / 0 |
+
+**quadratic_e1300_exact_seed_8300_plateau_model**
+
+| Spectra | Matrices | Model: eigenvalues | interval | interval / eigenvalues | 5 x 3 | Above 5 x 3: eigenvalues | interval | Worst point: bottom / between / top |
+|---|---|---|---|---|---|---|---|---|
+| Part A's draw, kappa 0 to 1e+03 | 70 | 132.4 | 132.1 | 1.00 | 471.8 | 0% | 0% | 1 / 74 / 24 |
+| Part A's draw, kappa 1e+03 to 1e+04 | 343 | 576.8 | 575.9 | 1.00 | 1015.6 | 0% | 0% | 44 / 55 / 1 |
+| Part A's draw, kappa 1e+04 to 3e+04 | 153 | 1433.7 | 1432.2 | 1.00 | 1370.2 | 48% | 48% | 10 / 90 / 0 |
+| Part A's draw, kappa 3e+04 to 1e+05 | 74 | 3118.0 | 3114.9 | 1.00 | 1476.6 | 100% | 100% | 0 / 100 / 0 |
+| mapped to 1e5 | 640 | 6379.6 | 6373.8 | 1.00 | 1523.4 | 100% | 100% | 0 / 100 / 0 |
+| mapped to 3e5 | 640 | 11805.3 | 11782.8 | 1.00 | 1549.1 | 99% | 99% | 94 / 5 / 1 |
+| mapped to 1e6 (edge) | 640 | 11593.9 | 11565.7 | nan | 1558.4 | 99% | 99% | 99 / 0 / 1 |
+| natural, about 1e5 | 1548 | 6685.2 | 6683.5 | 1.00 | 1521.0 | 100% | 100% | 3 / 97 / 0 |
+| natural, about 3e5 | 1095 | 11119.2 | 11118.3 | 1.00 | 1547.7 | 100% | 100% | 91 / 9 / 0 |
+| natural, about 1e6 (edge) | 167 | 11310.6 | 11310.0 | 1.00 | 1556.6 | 100% | 100% | 100 / 0 / 0 |
 
 **quadratic_e1300_nocond_seed_8000_plateau_model**
 
@@ -144,6 +205,66 @@ Mean scores. "Interval / eigenvalues" is the median over the matrices of the sco
 ## The fills, and below the interval
 
 Mean scores. The fills keep the network's input (the 5 largest and 5 smallest eigenvalues) and replace the others by top (bottom / top)^(t^eta): eta = 1 is geometric, 2 and 4 are the generator's ends. Below: the interval extended to [lambda_min / 2, lambda_max], with the real spectrum's coefficients and scales (kappa of the real spectrum, so a score below the interval's means a loss below lambda_min). "Residual above 1": the matrices on which x P(x) changes sign.
+
+**quadratic_e1300_exact_seed_8000_plateau_model**
+
+| Spectra | Model: eigenvalues | fill, eta = 1 | fill, eta = 2 | fill, eta = 4 | Residual above 1: eta = 1 | eta = 2 | eta = 4 | Below: model | residual above 1 | 5 x 3 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Part A's draw, kappa 0 to 1e+03 | 143.9 | 143.8 | 143.8 | 143.8 | 0 | 0 | 0 | 138.3 | 0 | 159.0 |
+| Part A's draw, kappa 1e+03 to 1e+04 | 324.5 | 324.3 | 324.3 | 324.4 | 0 | 0 | 0 | 236.2 | 0 | 420.7 |
+| Part A's draw, kappa 1e+04 to 3e+04 | 1269.6 | 1266.9 | 1267.1 | 1267.8 | 0 | 0 | 0 | 1259.0 | 0 | 642.4 |
+| Part A's draw, kappa 3e+04 to 1e+05 | 2872.8 | 2868.7 | 2869.1 | 2870.1 | 0 | 0 | 0 | 2835.3 | 0 | 717.8 |
+| mapped to 1e5 | 4865.0 | 4860.5 | 4860.8 | 4862.1 | 1 | 1 | 1 | 3533.3 | 15 | 752.1 |
+| mapped to 3e5 | 6711.9 | 6710.5 | 6710.6 | 6711.0 | 5 | 5 | 5 | 3186.6 | 20 | 771.2 |
+| mapped to 1e6 (edge) | 6097.6 | 6096.5 | 6096.6 | 6096.9 | 4 | 4 | 4 | 2793.8 | 28 | 778.2 |
+| natural, about 1e5 | 5197.9 | 5196.6 | 5196.7 | 5197.0 | 0 | 0 | 0 | 3641.2 | 0 | 750.4 |
+| natural, about 3e5 | 7388.7 | 7388.3 | 7388.3 | 7388.4 | 0 | 0 | 0 | 3632.6 | 0 | 770.2 |
+| natural, about 1e6 (edge) | 7330.0 | 7329.7 | 7329.7 | 7329.8 | 0 | 0 | 0 | 3641.5 | 0 | 776.9 |
+
+**quadratic_e1300_exact_seed_8100_plateau_model**
+
+| Spectra | Model: eigenvalues | fill, eta = 1 | fill, eta = 2 | fill, eta = 4 | Residual above 1: eta = 1 | eta = 2 | eta = 4 | Below: model | residual above 1 | 5 x 3 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Part A's draw, kappa 0 to 1e+03 | 182.2 | 182.1 | 182.1 | 182.1 | 0 | 0 | 0 | 175.5 | 0 | 159.0 |
+| Part A's draw, kappa 1e+03 to 1e+04 | 719.9 | 719.5 | 719.5 | 719.7 | 0 | 0 | 0 | 570.7 | 0 | 420.7 |
+| Part A's draw, kappa 1e+04 to 3e+04 | 1362.6 | 1361.4 | 1361.5 | 1361.8 | 0 | 0 | 0 | 1176.8 | 0 | 642.4 |
+| Part A's draw, kappa 3e+04 to 1e+05 | 3641.4 | 3633.9 | 3634.3 | 3635.7 | 0 | 0 | 0 | 3594.0 | 0 | 717.8 |
+| mapped to 1e5 | 7234.5 | 7225.2 | 7225.7 | 7228.1 | 0 | 0 | 0 | 6351.7 | 0 | 752.1 |
+| mapped to 3e5 | 13130.1 | 13126.2 | 13126.5 | 13127.6 | 0 | 0 | 0 | 6386.3 | 0 | 771.2 |
+| mapped to 1e6 (edge) | 12794.2 | 12791.4 | 12791.6 | 12792.3 | 0 | 0 | 0 | 6335.8 | 0 | 778.2 |
+| natural, about 1e5 | 7071.4 | 7068.9 | 7069.1 | 7069.8 | 0 | 0 | 0 | 5814.6 | 0 | 750.4 |
+| natural, about 3e5 | 12272.4 | 12270.8 | 12270.8 | 12271.3 | 0 | 0 | 0 | 6202.7 | 0 | 770.2 |
+| natural, about 1e6 (edge) | 12773.0 | 12772.4 | 12772.4 | 12772.6 | 0 | 0 | 0 | 6308.7 | 0 | 776.9 |
+
+**quadratic_e1300_exact_seed_8200_plateau_model**
+
+| Spectra | Model: eigenvalues | fill, eta = 1 | fill, eta = 2 | fill, eta = 4 | Residual above 1: eta = 1 | eta = 2 | eta = 4 | Below: model | residual above 1 | 5 x 3 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Part A's draw, kappa 0 to 1e+03 | 112.2 | 112.2 | 112.2 | 112.2 | 0 | 0 | 0 | 98.2 | 0 | 159.0 |
+| Part A's draw, kappa 1e+03 to 1e+04 | 464.9 | 464.2 | 464.2 | 464.4 | 0 | 0 | 0 | 334.1 | 0 | 420.7 |
+| Part A's draw, kappa 1e+04 to 3e+04 | 1344.5 | 1343.0 | 1343.1 | 1343.6 | 0 | 0 | 0 | 1342.2 | 0 | 642.4 |
+| Part A's draw, kappa 3e+04 to 1e+05 | 3196.6 | 3192.1 | 3192.4 | 3193.9 | 0 | 0 | 0 | 3186.4 | 0 | 717.8 |
+| mapped to 1e5 | 6244.6 | 6228.3 | 6229.3 | 6234.1 | 0 | 0 | 0 | 4921.1 | 0 | 752.1 |
+| mapped to 3e5 | 9748.0 | 9744.7 | 9744.8 | 9745.7 | 0 | 0 | 0 | 4774.7 | 0 | 771.2 |
+| mapped to 1e6 (edge) | 9431.3 | 9429.3 | 9429.4 | 9429.9 | 0 | 0 | 0 | 4685.8 | 1 | 778.2 |
+| natural, about 1e5 | 6507.1 | 6504.0 | 6504.1 | 6504.9 | 0 | 0 | 0 | 4628.0 | 0 | 750.4 |
+| natural, about 3e5 | 9461.5 | 9460.6 | 9460.7 | 9460.9 | 0 | 0 | 0 | 4628.0 | 0 | 770.2 |
+| natural, about 1e6 (edge) | 9464.6 | 9464.0 | 9464.0 | 9464.2 | 0 | 0 | 0 | 4690.0 | 0 | 776.9 |
+
+**quadratic_e1300_exact_seed_8300_plateau_model**
+
+| Spectra | Model: eigenvalues | fill, eta = 1 | fill, eta = 2 | fill, eta = 4 | Residual above 1: eta = 1 | eta = 2 | eta = 4 | Below: model | residual above 1 | 5 x 3 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Part A's draw, kappa 0 to 1e+03 | 132.4 | 132.3 | 132.3 | 132.3 | 0 | 0 | 0 | 113.8 | 0 | 159.0 |
+| Part A's draw, kappa 1e+03 to 1e+04 | 576.8 | 576.4 | 576.4 | 576.5 | 0 | 0 | 0 | 392.8 | 0 | 420.7 |
+| Part A's draw, kappa 1e+04 to 3e+04 | 1433.7 | 1432.4 | 1432.4 | 1432.8 | 0 | 0 | 0 | 1396.7 | 0 | 642.4 |
+| Part A's draw, kappa 3e+04 to 1e+05 | 3118.0 | 3115.4 | 3115.6 | 3116.3 | 0 | 0 | 0 | 3101.2 | 0 | 717.8 |
+| mapped to 1e5 | 6379.6 | 6374.4 | 6374.9 | 6376.6 | 0 | 0 | 0 | 5739.1 | 1 | 752.1 |
+| mapped to 3e5 | 11805.3 | 11802.3 | 11802.4 | 11803.4 | 0 | 0 | 0 | 5780.5 | 4 | 771.2 |
+| mapped to 1e6 (edge) | 11593.9 | 11591.0 | 11591.1 | 11591.8 | 0 | 0 | 0 | 5739.9 | 4 | 778.2 |
+| natural, about 1e5 | 6685.2 | 6683.6 | 6683.7 | 6684.1 | 0 | 0 | 0 | 5177.8 | 0 | 750.4 |
+| natural, about 3e5 | 11119.2 | 11118.3 | 11118.4 | 11118.6 | 0 | 0 | 0 | 5465.2 | 0 | 770.2 |
+| natural, about 1e6 (edge) | 11310.6 | 11310.0 | 11310.1 | 11310.2 | 0 | 0 | 0 | 5595.8 | 0 | 776.9 |
 
 **quadratic_e1300_nocond_seed_8000_plateau_model**
 

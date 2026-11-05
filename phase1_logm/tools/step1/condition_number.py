@@ -71,6 +71,13 @@ HYPOTHESES = [
     "new models stay above the composition of degree 5 x 3 from 3e4 up to 1e6. (The first run compared the models "
     "with the composition of degree 2 x 6, called the optimum at 10 products; Part A's search shows that 5 x 3 is "
     "the best composition at that cost, so the comparison now uses it.)",
+    "Added on 4 November by Code, before the rerun with the models trained with state_norm exact (\"exact\" in their "
+    "names, listed first; their hypotheses are in step1_exact_checks.md). Under exact the polynomial depends only on "
+    "the 10 eigenvalues the network sees, and Part F found the rms models' polynomials as good on the whole interval "
+    "as at the eigenvalues. So the exact models stay above the 5 x 3 composition from 3e4 to 1e6 on both kinds of "
+    "spectra, about 4 to 5 times it at natural 1e6 like the rms models; none falls below it on mapped spectra at 1e6 "
+    "(the rms seed 8000: 0.58 times it); and from 1e5 each exact model's mapped ratio is within 20% of its natural "
+    "one.",
 ]
 
 

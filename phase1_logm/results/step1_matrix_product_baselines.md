@@ -1,6 +1,6 @@
 # Step 1 against matrix-product methods for the inverse
 
-Written by `phase1_logm/tools/step1/matrix_product_baselines.py` on 2026-11-04 16:28, seed 0. 1280 spectra of dimension 1000 from the trainer's generator, in float64 (condition number: median 5.79e+03, from 26.4 to 9.36e+04); tables on the held-out half (640 spectra) unless said. Score: log(residual) / (10 log(1 - lambda_min / lambda_max)). Cost: matrix products, a product by a multiple of I being free.
+Written by `phase1_logm/tools/step1/matrix_product_baselines.py` on 2026-11-04 23:33, seed 0. 1280 spectra of dimension 1000 from the trainer's generator, in float64 (condition number: median 5.79e+03, from 26.4 to 9.36e+04); tables on the held-out half (640 spectra) unless said. Score: log(residual) / (10 log(1 - lambda_min / lambda_max)). Cost: matrix products, a product by a multiple of I being free.
 
 ## Hypotheses, stated before the run
 
@@ -15,6 +15,8 @@ Expected therefore: the Polar Express-style rows at 10 products above Paterson-S
 
 Rerun of 4 November with the models trained without the cond penalty (loss log_ratio_exp, listed first): no new hypothesis for this file; the head's scratch check on this draw gave them held-out means of 720 to 952.
 
+Rerun of 4 November with the models trained with state_norm exact ("exact" in their names, listed first; their hypotheses are in step1_exact_checks.md): the head's scratch check on this draw gave them held-out means of 825 to 1153 and medians of 336 to 851.
+
 ## Checks
 
 Matrix products counted on a dense matrix (n = 40, condition number 100, float64) and the dense result against the eigenvalue version Q diag(P(lambda)) Q^T:
@@ -28,7 +30,7 @@ Matrix products counted on a dense matrix (n = 40, condition number 100, float64
 | Polar Express-style, degree 2 x 6 | 10 | 10 | 3.3e-15 | remainder of the division by 1 - delta: 1e-15 |
 | Polar Express-style, degree 3 x 4 | 10 | 10 | 3.4e-15 | remainder of the division by 1 - delta: 9e-16 |
 | Polar Express-style, degree 5 x 3 | 10 | 10 | 3.3e-15 | remainder of the division by 1 - delta: 2e-13 |
-| quadratic_e1300_nocond_seed_8000_plateau_model | 10 | 10 | 3.5e-15 |  |
+| quadratic_e1300_exact_seed_8000_plateau_model | 10 | 10 | 2.9e-15 |  |
 
 Paterson-Stockmeyer: the count used here equals chebyshev_ps.py's for every degree 2 to 60: yes; degree 36 costs 10, degree 1024 costs 62.
 
@@ -42,7 +44,7 @@ The composition on a dense matrix in floating point (n = 300, eigenvalues 1, 1/k
 |---|---|---|---|---|---|
 | 1e+03 | degree 2 x 6 | 10 | 0.0674 | 0.0674 | 0.0674 |
 | 1e+03 | degree 5 x 3 | 10 | 0.00147 | 0.00147 | 0.00147 |
-| 1e+03 | degree 2 x 10 | 18 | 2.93e-28 | 1.87e-13 | 1.24e-05 |
+| 1e+03 | degree 2 x 10 | 18 | 2.93e-28 | 1.95e-13 | 1.24e-05 |
 | 1e+04 | degree 2 x 6 | 10 | 0.681 | 0.681 | 0.681 |
 | 1e+04 | degree 5 x 3 | 10 | 0.28 | 0.28 | 0.28 |
 | 1e+04 | degree 2 x 10 | 18 | 5.1e-09 | 5.1e-09 | 9.49e-05 |
@@ -64,6 +66,10 @@ The composition on a dense matrix in floating point (n = 300, eigenvalues 1, 1/k
 | Polar Express-style, degree 2 x 6 steps | 10 | 63 | 345.7 | 349.1 | 369.2 | 66.3 | 0.5091 | 0.532 | 0.9526 | 64 | 22 | 30 | 0 |
 | Polar Express-style, degree 3 x 4 steps | 10 | 80 | 522.7 | 528.9 | 561.0 | 85.0 | 0.4109 | 0.3833 | 0.9255 | 81 | 22 | 28 | 0 |
 | Polar Express-style, degree 5 x 3 steps | 10 | 124 | 1075.9 | 1094.2 | 1144.8 | 108.6 | 0.2416 | 0.1412 | 0.8342 | 125 | 20 | 26 | 2 |
+| quadratic_e1300_exact_seed_8000_plateau_model | 10 | 1024 | 770.2 | 825.3 | 335.9 | 15.7 | 0.4171 | 0.4944 | 0.6177 | 62 | 22 | 24 | 0 |
+| quadratic_e1300_exact_seed_8100_plateau_model | 10 | 1024 | 1102.3 | 1152.6 | 850.5 | 15.1 | 0.2594 | 0.232 | 0.5349 | 103 | 20 | 22 | 0 |
+| quadratic_e1300_exact_seed_8200_plateau_model | 10 | 1024 | 891.3 | 952.4 | 562.7 | 15.3 | 0.3481 | 0.3664 | 0.5898 | 81 | 22 | 24 | 0 |
+| quadratic_e1300_exact_seed_8300_plateau_model | 10 | 1024 | 966.1 | 1026.8 | 695.7 | 16.5 | 0.303 | 0.3004 | 0.6215 | 92 | 20 | 24 | 0 |
 | quadratic_e1300_nocond_seed_8000_plateau_model | 10 | 1024 | 878.1 | 951.8 | 549.4 | 8.0 | 0.3591 | 0.3613 | 0.7111 | 80 | 22 | 24 | 0 |
 | quadratic_e1300_nocond_seed_8100_plateau_model | 10 | 1024 | 853.5 | 922.4 | 482.3 | 10.9 | 0.3842 | 0.4323 | 0.6977 | 74 | 22 | 24 | 0 |
 | quadratic_e1300_nocond_seed_8200_plateau_model | 10 | 1024 | 728.2 | 775.2 | 452.1 | 11.2 | 0.426 | 0.4456 | 0.7966 | 71 | 22 | 26 | 0 |
@@ -98,6 +104,10 @@ Held-out mean score in float64 (this table) and in float32 (the trainer's precis
 
 | Model | Mean, float64 | Mean, float32 | Chebyshev degree with the same mean | Its products (Paterson-Stockmeyer) | The best composition at 10 products (degree 5 x 3), times the model |
 |---|---|---|---|---|---|
+| quadratic_e1300_exact_seed_8000_plateau_model | 825.3 | 825.3 | 105 | 19 | 1.33 |
+| quadratic_e1300_exact_seed_8100_plateau_model | 1152.6 | 1152.6 | 129 | 21 | 0.95 |
+| quadratic_e1300_exact_seed_8200_plateau_model | 952.4 | 952.4 | 114 | 20 | 1.15 |
+| quadratic_e1300_exact_seed_8300_plateau_model | 1026.8 | 1026.8 | 120 | 20 | 1.07 |
 | quadratic_e1300_nocond_seed_8000_plateau_model | 951.8 | 951.8 | 114 | 20 | 1.15 |
 | quadratic_e1300_nocond_seed_8100_plateau_model | 922.4 | 922.4 | 112 | 20 | 1.19 |
 | quadratic_e1300_nocond_seed_8200_plateau_model | 775.2 | 775.2 | 101 | 19 | 1.41 |
@@ -127,6 +137,10 @@ Held-out mean score in float64 (this table) and in float32 (the trainer's precis
 | Polar Express-style, degree 2 x 6 steps | 10 | 207.6 | 346.3 | 397.1 | - |
 | Polar Express-style, degree 3 x 4 steps | 10 | 281.0 | 515.9 | 625.0 | - |
 | Polar Express-style, degree 5 x 3 steps | 10 | 471.8 | 1015.6 | 1404.9 | - |
+| quadratic_e1300_exact_seed_8000_plateau_model | 10 | 143.9 | 324.5 | 1792.2 | - |
+| quadratic_e1300_exact_seed_8100_plateau_model | 10 | 182.2 | 719.9 | 2105.5 | - |
+| quadratic_e1300_exact_seed_8200_plateau_model | 10 | 112.2 | 464.9 | 1948.3 | - |
+| quadratic_e1300_exact_seed_8300_plateau_model | 10 | 132.4 | 576.8 | 1982.7 | - |
 | quadratic_e1300_nocond_seed_8000_plateau_model | 10 | 98.5 | 459.2 | 1959.1 | - |
 | quadratic_e1300_nocond_seed_8100_plateau_model | 10 | 100.1 | 393.4 | 1975.4 | - |
 | quadratic_e1300_nocond_seed_8200_plateau_model | 10 | 96.6 | 362.7 | 1608.0 | - |

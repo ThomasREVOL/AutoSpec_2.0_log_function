@@ -1,4 +1,7 @@
 set,matrix,size,kappa,model,residual,score,chebyshev_10_score,neumann_1024_floored_residual
+"dimension 1000, 10240 spectra",3883,1000,1.79953,quadratic_e1300_exact_seed_8100_plateau_model,1.763602e-03,0.781555,2.43966,5.960464e-08
+"dimension 1000, 10240 spectra",3883,1000,1.79953,quadratic_e1300_exact_seed_8200_plateau_model,9.341166e-04,0.859892,2.43966,5.960464e-08
+"dimension 1000, 10240 spectra",3883,1000,1.79953,quadratic_e1300_exact_seed_8300_plateau_model,8.473284e-04,0.871912,2.43966,5.960464e-08
 "dimension 1000, 10240 spectra",3883,1000,1.79953,quadratic_e1300_nocond_seed_8000_plateau_model,6.205951e-04,0.910298,2.43966,5.960464e-08
 "dimension 1000, 10240 spectra",19,1000,18733.2,quadratic_e1300_nocond_seed_8100_plateau_model,9.998407e-01,0.298406,12.0871,9.468035e-01
 "dimension 1000, 10240 spectra",188,1000,28113.6,quadratic_e1300_nocond_seed_8100_plateau_model,2.000000e+00,-1948.65,12.0914,9.642311e-01
@@ -26,6 +29,10 @@ set,matrix,size,kappa,model,residual,score,chebyshev_10_score,neumann_1024_floor
 "dimension 1000, 10240 spectra",4802,1000,4.2213,linear_e1300_seed_7000_final_model,3.940764e-01,0.344436,3.81428,5.960464e-08
 "dimension 1000, 10240 spectra",5717,1000,3.71628,linear_e1300_seed_7000_final_model,7.779942e-01,0.0800855,3.5906,5.960464e-08
 "dimension 1000, 10240 spectra",9087,1000,5.14154,linear_e1300_seed_7000_final_model,7.769685e-01,0.116677,4.1753,5.960464e-08
+"training sizes, 2048 each",382,100,1.50404,quadratic_e1300_exact_seed_8000_plateau_model,1.263347e-03,0.610471,2.17317,5.960464e-08
+"training sizes, 2048 each",382,100,1.50404,quadratic_e1300_exact_seed_8100_plateau_model,2.439453e-04,0.760901,2.17317,5.960464e-08
+"training sizes, 2048 each",382,100,1.50404,quadratic_e1300_exact_seed_8200_plateau_model,3.307695e-04,0.73305,2.17317,5.960464e-08
+"training sizes, 2048 each",382,100,1.50404,quadratic_e1300_exact_seed_8300_plateau_model,4.603411e-04,0.702815,2.17317,5.960464e-08
 "training sizes, 2048 each",382,100,1.50404,quadratic_e1300_nocond_seed_8000_plateau_model,1.203155e-04,0.825555,2.17317,5.960464e-08
 "training sizes, 2048 each",382,100,1.50404,quadratic_e1300_nocond_seed_8100_plateau_model,9.589332e-04,0.63569,2.17317,5.960464e-08
 "training sizes, 2048 each",382,100,1.50404,quadratic_e1300_nocond_seed_8200_plateau_model,1.250265e-03,0.611423,2.17317,5.960464e-08
@@ -62,6 +69,7 @@ set,matrix,size,kappa,model,residual,score,chebyshev_10_score,neumann_1024_floor
 "training sizes, 2048 each",1713,100,923.096,linear_e1300_seed_7000_final_model,2.000000e+00,-63.9495,11.8465,3.295881e-01
 "training sizes, 2048 each",1811,100,1956.35,linear_e1300_seed_7000_final_model,2.000000e+00,-135.569,11.9783,5.924099e-01
 "training sizes, 2048 each",1813,100,652.835,linear_e1300_seed_7000_final_model,1.203229e+00,-12.0688,11.7464,2.080979e-01
+"training sizes, 2048 each",1556,200,2.07059,quadratic_e1300_exact_seed_8100_plateau_model,1.640849e-03,0.97215,2.64968,5.960464e-08
 "training sizes, 2048 each",1556,200,2.07059,quadratic_e1300_nocond_seed_8300_plateau_model,1.677746e-03,0.968779,2.64968,5.960464e-08
 "training sizes, 2048 each",1556,200,2.07059,quadratic_e1300_seed_7000_final_model,1.736767e-03,0.963537,2.64968,5.960464e-08
 "training sizes, 2048 each",256,200,2.32775,quadratic_e400_seed_9900_plateau_model,1.367809e-02,0.764486,2.82833,5.960464e-08

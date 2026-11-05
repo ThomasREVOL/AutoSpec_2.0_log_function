@@ -18,7 +18,9 @@ estimate), the 13 coefficients of each of the 10 steps, one set per spectrum. Re
 No hypothesis is tested: the tables describe the trained models. Zeroing shows which coefficients these
 models rely on, not which a model retrained without them could do without. The question of 4 November (the
 head, no prediction) is whether the structure of the models trained with the cond penalty (at step 1,
-a0 = a2 = a3 and b0 = b2 = b3; 12 coefficients removable exactly) survives without it.
+a0 = a2 = a3 and b0 = b2 = b3; 12 coefficients removable exactly) survives without it; then (the head, same
+day) whether it survives under state_norm exact, and how much of its score each model keeps with its median
+coefficients.
 
     python phase1_logm/tools/step1/coefficients.py [--models DIR ...] [--seed 0] [--out MD]
 
@@ -67,7 +69,8 @@ BLOCK_FORM = [
     "R = [b₀  1  b₂  b₃]     · [I; p₁; p₂; p₃]",
     "```",
     "",
-    "then the state is divided by its root mean square (rms). L·R is the step's one matrix product. The "
+    "then the state is divided by its root mean square (rms; under state_norm exact, each block by its own rms, "
+    "its scale kept apart, which changes only rounding). L·R is the step's one matrix product. The "
     "linear arm is the same step with a₀ to b₃ at zero, which leaves L·R = βA·p₁. P = p₁ after 10 steps.",
     "",
 ]
@@ -187,8 +190,12 @@ def main():
              % (datetime.datetime.now().strftime('%Y-%m-%d %H:%M'), T, ', '.join(names), a.seed, lam.shape[0]), '',
              'Question of 4 November (the head, no prediction): does the structure of the models trained with the cond '
              'penalty (at step 1, a₀ = a₂ = a₃ and b₀ = b₂ = b₃; 12 coefficients removable exactly) survive without it? '
-             'The models trained without it (loss log_ratio_exp, "nocond" in their names) come first; the answer is in '
-             'the next section.', '']
+             'Yes: see the next section. Then, the same day: does it survive under state_norm exact, and how much of '
+             'its score does each model keep with its median coefficients? Code\'s answer before the run: it survives, '
+             'since at step 1 every scale is 1 and the three weights still multiply the same block I; and the exact '
+             'models keep less than the rms models trained without the penalty (13 to 57%), since their coefficients '
+             'also set the polynomial\'s scale. The exact models ("exact" in their names) come first; the answers are in '
+             'the next section and in "Dependence on the spectrum".', '']
     lines += BLOCK_FORM
 
     lines += ['## Redundant by construction', '',
