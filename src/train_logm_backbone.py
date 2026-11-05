@@ -15,7 +15,7 @@ import subprocess
 from utils.generate_eigenspectrum import generate_linsolve
 from torch.optim.lr_scheduler import LambdaLR
 
-from utils.train_utils import compute_linsolve_loss, compute_grad_norm, get_cosine_schedule_with_warmup, set_seed
+from utils.train_utils import compute_linsolve_loss, compute_grad_norm, get_cosine_schedule_with_warmup, neumann_rho, set_seed
 
 # use cuda if available
 device = torch.device("mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu")
@@ -456,6 +456,7 @@ def train_model():
         sample_count = 0
         epoch_loss_sum = 0.
         epoch_loss_steps = 0
+        epoch_neu_sum = 0.
 
         for step, batch in enumerate(train_dataset):
             assert train_dataset.shape[-1] == target_dim + 2, f"Expected {target_dim} eigenvalues, the norm and the real dimension, but got {train_dataset.shape[-1]} columns."
@@ -487,11 +488,13 @@ def train_model():
             acc_loss += loss.item()
             loss_steps += 1
             epoch_loss_sum += loss.item()
+            if loss_dict['loss_neu_penalty'] is not None:
+                epoch_neu_sum += loss_dict['loss_neu_penalty'].item()
             epoch_loss_steps += 1
             loss.backward()
             grad_norm_before_clip = torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)  # Gradient clipping
             if DIAG_STEPS and all_train_step % 10 == 0:
-                terms = {k: loss_dict[k] for k in ('loss_obj', 'loss_reg', 'loss_cond_penalty', 'loss_omega_penalty')
+                terms = {k: loss_dict[k] for k in ('loss_obj', 'loss_reg', 'loss_cond_penalty', 'loss_omega_penalty', 'loss_neu_penalty')
                          if torch.is_tensor(loss_dict.get(k))}
                 bad = [k for k, v in terms.items() if not torch.isfinite(v).all()]
                 bad += ['X_final'] if not torch.isfinite(X_final).all() else []
@@ -641,6 +644,14 @@ def train_model():
 
             print(f"Held-out Evaluation: Epoch {epoch:4d} | AutoSpec Residual Error Mean: {torch.mean(autospec_residual_errors_report):.6f} | Residual Log Improvement (objective): {test_log_objective_report.item():.6f} # Failure cases: {test_num_negative_report}/{len(test_log_objective_list_report)}")
 
+            if '_neu_' in args.loss:
+                # Oleg's penalty: its mean over the epoch's batches, and the evaluation matrices below the floored
+                # Neumann series (rho < 1), which the robustness target counts
+                below = int((neumann_rho(autospec_residual_errors, test_s_normalized_tmp, T) < 1).sum())
+                below_report = int((neumann_rho(autospec_residual_errors_report, test_s_normalized_tmp_report, T) < 1).sum())
+                print(f"Neumann {2 ** T}-term series: epoch mean penalty {epoch_neu_sum / epoch_loss_steps:.6f} | "
+                      f"below it (rho < 1): selection {below}/{len(autospec_residual_errors)}, "
+                      f"held-out {below_report}/{len(autospec_residual_errors_report)}")
             
             epoch_lrs.append(scheduler.get_last_lr()[0] if scheduler is not None else args.lr)
             if in_plateau(epoch_lrs):

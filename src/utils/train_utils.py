@@ -41,6 +41,22 @@ def get_cosine_schedule_with_warmup(
         verbose=verbose
     )
 
+# The floor of the Neumann reference in the '_neu_' loss, so that it never asks for less than float32 gives:
+# at kappa below 100 the trainer's float32 residual of Chebyshev of degree 124, whose true residual is far
+# lower, reaches 9.1e-6 = 2^-16.75 (phase1_logm/tools/step1/neumann_penalty_checks.py). The series is
+# below the floor for kappa under about 92.
+NEU_FLOOR = 2.0 ** -16
+
+
+def neumann_rho(residual, S, T):
+    """rho = log r / log r_ref per matrix, for Oleg's penalty (3 November): r the trainer's residual, r_ref =
+    max((1 - lambda_min / lambda_max)^(2^T), NEU_FLOOR), the residual of the Neumann series with 2^T terms (what
+    T steps of Newton-Schulz reach), floored. rho < 1: worse than the series; rho < 0: r > 1. S runs from the
+    largest eigenvalue to the smallest, as in compute_linsolve_loss."""
+    t = torch.abs(S[:, -1]) / torch.abs(S[:, 0])
+    log_ref = ((2 ** T) * torch.log1p(-t)).clamp_min(math.log(NEU_FLOOR))
+    return torch.log(residual.clamp_min(torch.finfo(residual.dtype).tiny)) / log_ref
+
 
 def compute_linsolve_loss(
     X_final,
@@ -215,6 +231,17 @@ def compute_linsolve_loss(
         loss_omega_penalty = omega_penalty / omega_weight
         loss += loss_omega_penalty
 
+    neu_rho = None
+    loss_neu_penalty = None
+
+    if '_neu_' in loss_name:
+        # Oleg's per-matrix penalty: quadratic in how far a matrix falls short of the floored Neumann series
+        # (neumann_rho), still growing where r > 1; the terms above are unchanged. The number after '_neu_'
+        # is the weight, so 'log_ratio_exp_neu_1' is log_ratio_exp plus the penalty at weight 1.
+        neu_weight = float(loss_name.split('_neu_')[-1])
+        neu_rho = neumann_rho(autospec_residual_errors, S_normalized_tmp, T)
+        loss_neu_penalty = neu_weight * torch.mean(torch.clamp(1 - neu_rho, min=0) ** 2)
+        loss += loss_neu_penalty
 
     return {
         'loss': loss,
@@ -238,7 +265,9 @@ def compute_linsolve_loss(
         'omega_penalty': omega_penalty,
         'loss_omega_penalty': loss_omega_penalty,
         'log_omega_pa': log_omega_pa,
-        'log_omega_ref': log_omega_ref
+        'log_omega_ref': log_omega_ref,
+        'neu_rho': neu_rho,
+        'loss_neu_penalty': loss_neu_penalty
     }
 
 def _get_eigs_target_values(svals, args, l_indices=None):
