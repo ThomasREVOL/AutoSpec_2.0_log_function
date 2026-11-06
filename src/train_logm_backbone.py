@@ -70,6 +70,8 @@ def parse_args():
     parser.add_argument('--spike_ratio', type=float, default=0.0, help='Fraction of training spectra given isolated small eigenvalues detached from the bulk')
     parser.add_argument('--spike_mode', type=str, default='gap', choices=['gap', 'cluster'], help='How a spiked spectrum is altered. gap: the one to four smallest eigenvalues are divided by one factor, which every spiked model before October used. cluster: the 10 to 30 smallest are bent down to a floor, forming a cluster attached to the bulk (worklist item A). Only a non-default mode enters the checkpoint and cache paths.')
 
+    parser.add_argument('--max_kappa', type=float, default=None, help='Keep only the training and evaluation spectra whose condition number is below this (a rejection in generate_linsolve). None, the default, changes nothing; a value enters the checkpoint and cache paths.')
+
     parser.add_argument('--normalize', type=str, default='True', help='Whether to normalize the input')
     parser.add_argument('--cond_eps', type=float, default=1e-8, help='Epsilon value to avoid division by zero when calculating condition number')
     parser.add_argument('--cond_relative', type=str, default='False', help='Whether to compute the eps relatively')
@@ -134,6 +136,8 @@ def train_model():
     # reason: gap-mode paths stay byte-identical to the ones already on disk.
     mode_tag = '' if args.spike_mode == 'gap' else f'_{args.spike_mode}'
     spike_tag = '' if args.spike_ratio == 0.0 else f'_spike_{args.spike_ratio}{mode_tag}'
+    # the same for the condition-number filter: appended only when it is on
+    spike_tag += '' if args.max_kappa is None else f'_maxkappa_{args.max_kappa:g}'
     save_dir = f"{ckpt_src_dir}/recurr_model_normalize_{args.normalize}/dtype_{args.dtype}/{args.mlp_block}/{args.input_values}/sketch_dim_{sketch_dim}/dataset_size_{args.dataset_size}_train_dim_{train_dim_str}/shift_{args.shift_ratio}{spike_tag}/iter_{T}_{args.transition}_{args.state_norm}_norm_{args.norm}_nlayers_{args.num_layers}/input_coeffs_{args.input_coeffs}/optim_{args.optim}/bs_{bs}_epochs_{num_epochs}/loss_{args.loss}/cond_eps_{args.cond_eps}_relative_{args.cond_relative}/lr_{args.lr}_schedule_{args.lr_schedule}_warmup_{args.warmup}_wd_{args.weight_decay}/input_dim_{args.input_dim}/hid_dim_{args.hid_dim}/seed_{args.seed}"
     os.makedirs(save_dir, exist_ok=True)
 
@@ -162,6 +166,7 @@ def train_model():
                        'shift_ratio': args.shift_ratio,
                        'spike_ratio': args.spike_ratio,
                        'spike_mode': args.spike_mode,
+                       'max_kappa': args.max_kappa,
                        'dataset_size': args.dataset_size,
                        'seed': args.seed,
                        'T': T,
@@ -283,6 +288,7 @@ def train_model():
             spike_ratio=args.spike_ratio,
             spike_mode=args.spike_mode,
             dtype=model_dtype,
+            max_kappa=args.max_kappa,
         )
         torch.save(train_dataset, train_data_path)
         return train_dataset
@@ -363,7 +369,7 @@ def train_model():
         test_dataset = torch.load(test_data_dir)
     else:
         os.makedirs(os.path.dirname(test_data_dir), exist_ok=True)
-        test_dataset = generate_linsolve(num_batches=40, batch_size=32, dim=args.eval_dim, device=device, shift_ratio=args.shift_ratio,dtype=model_dtype, spike_ratio=args.spike_ratio, spike_mode=args.spike_mode)
+        test_dataset = generate_linsolve(num_batches=40, batch_size=32, dim=args.eval_dim, device=device, shift_ratio=args.shift_ratio,dtype=model_dtype, spike_ratio=args.spike_ratio, spike_mode=args.spike_mode, max_kappa=args.max_kappa)
 
         torch.save(test_dataset, test_data_dir)
 

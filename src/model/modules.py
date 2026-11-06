@@ -148,6 +148,37 @@ class TwoLayerReluMLPwithNorm(nn.Module):
         return coeffs
 
 
+class TwoLayerReluMLPwithNormHid(nn.Module):
+    def __init__(self, state_dim, hid_dim=None, num_coeffs=3):
+        """
+        TwoLayerReluMLPwithNorm with a hidden layer of hid_dim units. That block ignores hid_dim: its hidden layer has
+        state_dim units. Same initialization; with hid_dim None or state_dim the two are the same network.
+        Output: num_coeffs + 1 values, as TwoLayerReluMLPwithNorm.
+        """
+        super(TwoLayerReluMLPwithNormHid, self).__init__()
+        if hid_dim is None:
+            hid_dim = state_dim
+        self.mlp = nn.Sequential(
+            nn.Linear(state_dim, hid_dim),
+            nn.ReLU(),
+            nn.Linear(hid_dim, num_coeffs + 1),
+        )
+
+        for layer in self.mlp:
+            if isinstance(layer, nn.Linear):
+                nn.init.kaiming_uniform_(layer.weight, a=math.sqrt(5))
+                if layer.bias is not None:
+                    fan_in, _ = nn.init._calculate_fan_in_and_fan_out(layer.weight)
+                    bound = 1 / math.sqrt(fan_in)
+                    nn.init.uniform_(layer.bias, -bound, bound)
+
+    def forward(self, state_matrix):
+        x = state_matrix
+        coeffs = self.mlp(x)
+        return coeffs
+
+
+
 class TwoLayerReluMLP(nn.Module):
     def __init__(self, state_dim, hid_dim=None, num_coeffs=3):
         """

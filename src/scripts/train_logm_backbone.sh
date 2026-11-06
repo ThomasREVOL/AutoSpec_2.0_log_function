@@ -36,6 +36,8 @@ mlp_block="${MLP_BLOCK:-relu_mlp_norm}"
 transition="${TRANSITION:-quadratic}"
 state_norm="${STATE_NORM:-rms}"
 data_dir="${DATA_DIR:-../data/randnla/linsolve_train_datasets}"
+hid_dim="${HID_DIM:-16}"
+max_kappa="${MAX_KAPPA:-}"     # empty: no condition-number filter
 
 wd=0.01
 
@@ -58,7 +60,7 @@ python ./train_logm_backbone.py \
     --norm ${norm} \
     --warmup 0.1 \
     --weight_decay ${wd} \
-    --hid_dim 16 \
+    --hid_dim ${hid_dim} \
     --input_dim ${input_dim} \
     --num_layers ${num_layers} \
     --mlp_block ${mlp_block} \
@@ -75,4 +77,4 @@ python ./train_logm_backbone.py \
     --cond_relative ${cond_relative} \
     --transition ${transition} \
     --state_norm ${state_norm} \
-    --data_dir ${data_dir}
+    --data_dir ${data_dir} ${max_kappa:+--max_kappa ${max_kappa}}

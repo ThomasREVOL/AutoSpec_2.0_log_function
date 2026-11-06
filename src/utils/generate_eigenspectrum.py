@@ -203,7 +203,7 @@ def _add_low_cluster(spec: torch.Tensor) -> torch.Tensor:
 # Dataset generation ##########################################################
 ###############################################################################
 
-def generate_linsolve(num_batches, batch_size, dim, device='cpu', shift_ratio=0.0, dtype=torch.float32, spd=True, spike_ratio=0.0, spike_mode='gap') -> torch.Tensor:
+def generate_linsolve(num_batches, batch_size, dim, device='cpu', shift_ratio=0.0, dtype=torch.float32, spd=True, spike_ratio=0.0, spike_mode='gap', max_kappa=None) -> torch.Tensor:
     if spike_mode not in SPIKE_MODES:
         raise ValueError("spike_mode must be one of %s, got %r" % (SPIKE_MODES, spike_mode))
     num_samples = num_batches * batch_size
@@ -251,7 +251,8 @@ def generate_linsolve(num_batches, batch_size, dim, device='cpu', shift_ratio=0.
         spec = torch.sort(spec, descending=True).values
         spec = spec / spec[0]
         # spec = spec / (1.0001 + 0.1 * torch.rand(1, generator=GEN).item())
-        if spec[1] >= min_second_eig and spec[1] <= max_second_eig:
+        # max_kappa keeps only spectra of condition number below it, by the same rejection; None changes nothing
+        if spec[1] >= min_second_eig and spec[1] <= max_second_eig and (max_kappa is None or spec[0] < max_kappa * spec[-1]):
             dataset[total_samples] = spec
             total_samples += 1
     print(f"Collected {num_samples} valid spectra after {tries} attempts.")

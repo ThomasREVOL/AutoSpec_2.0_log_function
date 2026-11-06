@@ -67,10 +67,17 @@ def test_matrices(per_size, gen):
 def load_model(path, state_norm):
     sd = torch.load(path, map_location='cpu', weights_only=True)
     T = len({k.split('.')[1] for k in sd if k.startswith('iterative_mlps.')})
-    input_dim = (sd['iterative_mlps.0.mlp.0.weight'].shape[1] - 1) // 2
-    mlp_block = 'relu_mlp_norm' if 'iterative_mlps.0.mlp.2.weight' in sd else 'linear_norm'
+    first = sd['iterative_mlps.0.mlp.0.weight']                  # (hidden width, state_dim), or the output layer
+    input_dim = (first.shape[1] - 1) // 2
+    # relu_mlp_norm's hidden layer is state_dim wide whatever hid_dim; relu_mlp_norm_hid's is hid_dim wide
+    if 'iterative_mlps.0.mlp.2.weight' not in sd:
+        mlp_block, hid_dim = 'linear_norm', None
+    elif first.shape[0] == first.shape[1]:
+        mlp_block, hid_dim = 'relu_mlp_norm', None
+    else:
+        mlp_block, hid_dim = 'relu_mlp_norm_hid', first.shape[0]
     transition = 'linear' if os.path.basename(path).startswith('linear') else 'quadratic'
-    model = QuadraticBackbone(T=T, input_dim=input_dim, mlp_block=mlp_block, transition=transition, state_norm=state_norm)
+    model = QuadraticBackbone(T=T, hid_dim=hid_dim, input_dim=input_dim, mlp_block=mlp_block, transition=transition, state_norm=state_norm)
     model.load_state_dict(sd)
     return model.double().eval(), transition
 

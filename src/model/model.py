@@ -8,7 +8,7 @@ import sys
 import argparse
 import math
 
-from .modules import TwoLayerReluMLP, OneLayerMLP, TwoLayerReluMLPwithNorm, LinsolveEmbeddingLayer, LinearwithNorm, EigsEmbeddingLayer
+from .modules import TwoLayerReluMLP, OneLayerMLP, TwoLayerReluMLPwithNorm, TwoLayerReluMLPwithNormHid, LinsolveEmbeddingLayer, LinearwithNorm, EigsEmbeddingLayer
 
 # use cuda if available
 device = torch.device("mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu")
@@ -18,6 +18,7 @@ mlp_block_dict = {
     'relu_mlp': TwoLayerReluMLP,
     'linear_norm': LinearwithNorm,
     'relu_mlp_norm': TwoLayerReluMLPwithNorm,
+    'relu_mlp_norm_hid': TwoLayerReluMLPwithNormHid,   # relu_mlp_norm with a hidden layer of hid_dim units
 }
 
 def aq_norm(tmp, rand_proj, theta):

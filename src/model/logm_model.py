@@ -112,7 +112,7 @@ class QuadraticBackbone(nn.Module):
         without its overflow (run_exact).
         """
         super(QuadraticBackbone, self).__init__()
-        assert mlp_block in ('relu_mlp_norm', 'linear_norm'), "the block must output num_coeffs + 1 values"
+        assert mlp_block in ('relu_mlp_norm', 'relu_mlp_norm_hid', 'linear_norm'), "the block must output num_coeffs + 1 values"
         assert transition in ('quadratic', 'linear')
         assert state_norm in ('rms', 'l2', 'none', 'exact')
         self.T = T

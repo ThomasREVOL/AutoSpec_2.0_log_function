@@ -24,14 +24,19 @@ export PYTHONUNBUFFERED=1
 TR=${TRANSITION:?set TRANSITION}; BS=${BACKBONE_SEED:?set BACKBONE_SEED}
 export BACKBONE_EPOCHS=${BACKBONE_EPOCHS:-1300} STATE_NORM=${STATE_NORM:-rms} BACKBONE_LOSS=${BACKBONE_LOSS:-log_ratio_exp_cond_8}
 export BACKBONE_LAYERS=10 BACKBONE_LR=0.0005
-echo "########## ${TR} arm, seed ${BS}, ${BACKBONE_EPOCHS} epochs, loss ${BACKBONE_LOSS} ##########"
+# the small-kappa arms (sessions/tasks/2026-11-05_small_kappa.md): MAX_KAPPA filters the spectra, HID_DIM widens
+# the coefficient network; both are empty or 16 by default, which leaves every name below as it was
+export MAX_KAPPA=${MAX_KAPPA:-} HID_DIM=${HID_DIM:-16}
+ARM=${MAX_KAPPA:+_k${MAX_KAPPA}}; [ "$HID_DIM" != 16 ] && ARM=${ARM}_h${HID_DIM}
+echo "########## ${TR} arm, seed ${BS}, ${BACKBONE_EPOCHS} epochs, loss ${BACKBONE_LOSS}, max kappa ${MAX_KAPPA:-none}, hid_dim ${HID_DIM} ##########"
 
 # its own spectra cache: the cache file name has no seed, and several jobs run at once
-export DATA_DIR=../data/logm_runs/${TR}_${STATE_NORM}_e${BACKBONE_EPOCHS}_${BACKBONE_LOSS}_seed_${BS}
-rm -rf "data/logm_runs/${TR}_${STATE_NORM}_e${BACKBONE_EPOCHS}_${BACKBONE_LOSS}_seed_${BS}"
+export DATA_DIR=../data/logm_runs/${TR}_${STATE_NORM}${ARM}_e${BACKBONE_EPOCHS}_${BACKBONE_LOSS}_seed_${BS}
+rm -rf "data/logm_runs/${TR}_${STATE_NORM}${ARM}_e${BACKBONE_EPOCHS}_${BACKBONE_LOSS}_seed_${BS}"
 
 bash ./src/scripts/train_logm_backbone.sh
 
-RUN=$(dirname "$(find checkpoints/randnla/logm_backbone -path "*iter_10_${TR}_${STATE_NORM}_*" -path "*_epochs_${BACKBONE_EPOCHS}/*" -path "*/loss_${BACKBONE_LOSS}/*" -path "*/seed_${BS}/*" -name stdout.log | head -1)")
+SHIFT=shift_0.0${MAX_KAPPA:+_maxkappa_*}
+RUN=$(dirname "$(find checkpoints/randnla/logm_backbone -path "*/${SHIFT}/*" -path "*iter_10_${TR}_${STATE_NORM}_*" -path "*_epochs_${BACKBONE_EPOCHS}/*" -path "*/loss_${BACKBONE_LOSS}/*" -path "*/hid_dim_${HID_DIM}/*" -path "*/seed_${BS}/*" -name stdout.log | head -1)")
 grep "^Plateau" "$RUN/stdout.log"
 python phase1_logm/tools/report_backbones.py --check "$RUN"

@@ -57,9 +57,11 @@ versions), and what it waits on. Every session reads this before relying on anot
   - Cost: at size 2000 only 0.6% of draws pass, so arm 1 spends about 1.5 to 2 hours generating spectra per job.
   - The hypotheses (the head's, Code's, the caveats) are in `phase1_logm/results/step1_small_kappa.md`, written
     before the runs. Code's arm 2 prediction is withdrawn: it assumed 16 units.
+- The arm 1 edits were applied by Code at Thomas's request, a second one-time exception: the four files are
+  identical to the tested versions; they compile and 17 tests pass.
 - Waits on:
-  - Thomas applying the arm 1 edits;
-  - then the block edit;
+  - Thomas applying the block edit (`modules.py`, `model.py`, `logm_model.py`, `dense_precision.py`; sent as
+    before/after);
   - then one commit and pull, and his go for the four jobs.
 
 ## 5 November, code: Parts A to F on the exact models; Part D on the penalty models
