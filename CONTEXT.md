@@ -16,7 +16,7 @@ Shenghao Yang and Michael Mahoney (supervisors), Zihang Liu (AutoSpec's author).
 
 - The plan and the decisions: https://claude.ai/artifact/6KmoHibPSvY2QXYSN6gZcH (Claude Docs).
 - The Phase 1 worklist (to-do items, questions, findings, done, meeting notes):
-  https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T79, Q21, F24, D123, A30.
+  https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T84, Q21, F31, D138, A31.
 - The Phase 0 record (everything up to 26 October): https://claude.ai/artifact/FDWSX7CJSGStZjFeczjrFx.
   Labels are never reused across the two pages.
 - Meeting transcripts and papers live outside the repository, in `../autospec_dev/Docs/`.
@@ -139,7 +139,7 @@ Chebyshev degree 11 (the optimum at its degree, 14.2) for κ from 1e3 to 1e5, 98
 (with the penalty: 84% and 70%). Without the penalty the linear arm reaches its optimum.
 Quadratic result (4 November, `job_summary/2026-11-03/q1300_nocond/`):
 - 4 of 4 usable, no collapse in the plateau, 0 or 1 after start-up (with the penalty: 0 to 3).
-- Held-out 944.9, 983.2, 817.4 and 686.8 (with the penalty: 146.5 to 156.9). On Part A's draw 720 to 952:
+- Held-out 944.2, 982.2, 817.4 and 687.2 (plateau.json; with the penalty: 146.5 to 156.9). On Part A's draw 720 to 952:
   above the compositions of degree 63 (349) and 80 (529), below that of degree 124 (1094). The seeds now
   differ by 30%.
 - By κ, on Part A's draw:
@@ -153,9 +153,9 @@ Quadratic result (4 November, `job_summary/2026-11-03/q1300_nocond/`):
 - The fingerprint is gone: cond(P)/κ is 0.7 to 1.1, no longer 1 - r.
 - `phase1_logm/results/step1_loss_balance.md` has the per-band tables; the figure is
   `phase1_logm/results/step1_cond_penalty_collapses.png` (`phase1_logm/tools/step1/plot_loss_pairs.py`).
-- Dropping the cond penalty departs from decision 1's "change nothing else"; to be announced to Oleg and
-  Shenghao with the reason.
-- Of the 618 compositions that fit in 10 products (any sequence of step degrees, counted by `pe_products`),
+- Dropping the cond penalty departs from decision 1's "change nothing else"; announced to Oleg and
+  Shenghao with the reason in Thomas's message of 5 November.
+- Of the 637 compositions that fit in 10 products (Part A's file; the head's scratch count was 618) (any sequence of step degrees, counted by `pe_products`),
   (5, 5, 5) is the best, on average and in every κ band (head's search on Part A's draw). So the models'
   advantage above κ = 3e4 is over every composition. Chebyshev of degree 1024 needs 18 or more products:
   it is an upper bound, not a competitor at 10.
@@ -168,7 +168,8 @@ Quadratic result (4 November, `job_summary/2026-11-03/q1300_nocond/`):
   - Medians 425 to 549, against means of 720 to 952; median Chebyshev-equivalent degree 69 to 80
     (5 x 3: 125). The mean is lifted by large κ.
   - On natural spectra the models are above 5 x 3 from κ = 3e4 to 1e6: 4.3 to 5.4 times it at 1e6.
-  - κ below 1e2 is 4.6% of the matrices but 51 to 54% of L_obj.
+  - κ below 1e2 is 4.6% of the matrices but 51 to 54% of L_obj (`step1_condition_number.md`, section 3;
+    the exact models: 45 to 56%).
   - New failure mode: a residual above 1 on 0 to 3 matrices per set, at κ 1e4 to 1e6. The penalty models
     have none.
   - Part E's structure survives the change of loss.
@@ -200,7 +201,7 @@ Quadratic result (4 November, `job_summary/2026-11-03/q1300_nocond/`):
     cluster while they run.
   - Result (`job_summary/2026-11-04/q1300_exact/`): 4 of 4 usable, no collapse in the plateau, 4, 0, 0 and
     0 after start-up.
-    - Trainer held-out 832.0, 1249.5, 1005.4 and 991.2, against 944.9, 983.2, 817.4 and 686.8 under rms
+    - Trainer held-out 832.4, 1249.5, 1005.4 and 990.2 (plateau.json), against 944.2, 982.2, 817.4 and 687.2 under rms
       (paired by seed: 8000 lower, the other three higher).
     - Part A's draw (head's scratch check):
       - means 825 to 1153 and medians 336 to 851, against 720 to 952 and 425 to 549 under rms;
@@ -212,8 +213,16 @@ Quadratic result (4 November, `job_summary/2026-11-03/q1300_nocond/`):
       - no residual above 1 on this draw; float32 = float64.
     - The seed spread stays wide (825 to 1153), so it does not come from the rms either.
     - Head's recommendation: `exact` for the quadratic arm from now on, and for step 2 in place of "rms
-      except after the last step" (a change to the 2 November choice, to announce).
-  - The message to Oleg waits for Code's rerun of Parts A, C, D, E and F on the exact models (Thomas).
+      except after the last step" (a change to the 2 November choice).
+  - Thomas's message to Oleg and Shenghao, sent 5 November, announced:
+    - the cond penalty dropped;
+    - exact, proposed for step 2;
+    - small κ and the per-matrix penalty (not the default);
+    - the 11-wide network and the two small-κ runs.
+    No reply yet. Shenghao has not answered Q20 (the Polar Express-style construction, asked 3 November).
+  - Records was closed after 3 November. A catch-up brief for a new Records session:
+    `sessions/tasks/2026-11-05_records_catchup.md`. It covers the worklist, the deck of 10 November, and a
+    dated correction on the Phase 0 record (the 11-wide network; Thomas, 5 November).
 - Next run, briefed to Code on 4 November: Oleg's per-matrix penalty.
   - The loss is log_ratio_exp plus w * mean(max(0, 1 - ρ)²), with ρ = log r / log r_ref and r_ref the
     1024-term series floored at a measured float32 limit.
@@ -252,8 +261,11 @@ Quadratic result (4 November, `job_summary/2026-11-03/q1300_nocond/`):
     penalty, paired by seed:
     - dimension 1000: 3.3 to 3.2, 2.8 to 2.4, 4.6 to 1.9 and 3.5 to 2.4%;
     - training sizes: 14.2 to 11.1, 12.6 to 9.3, 17.5 to 7.6 and 14.7 to 8.8% (unpaired 8.4 to 16.2%).
-    - All of the gain is from κ = 1e2 to 3e2 (86 to 100% becomes 41 to 95%). Below κ = 1e2 every matrix
-      fails for all 12 models; above 1e3 none fails.
+    - All of the gain is from κ = 1e2 to 1e3, most of it from 1e2 to 3e2 (86 to 100% becomes 41 to 95% at
+      dimension 1000); seed 8200 also goes from 21% to 0 from 3e2 to 1e3, its larger share at dimension 1000.
+      Below κ = 1e2 every matrix fails for all 12 models; above 1e3 none fails.
+    - Over the 8 penalty seeds the ranges overlap the exact ones: 1.9 to 4.6% at dimension 1000, 7.6 to 16.2%
+      on the training sizes (seed 8600: 4.6% and 16.2%, as bad as the worst exact seed).
     - The floor 2^-16 gives the same counts as 2^-24.
     - So the penalty does act, but only on the 1e2 to 3e2 band, and at a cost at large κ.
   - Correction to the divergence caveat (Code's Part F CSV): on mapped spectra a residual of at least 1 at
@@ -281,7 +293,9 @@ Quadratic result (4 November, `job_summary/2026-11-03/q1300_nocond/`):
       exists yet; `input_values` has only ori_svals, krylov_approx and subspace_iter).
     - Result (Code, `phase1_logm/results/step1_effective_interval.md`): the networks hedge at every κ,
       most at large κ.
-      - λmin / l_eff is 1.3 to 3.5 below 1e3, about 1.1 to 1.6 from 1e3 to 1e4, and 1.5 to 7.5 above 1e4.
+      - λmin / l_eff, exact models on Part D's dimension-1000 set: 1.3 to 3.5 below 1e3, about 1.1 to 1.6
+        from 1e3 to 1e4, and 1.5 to 7.5 above 1e4. On Part A's draw: 1.2 to 3.3 below 1e3, 1.9 to 6.7 above
+        1e4.
       - Chebyshev-equivalent degree, on [λmin, λmax] then on [l_eff, λmax]:
         - below κ = 1e2, about 20 to 26 even on its own interval (124 available, 63 for the hand-set
           composition);
@@ -299,6 +313,120 @@ Quadratic result (4 November, `job_summary/2026-11-03/q1300_nocond/`):
     - Arm 2 as first written (HID_DIM=64) would have trained the same network, so it is replaced by a new
       block `relu_mlp_norm_hid` that uses `hid_dim` (width 64, seeds 8000 and 8100).
     - All four jobs launch together after both edit batches.
+    - Launched 5 November (commit 9d4e507), all under exact with log_ratio_exp, 1300 epochs,
+      `--time=12:00:00`:
+      - arm 1 (MAX_KAPPA=1e3): jobs 1091007 and 1091008, seeds 8000 and 8100;
+      - arm 2 (MLP_BLOCK=relu_mlp_norm_hid, HID_DIM=64): jobs 1091009 and 1091010.
+      The hypotheses are in `phase1_logm/results/step1_small_kappa.md`. No `git pull` on the cluster until
+      all four finish.
+    - Result (5 November evening, `job_summary/2026-11-06/q1300_k1e3/` and `q1300_h64/`; head's scratch check
+      `small_kappa_arms.py`):
+      - Sets: Part A's draw, and fresh κ < 1e3 sets from the generator (512 spectra each at sizes 100, 500
+        and 1000).
+      - 4 of 4 usable, no collapse in the plateau, none after start-up.
+      - Trainer held-out: arm 1 212.1 and 174.9 (on κ < 1e3 only); arm 2 1044.9 and 951.6 (twins 832.4 and
+        1249.5).
+      - **Arm 1 (κ < 1e3 only) helps a little but stays below 2 x 6, so H1 is refuted and H2 holds.**
+        Dimension 1000, arm 1 against the twins against 2 x 6:
+        - κ 1e2 to 3e2: 123 and 106, against 70 and 80, against 154;
+        - κ 3e2 to 1e3: 261 and 209, against 173 and 227, against 234 (seed 8000 above 2 x 6 there);
+        - κ 30 to 1e2: 44 and 37, against 27 and 29, against 95.
+        - 5 x 5 x 5 on the same set: 192, 328 and 543 (30 to 1e2, 1e2 to 3e2, 3e2 to 1e3).
+        - Worse than the floored series below 1e3: 16 and 19%, against 33 and 26%.
+        - Code's "rises by less than 30%" is refuted from 1e2 to 3e2 (+75 and +32%).
+      - **Arm 2 (64 wide) does not help small κ, so capacity is not the cause.**
+        - From 1e2 to 3e2: 83 and 78, against 70 and 80.
+        - From 3e2 to 1e3: 162 and 138, against 173 and 227.
+        - Failures 29 and 33%.
+        - Large κ kept within the seed spread: 3e4 to 1e5, 3522 and 3086, against 2873 and 3641.
+        - Part A mean 1030 and 887, against 825 and 1153.
+        - Code's prediction (more than +30% at small κ) is refuted.
+      - Below κ = 1e2, every model of every arm still fails against the floored series on 100% of the
+        matrices, while 2 x 6 passes them all. Neither the weighting (L_obj already puts about half its
+        weight there), nor competition with large κ (arm 1), nor capacity (arm 2) explains it.
+      - What remains is the training path from the linear start (H2).
+      - **The linear arm also weakens at small κ** (head, `linear_small_kappa.py`, the two `l1300_nocond`
+        models). Against Chebyshev of degree 12 with the score's normalized residual 2ε/(1 + ε), which gives
+        CONTEXT's 14.2, it reaches:
+        - 96 to 99% from κ = 1e2 to 1e3;
+        - 85 to 93% from 30 to 1e2;
+        - 69 to 75% below 30.
+      - **The head's reading (a hypothesis): both arms fall short where the degree exceeds √κ.** There the best
+        polynomial depends sharply on [λmin, λmax].
+        - The linear arm (degree 12) weakens below κ ≈ 144.
+        - The quadratic models overtake 5 x 5 x 5 between κ = 1e4 and 3e4, near 124² ≈ 1.5e4.
+        - The network may not produce coefficients that are precise enough functions of λmin and λmax (raw
+          eigenvalue input, nonsmooth max-residual objective).
+    - Next, approved by Thomas (5 November evening), for runs tonight
+      (`sessions/tasks/2026-11-05_composition_start.md`, briefed to Code):
+      - (A) a start at the 2 x 6 composition: the network learns a correction, zero at the start;
+      - (B) a log-eigenvalue input;
+      - 2 seeds each, under exact with log_ratio_exp.
+      - Hypotheses: H_path for A, it stays at or above 2 x 6 from 1e2 to 1e3; H_loss, it drifts below; for
+        B, the hedging shrinks.
+      - Fallback if the edits are not ready before Thomas sleeps: `log_ratio_exp_neu_0.3`, seeds 8000 and
+        8100 (existing code, T82).
+      - Built by Code (5 November, late):
+        - new `src/model/logm_composition.py`, the 2 x 6 rewritten so nothing cancels in float32 (the original
+          formulas divide by 0 below κ ≈ 20, even in float64);
+        - before/after edits for Thomas; 29 tests pass;
+        - the model at init equals the composition: 349.12 in float64, 348.96 in float32.
+      - **Code's loss check: the trainer's loss rates 2 x 6 10 to 20 times worse than the exact models, through
+        L_reg alone.**
+        - 99% of that L_reg comes from κ above 1e4, where 2 x 6 scores about 400 against 1270 to 3641.
+        - On L_obj alone, the composition is twice as good as the exact models below κ = 1e3 (0.0083 against
+          0.0169 to 0.0191).
+        - Arm 1, trained where L_reg ≈ 0, ends at L_obj 0.0126 to 0.0143 below 1e3, worse than the
+          composition. So arm 1 stopped at a worse point of its own loss than one the step can express:
+          evidence for H2 (the training path) before any new run.
+        - Code predicts for A H_loss through L_reg (below 2 x 6 from 1e2 to 1e3, but above its twin), and for B
+          a large-κ gain with small κ unchanged.
+      - Added (head): A at κ < 1e3, seeds 8000 and 8100, queued after the four. There L_reg ≈ 0 and L_obj
+        prefers the composition, so it is the clean test of the training path.
+      - B's log input checked active. Its epoch-0 score equals its twin's only because both are saturated
+        (P changes sign on 615 and 640 of 640 matrices).
+      - **A cannot hold its start (Code, `step1_composition_start.md`).**
+        - Epoch 0 scores 348.4. After one epoch at lr 3.8e-6 the score is 40.6, every band 7 to 30 times
+          lower, and its own loss is ten times higher, so the optimizer overshoots.
+        - The composition is extremely sensitive to its 13 coefficients per step. Noise of 1e-6 (absolute, on
+          coefficients that are zero in it) destroys it; 1e-6 relative costs 2.5% at large κ. One Adam step
+          moves each coefficient by about 1e-5.
+        - So A's four jobs are held (head and Code agree).
+      - The finding matters beyond A. The precise polynomials that small κ needs sit at extremely sharp points
+        of the coefficient space, which Adam cannot reach or hold. That fits H2, and Code's remark that a
+        polynomial built for a wider interval tolerates such errors better may explain the hedging.
+      - A clean version needs a parameterization whose every point is a composition (each doubling's
+        (a_k, b_k) learned as functions of λmin and λmax). That meets Oleg's T77 question of which
+        coefficients can be removed. It is for Thomas and the supervisors, not tonight.
+      - Tonight: B only, on seeds 8000, 8100, 8200 and 8300, paired with the exact twins.
+      - **The trained models sit in flat regions, the composition on a needle** (head, `coeff_sensitivity.py`,
+        Part A's draw, float64). Each coefficient is perturbed once per matrix and step; the result is the
+        mean score by band as a share of the unperturbed one.
+        - Composition 2 x 6:
+          - relative noise 1e-4: 93, 64, -18 and -201% (κ below 1e3, 1e3 to 1e4, 1e4 to 3e4, 3e4 to 1e5);
+          - absolute noise 1e-6: 35, -14, -183 and -412%.
+        - The four exact models:
+          - relative 1e-4: 99 to 100% everywhere;
+          - absolute 1e-4: 63 to 99%;
+          - relative 1e-2: still -3 to 67%.
+        - So training finds solutions 100 to 10,000 times more robust to their coefficients than the
+          composition written in our 13 coefficients.
+        - At large κ those robust solutions also beat the composition. At small κ the robust ones it finds are
+          worse.
+        - The needle comes from the parameterization (zeros multiplying growing terms), not from the
+          polynomial. A step parameterized as composition steps would hold it, which argues for the structured
+          step (T77, Oleg's coefficient question).
+        - A side point for the paper: the learned recurrences tolerate coefficient errors of 1e-4, which bears
+          on low precision (Michael's direction).
+      - Proposed for the same night, queued after B (existing code, Thomas's go pending):
+        - **linear arm with log input**, seeds 6000 and 7000, rms as in `l1300_nocond`. Hypothesis: if the
+          raw-eigenvalue input limits the coefficients' precision, the linear arm moves from 69 to 93% of
+          Chebyshev 12 below κ = 1e2 to above 95%, unchanged above 1e2. If not, the input is not the limit
+          even at degree 12.
+        - **penalty at weight 0.3** (T82), seeds 8000 and 8100. Hypothesis: most of w = 1's gain from 1e2 to
+          1e3, with less loss at large κ (w = 1 lost 15 to 31% from 3e4 to 1e5 on 3 of 4 seeds); below 1e2
+          still 100% failures.
+    - **Step 2 starts on 6 November (Thomas).** Step 1's remaining runs go on alongside it.
   - Code applied batch 1 itself at Thomas's request (5 November, as relayed by Code). Code's small-κ edits
     (`--max_kappa`, HID_DIM, job script) are built and checked, and go to Thomas next. The hypotheses
     file is `phase1_logm/results/step1_small_kappa.md`.

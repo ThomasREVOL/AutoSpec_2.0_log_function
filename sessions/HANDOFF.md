@@ -3,6 +3,107 @@
 Newest first. One entry per finished task: the date, the session, what changed (files, artifact
 versions), and what it waits on. Every session reads this before relying on another's work.
 
+## 5 November, records (11): the small-κ results recorded
+
+- From the head's message. Checked against CONTEXT.md ("Result (5 November evening ...)") and the
+  `plateau.json` of `job_summary/2026-11-06/q1300_k1e3/` and `q1300_h64/`. The 5 × 5 × 5 values by band
+  (192, 328, 543) are the head's, from its scratch check.
+- **Worklist v25** (`1793947030-bc2f`):
+  - T79 closed as **D136**: both arms, the κ < 1e3 table, the verdicts (H1 refuted, H2 holds, Code's
+    two predictions refuted), and the folders.
+  - **D137**: step 2 starts on 6 November (Thomas).
+  - **F30**: the linear arm also weakens at small κ. The head's √κ reading is labelled a hypothesis.
+  - F26, F27 and F28: pending banners removed, each with a "5 November evening" line pointing to D136.
+  - **T80** retitled "Start from the 2 × 6 composition" and **T81** "A log-eigenvalue input". Both are
+    approved and marked "to run: job numbers to come", with their hypotheses (H_path or H_loss;
+    hedging shrinks). The fallback is T82.
+  - Q16 updated; a status bullet added for 5 November evening, and the "Now" bullet rewritten.
+- **Deck v81** (`1793947037-c9c2`, after a v80 not mine):
+  - slide 19's third card now holds the results ("Two runs, 5 November") and the next runs, "to run";
+  - its notes have the verdicts, the failure rates and the linear arm;
+  - its footer links D136, F30, T80 and T81.
+- Labels used: D136, D137, F30. Next free: T84, Q21, F31, D138, A31.
+- Waits on: the job numbers for T80 and T81, and Code's write-up in `step1_small_kappa.md`.
+
+## 5 November, records (10): the record caught up to 5 November
+
+- From `sessions/tasks/2026-11-05_records_catchup.md`. Thomas, asked first:
+  - the announcement of D129 to D131 went to Oleg and Shenghao today, 5 November;
+  - Shenghao has not answered Q20;
+  - a dated correction goes on the Phase 0 record.
+- **Worklist v23** (`1793935431-00dc`) and **v24** (`1793935944-6584`, one wording fix in D124).
+  - **Closed:** T72, T73, T75, T76 became D123 to D126, each with its result and its hypothesis verdict.
+    T77 stays open, with Part E added.
+  - **Decided:**
+    - D127: the 1024-term reference with its 2^-16 floor; it answers Q18, which becomes A30.
+    - D128: report by κ band, against the optimum.
+    - D129: no cond penalty. D130: exact, proposed for step 2. D131: the penalty is not the default.
+      These three are marked announced 5 November.
+  - **Runs** (median-model values from each `plateau.json`):
+    - D123 is q1300, the T72 runs;
+    - D132 l1300_nocond, D133 q1300_nocond, D134 q1300_exact, D135 q1300_neu1.
+  - **Findings:**
+    - F24 the cond penalty (with `step1_cond_penalty_collapses.png`);
+    - F25 the rms rescaling;
+    - F26 by κ (with the new figure);
+    - F27 the penalty, F28 the 11-wide network, F29 the hedging.
+    - Pending banners on F26, F27 and F28, waiting on the small-κ runs. F20's banner is resolved.
+  - **To do:**
+    - T79, the small-κ runs;
+    - T80, start from the hand-set composition;
+    - T81, a log-eigenvalue input, and T82, the penalty at 0.3;
+    - T83, DESIGN_STEP2 (the head).
+  - Q15, Q16, Q17 and Q20 updated. The status block is dated 5 November.
+- **Phase 0 record v259** (`1793935599-7a2f`): a dated bullet, "5 November: a correction from Phase 1",
+  at the top of "Where things stand". The width correction links F28. Nothing else changed.
+  - A background agent did it: a republish needs every line of the 570 KB page read.
+- **Deck v78** (`1793935913-228f`), slides 12 to 22, numbered on from 11:
+  - 13: the highlight, its second sentence filled;
+  - 14: T73's table, matched cost plus a matched-degree card;
+  - 15: the κ figure;
+  - 16: failures by band, exact against penalty against 5 × 5 × 5;
+  - 17, new: the cond penalty, with a cropped `step1_cond_penalty_collapses.png` and the label "changed,
+    announced 5 November";
+  - 18, new: exact against rms, with step 2 as "proposed";
+  - 19, new: small κ, with a "[Results: 6 November]" slot;
+  - 20: the block form;
+  - 21, new: seed 8200's coefficient table, the 12 redundant in grey;
+  - 22: the questions. Q18 is now "agreed with Oleg" and links A30; Q17 asks which series.
+  - Results come before what changed in training, so they are shown while Michael is there; each
+    result slide names its objective.
+- **New figure:** `phase1_logm/results/step1_kappa_bands.png`, by the new tool
+  `phase1_logm/tools/step1/plot_kappa_bands.py` (reads Part A's CSV and Part C's CSV; prints its values).
+- **Where the brief and the sources differ** (the sources were followed):
+  - Composition count: Part A's file gives 637 sequences; CONTEXT and the brief say 618.
+  - Held-out values: `plateau.json` gives 832.4 / 1249.5 / 1005.4 / 990.2 for the exact runs and
+    944.2 / 982.2 / 817.4 / 687.2 for nocond. CONTEXT has 832.0 / 991.2 and 944.9 / 983.2 / 686.8.
+  - The 51 to 54% share of L_obj is in `step1_condition_number.md`, not in `step1_dense_grid.md`.
+  - Matrix products after Newton-Schulz: the file gives 34 and 31; the 3 November message quoted 36
+    and 32.
+  - λmin / l_eff: Part A's table gives 1.2 to 3.3 below κ = 1e3 (exact models). CONTEXT's 1.3 to 3.5 and
+    1.5 to 7.5 seem to come from another set.
+- **Waits on:**
+  - the small-κ results (6 November): T79, F26 to F28, slide 19;
+  - Thomas on Monday morning: the questions and a next-steps slide.
+- Labels used: T79 to T83, D123 to D135, F24 to F29, A30. Next free: T84, Q21, F30, D136, A31.
+
+## 5 November, head: the small-κ arms launched
+
+- Commit 9d4e507, pulled on the cluster. All four runs are under `STATE_NORM=exact`, loss log_ratio_exp,
+  1300 epochs, `--time=12:00:00`:
+  - arm 1, training and held-out κ < 1e3 (MAX_KAPPA=1e3): jobs 1091007 and 1091008, seeds 8000 and 8100;
+  - arm 2, the coefficient network 64 wide (MLP_BLOCK=relu_mlp_norm_hid, HID_DIM=64): jobs 1091009 and
+    1091010.
+- Hypotheses: `phase1_logm/results/step1_small_kappa.md`. Twins: `job_summary/2026-11-04/q1300_exact`.
+- No `git pull` on the cluster until all four finish.
+- When they finish:
+  - copy into `job_summary/2026-11-06/q1300_k1e3/` and `q1300_h64/` as `quadratic_e1300_exact_k1e3_seed_*`
+    and `quadratic_e1300_exact_h64_seed_*`, with index.txt;
+  - report_backbones;
+  - the head's comparison by κ band against the twins and the 2 x 6 and 5 x 5 x 5 compositions;
+  - Code's Part D on κ < 1e3.
+- Waits on: those four jobs.
+
 ## 5 November, code: the effective-interval diagnostic; the small-κ arms prepared
 
 - **Batch 1 applied by Code at Thomas's request** (a one-time exception): the six tool edits of the entry below,

@@ -87,6 +87,8 @@ def parse_args():
     parser.add_argument('--input_coeffs', type=str, default='False', help='Whether to input the previous coefficients to the model')
     parser.add_argument('--transition', type=str, default='quadratic', choices=['quadratic', 'linear'], help='quadratic: the step of phase1_logm/DESIGN_T57.md; linear: the same model with the seven new coefficients fixed at zero')
     parser.add_argument('--state_norm', type=str, default='rms', choices=['rms', 'l2', 'none', 'exact'], help='What the state is divided by after each step: its root mean square over the real eigenvalues, its 2-norm with the padding (as LinsolveBackbone), nothing, or each block by its own rms with the scale kept apart (exact: the polynomial of none, without overflow)')
+    parser.add_argument('--coeff_base', type=str, default='none', choices=['none', 'comp_2x6'], help='comp_2x6: each step adds the network output to the hand-set 2 x 6 composition, from the input lambda_min and lambda_max (src/model/logm_composition.py); the last layer starts at zero, so training starts at the composition. Needs state_norm exact or none. Only a non-default value enters the checkpoint and cache paths.')
+    parser.add_argument('--input_transform', type=str, default='none', choices=['none', 'log'], help='log: the coefficient network reads the logs of its 10 input eigenvalues. Only a non-default value enters the checkpoint and cache paths.')
     
     parser.add_argument('--finetune_step_size', type=int, default=100, help='Epochs')
     parser.add_argument('--step_size', type=int, default=100, help='Epochs')
@@ -138,6 +140,9 @@ def train_model():
     spike_tag = '' if args.spike_ratio == 0.0 else f'_spike_{args.spike_ratio}{mode_tag}'
     # the same for the condition-number filter: appended only when it is on
     spike_tag += '' if args.max_kappa is None else f'_maxkappa_{args.max_kappa:g}'
+    # and for the composition start and the log input
+    spike_tag += '' if args.coeff_base == 'none' else f'_base_{args.coeff_base}'
+    spike_tag += '' if args.input_transform == 'none' else f'_input_{args.input_transform}'
     save_dir = f"{ckpt_src_dir}/recurr_model_normalize_{args.normalize}/dtype_{args.dtype}/{args.mlp_block}/{args.input_values}/sketch_dim_{sketch_dim}/dataset_size_{args.dataset_size}_train_dim_{train_dim_str}/shift_{args.shift_ratio}{spike_tag}/iter_{T}_{args.transition}_{args.state_norm}_norm_{args.norm}_nlayers_{args.num_layers}/input_coeffs_{args.input_coeffs}/optim_{args.optim}/bs_{bs}_epochs_{num_epochs}/loss_{args.loss}/cond_eps_{args.cond_eps}_relative_{args.cond_relative}/lr_{args.lr}_schedule_{args.lr_schedule}_warmup_{args.warmup}_wd_{args.weight_decay}/input_dim_{args.input_dim}/hid_dim_{args.hid_dim}/seed_{args.seed}"
     os.makedirs(save_dir, exist_ok=True)
 
@@ -171,7 +176,9 @@ def train_model():
                        'seed': args.seed,
                        'T': T,
                        'transition': args.transition,
-                       'state_norm': args.state_norm}, _f, indent=2)
+                       'state_norm': args.state_norm,
+                       'coeff_base': args.coeff_base,
+                       'input_transform': args.input_transform}, _f, indent=2)
 
     except Exception as _e:
         print(f"WARNING: could not write provenance.json: {_e}")
@@ -202,7 +209,7 @@ def train_model():
     plot_dir = os.path.join(save_dir, 'plots')
     os.makedirs(plot_dir, exist_ok=True)
 
-    model = QuadraticBackbone(T=T, hid_dim=args.hid_dim, input_dim=args.input_dim, mlp_block=args.mlp_block, transition=args.transition, state_norm=args.state_norm).to(device=device, dtype=model_dtype)
+    model = QuadraticBackbone(T=T, hid_dim=args.hid_dim, input_dim=args.input_dim, mlp_block=args.mlp_block, transition=args.transition, state_norm=args.state_norm, coeff_base=args.coeff_base, input_transform=args.input_transform).to(device=device, dtype=model_dtype)
     print(model)
     if last_ckpt is not None and continue_flag:
         model.load_state_dict(last_ckpt['model_state_dict'], strict=False)

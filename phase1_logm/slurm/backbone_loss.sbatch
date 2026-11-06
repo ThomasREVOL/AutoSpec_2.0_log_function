@@ -28,7 +28,10 @@ export BACKBONE_LAYERS=10 BACKBONE_LR=0.0005
 # the coefficient network; both are empty or 16 by default, which leaves every name below as it was
 export MAX_KAPPA=${MAX_KAPPA:-} HID_DIM=${HID_DIM:-16}
 ARM=${MAX_KAPPA:+_k${MAX_KAPPA}}; [ "$HID_DIM" != 16 ] && ARM=${ARM}_h${HID_DIM}
-echo "########## ${TR} arm, seed ${BS}, ${BACKBONE_EPOCHS} epochs, loss ${BACKBONE_LOSS}, max kappa ${MAX_KAPPA:-none}, hid_dim ${HID_DIM} ##########"
+# the composition start and the log input (sessions/tasks/2026-11-05_composition_start.md), none by default
+export COEFF_BASE=${COEFF_BASE:-none} INPUT_TRANSFORM=${INPUT_TRANSFORM:-none}
+[ "$COEFF_BASE" != none ] && ARM=${ARM}_${COEFF_BASE}; [ "$INPUT_TRANSFORM" != none ] && ARM=${ARM}_in${INPUT_TRANSFORM}
+echo "########## ${TR} arm, seed ${BS}, ${BACKBONE_EPOCHS} epochs, loss ${BACKBONE_LOSS}, max kappa ${MAX_KAPPA:-none}, hid_dim ${HID_DIM}, coeff base ${COEFF_BASE}, input ${INPUT_TRANSFORM} ##########"
 
 # its own spectra cache: the cache file name has no seed, and several jobs run at once
 export DATA_DIR=../data/logm_runs/${TR}_${STATE_NORM}${ARM}_e${BACKBONE_EPOCHS}_${BACKBONE_LOSS}_seed_${BS}
@@ -37,6 +40,7 @@ rm -rf "data/logm_runs/${TR}_${STATE_NORM}${ARM}_e${BACKBONE_EPOCHS}_${BACKBONE_
 bash ./src/scripts/train_logm_backbone.sh
 
 SHIFT=shift_0.0${MAX_KAPPA:+_maxkappa_*}
+[ "$COEFF_BASE" != none ] && SHIFT=${SHIFT}_base_${COEFF_BASE}; [ "$INPUT_TRANSFORM" != none ] && SHIFT=${SHIFT}_input_${INPUT_TRANSFORM}
 RUN=$(dirname "$(find checkpoints/randnla/logm_backbone -path "*/${SHIFT}/*" -path "*iter_10_${TR}_${STATE_NORM}_*" -path "*_epochs_${BACKBONE_EPOCHS}/*" -path "*/loss_${BACKBONE_LOSS}/*" -path "*/hid_dim_${HID_DIM}/*" -path "*/seed_${BS}/*" -name stdout.log | head -1)")
 grep "^Plateau" "$RUN/stdout.log"
 python phase1_logm/tools/report_backbones.py --check "$RUN"

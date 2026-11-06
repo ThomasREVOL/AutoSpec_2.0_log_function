@@ -38,6 +38,8 @@ state_norm="${STATE_NORM:-rms}"
 data_dir="${DATA_DIR:-../data/randnla/linsolve_train_datasets}"
 hid_dim="${HID_DIM:-16}"
 max_kappa="${MAX_KAPPA:-}"     # empty: no condition-number filter
+coeff_base="${COEFF_BASE:-none}"             # comp_2x6: start at the 2 x 6 composition
+input_transform="${INPUT_TRANSFORM:-none}"   # log: the network reads the logs of the eigenvalues
 
 wd=0.01
 
@@ -77,4 +79,6 @@ python ./train_logm_backbone.py \
     --cond_relative ${cond_relative} \
     --transition ${transition} \
     --state_norm ${state_norm} \
+    --coeff_base ${coeff_base} \
+    --input_transform ${input_transform} \
     --data_dir ${data_dir} ${max_kappa:+--max_kappa ${max_kappa}}

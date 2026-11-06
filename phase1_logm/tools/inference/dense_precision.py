@@ -77,7 +77,10 @@ def load_model(path, state_norm):
     else:
         mlp_block, hid_dim = 'relu_mlp_norm_hid', first.shape[0]
     transition = 'linear' if os.path.basename(path).startswith('linear') else 'quadratic'
-    model = QuadraticBackbone(T=T, hid_dim=hid_dim, input_dim=input_dim, mlp_block=mlp_block, transition=transition, state_norm=state_norm)
+    # the composition start and the log input are buffers named <option>_<value>, absent from older checkpoints
+    option = lambda name: next((k[len(name) + 1:] for k in sd if k.startswith(name + '_')), 'none')  # noqa: E731
+    model = QuadraticBackbone(T=T, hid_dim=hid_dim, input_dim=input_dim, mlp_block=mlp_block, transition=transition, state_norm=state_norm,
+                              coeff_base=option('coeff_base'), input_transform=option('input_transform'))
     model.load_state_dict(sd)
     return model.double().eval(), transition
 

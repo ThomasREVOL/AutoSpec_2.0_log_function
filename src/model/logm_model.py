@@ -2,6 +2,7 @@ import torch
 import torch.nn as nn
 
 from .model import mlp_block_dict
+from .logm_composition import composition_2x6
 
 # Coefficients of one step (phase1_logm/DESIGN_T57.md, section 2): 0 to 5 as in LinsolveBackbone,
 # then the weights of the product's two factors, L on (I, p1, p2, p3) and R on (I, p2, p3).
@@ -104,28 +105,44 @@ def run_recurrence(A, coeffs_list, state_norm='rms', normalize=True, mask=None):
 
 
 class QuadraticBackbone(nn.Module):
-    def __init__(self, T, hid_dim=64, input_dim=5, mlp_block='relu_mlp_norm', transition='quadratic', state_norm='rms'):
+    def __init__(self, T, hid_dim=64, input_dim=5, mlp_block='relu_mlp_norm', transition='quadratic', state_norm='rms',
+                 coeff_base='none', input_transform='none'):
         """
         LinsolveBackbone's recurrence plus one rank-one product per step (phase1_logm/DESIGN_T57.md).
         One coefficient network per step. transition='linear' fixes the seven new coefficients at
         zero, which gives LinsolveBackbone's step. state_norm='exact' gives the polynomial of 'none'
         without its overflow (run_exact).
+        coeff_base='comp_2x6': each step's coefficients are the hand-set 2 x 6 composition's for the
+        input's lambda_min and lambda_max (logm_composition.py) plus the network's output, whose last
+        layer starts at zero, so the model starts as the composition. input_transform='log': the
+        network reads the logs of the 10 input eigenvalues (the 1 is kept). An option that is on is
+        also a buffer of the state dict, so that a checkpoint says how to rebuild its model.
         """
         super(QuadraticBackbone, self).__init__()
         assert mlp_block in ('relu_mlp_norm', 'relu_mlp_norm_hid', 'linear_norm'), "the block must output num_coeffs + 1 values"
         assert transition in ('quadratic', 'linear')
         assert state_norm in ('rms', 'l2', 'none', 'exact')
+        assert coeff_base in ('none', 'comp_2x6') and input_transform in ('none', 'log')
+        assert coeff_base == 'none' or (transition == 'quadratic' and state_norm in ('exact', 'none') and T % 2 == 0), \
+            "the composition needs the quadratic step, the unrescaled polynomial (exact or none) and an even T"
         self.T = T
         self.input_dim = input_dim
         self.transition = transition
         self.state_norm = state_norm
+        self.coeff_base = coeff_base
+        self.input_transform = input_transform
         self.state_dim = input_dim * 2 + 1
         self.iterative_mlps = nn.ModuleList([mlp_block_dict[mlp_block](self.state_dim, hid_dim, len(COEFF_NAMES) - 1) for _ in range(T)])
-        # the new coefficients start at zero, so the model starts as a linear one
+        # the new coefficients start at zero, so the model starts as a linear one; with a base, every
+        # coefficient does, so the model starts as the base
+        first = 0 if coeff_base != 'none' else NUM_LINEAR
         with torch.no_grad():
             for mlp in self.iterative_mlps:
-                mlp.mlp[-1].weight[NUM_LINEAR:].zero_()
-                mlp.mlp[-1].bias[NUM_LINEAR:].zero_()
+                mlp.mlp[-1].weight[first:].zero_()
+                mlp.mlp[-1].bias[first:].zero_()
+        for option, value in (('coeff_base', coeff_base), ('input_transform', input_transform)):
+            if value != 'none':
+                self.register_buffer(f'{option}_{value}', torch.ones(()))
 
     def forward(self, A, model_input=None, coeff_only=False, actual_iters=None, normalize=True, mask=None):
         """
@@ -135,11 +152,21 @@ class QuadraticBackbone(nn.Module):
         num_iters = actual_iters if actual_iters is not None else self.T
         input_x = model_input if model_input is not None else A
         ones = torch.ones(A.shape[0], 1, device=A.device, dtype=A.dtype)
-        input = torch.cat([input_x[:, :self.input_dim], input_x[:, -self.input_dim:], ones], dim=1)
+        x10 = torch.cat([input_x[:, :self.input_dim], input_x[:, -self.input_dim:]], dim=1)
+        if self.input_transform == 'log':
+            input = torch.cat([torch.log(x10.clamp_min(torch.finfo(x10.dtype).tiny)), ones], dim=1)
+        else:
+            input = torch.cat([x10, ones], dim=1)
+        if self.coeff_base == 'comp_2x6':
+            # from the input's extreme eigenvalues, computed in float64
+            lo, hi = x10.min(dim=1, keepdim=True).values, x10.max(dim=1, keepdim=True).values
+            base = [c.to(A.dtype) for c in composition_2x6(lo.double(), hi.double(), self.T)]
 
         coeffs_list = []
         for t in range(num_iters):
             coeffs = self.iterative_mlps[t](input)
+            if self.coeff_base != 'none':
+                coeffs = coeffs + base[t]
             if self.transition == 'linear':
                 coeffs = torch.cat([coeffs[:, :NUM_LINEAR], torch.zeros_like(coeffs[:, NUM_LINEAR:])], dim=1)
             coeffs_list.append(coeffs)
