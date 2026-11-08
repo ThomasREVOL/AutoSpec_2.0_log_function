@@ -16,7 +16,7 @@ Shenghao Yang and Michael Mahoney (supervisors), Zihang Liu (AutoSpec's author).
 
 - The plan and the decisions: https://claude.ai/artifact/6KmoHibPSvY2QXYSN6gZcH (Claude Docs).
 - The Phase 1 worklist (to-do items, questions, findings, done, meeting notes):
-  https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T84, Q21, F31, D138, A31.
+  https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T87, Q22, F35, D146, A32.
 - The Phase 0 record (everything up to 26 October): https://claude.ai/artifact/FDWSX7CJSGStZjFeczjrFx.
   Labels are never reused across the two pages.
 - Meeting transcripts and papers live outside the repository, in `../autospec_dev/Docs/`.
@@ -345,6 +345,15 @@ Quadratic result (4 November, `job_summary/2026-11-03/q1300_nocond/`):
         matrices, while 2 x 6 passes them all. Neither the weighting (L_obj already puts about half its
         weight there), nor competition with large κ (arm 1), nor capacity (arm 2) explains it.
       - What remains is the training path from the linear start (H2).
+      - Code's section in `step1_small_kappa.md` (5 November night) adds Part D below κ = 1e3, dimension
+        1000. The scores agree with the head's: from 1e2 to 3e2, arm 1 116 / 100, arm 2 80 / 75, twins 66 / 75,
+        2 x 6 149.
+      - **Hedging comes with training on large κ, not with width.** Arm 1's λmin / l_eff, against the twins':
+        - 1.00 and 1.01 from 3e2 to 1e3 (twins 2.19 and 3.02);
+        - 1.41 and 1.13 from 1e2 to 3e2 (twins 2.02 and 3.55).
+        Arm 2 hedges like the twins. Unhedged, arm 1's polynomial is still worth only Chebyshev degree 24 to 28
+        below 1e2 and 42 to 49 from 1e2 to 3e2 (2 x 6: 63). A possible link with the flat regions: a
+        polynomial built for a wider interval tolerates coefficient errors better.
       - **The linear arm also weakens at small κ** (head, `linear_small_kappa.py`, the two `l1300_nocond`
         models). Against Chebyshev of degree 12 with the score's normalized residual 2ε/(1 + ε), which gives
         CONTEXT's 14.2, it reaches:
@@ -426,6 +435,340 @@ Quadratic result (4 November, `job_summary/2026-11-03/q1300_nocond/`):
         - **penalty at weight 0.3** (T82), seeds 8000 and 8100. Hypothesis: most of w = 1's gain from 1e2 to
           1e3, with less loss at large κ (w = 1 lost 15 to 31% from 3e4 to 1e5 on 3 of 4 seeds); below 1e2
           still 100% failures.
+    - Launched (commit 32f8ce9), all `--time=12:00:00`:
+      - B, log input: jobs 1091314 to 1091317, seeds 8000 to 8300;
+      - linear arm with log input: 1091318 and 1091319, seeds 6000 and 7000;
+      - w = 0.3: 1091320 and 1091321, seeds 8000 and 8100.
+    - **Night result (6 November; `job_summary/2026-11-06/q1300_inlog`, `l1300_inlog`, `q1300_neu03`)**. Head's
+      quick check: `night_runs.py`, on Part A's draw and fresh κ < 1e3 sets at sizes 100 and 1000. Code's full
+      evaluation is pending. 8 of 8 usable, no collapse in the plateau.
+      - **The log input is the largest gain since dropping the cond penalty.**
+        - Trainer held-out 1830.9, 1683.1, 1509.9 and 1181.5, against the twins' 832.4, 1249.5, 1005.4 and
+          990.2: +120, +35, +50 and +19%.
+        - Part A means 1797, 1572, 1446 and 1230, all above 5 x 5 x 5 (1094).
+        - By band on Part A's draw:
+          - κ 1e3 to 1e4: 1008, 810, 897 and 802, about 5 x 5 x 5's 1016 (the twins: 325 to 720);
+          - 1e4 to 3e4: 1811 to 2748 (twins 1270 to 1434);
+          - 3e4 to 1e5: 3009 to 5108 (twins 2873 to 3641; 5 x 5 x 5: 1477).
+        - Small κ, dimension 1000, fresh set:
+          - 1e2 to 3e2: 94, 88, 84 and 80, against 66, 76, 63 and 69 (+16 to +40%; 2 x 6: 149);
+          - 3e2 to 1e3: 252, 233, 226 and 210, against 170, 221, 132 and 156 (2 x 6: 231; two seeds above it).
+        - Worse than the floored series: 22.5 to 25.6% of that κ < 1e3 set, against 26.4 to 47.5%; on Part
+          A, 1.6 to 1.7% against 1.9 to 4.4%. The seeds are much more alike on failures.
+        - B's hypothesis (large κ improves) holds. Small κ improves moderately but stays below 2 x 6 from
+          1e2 to 3e2. Hedging and Part D are with Code.
+        - Code's Part D (10,240 per set), B against its twin, dimension 1000:
+          - worse than the floored series on 2.32 to 2.69%, against 2.79 to 4.57%; training sizes 9.9 to
+            11.5%, against 12.6 to 17.5%; no residual above 1;
+          - by band: below 1e2, 100% for every model; from 1e2 to 3e2, 63 to 81% against 86 to 100%; from 3e2
+            to 1e3, 0% against 0 to 20.8%; above 1e3, 0.
+          - Better in every band up to 3e4 on all four seeds.
+          - From 3e4 to 1e5: +74, +40, +14 and -4% against the twins (Code's correction: only 8300 is
+            lower). From 1e5 to 1e6 (6 matrices), 8200 and 8300 are lower.
+        - **Robustness at the edge (Code, Parts C and F).** Residual at least 1 at the eigenvalues, per 640,
+          B against its twin (seeds 8000, 8100, 8200, 8300), on spectra of dimension 1000 mapped to:
+          - κ = 3e5: 0/37, 5/0, 4/0, 10/1;
+          - κ = 1e6: 2/60, 29/0, 79/1, 91/5.
+          - On natural spectra, B has at most 1 per set; Part D shows none in 20,480 matrices.
+          - The failures sit at residual 1: x P(x) ≈ 0 at the top of the spectrum, as before.
+          - Part C at natural 1e6: 9.5, 9.9, 6.5 and 4.8 times 5 x 3, against 4.7, 8.2, 6.1 and 7.3.
+          - Mapped dimension 1000 at κ ≥ 3e5 is a size-κ pair the training never shows. Code reads it as a
+            seed property. The head notes a possible input mechanism: in log, an unseen λmin is far outside the
+            training range and the ReLU network extrapolates linearly, while in raw input it sits near 0 like
+            every large-κ λmin. Four seeds cannot settle it.
+        - Effective interval (Code): the hedging largely goes above 1e4 (λmin / l_eff 1.15 to 1.33, against 1.48
+          to 7.47; Chebyshev-equivalent degree 152 to 194, against 128 to 133). It is smaller below 1e3 on most
+          seeds.
+        - Results files: `step1_composition_start.md` ("Results for B") and `step1_linear_log_and_neu03.md`.
+          Code's tools reseed the generator for Part A's draw (`condition_number.part_a_draw`).
+          - Code's prediction (small κ within the seed spread) is refuted from 1e2 to 1e3.
+        - Code's Part D for w = 0.3: 2.21 and 2.24% at dimension 1000, against exact 3.27 and 2.79%; 0% from
+          3e2 to 1e3; no large-κ loss.
+        - Code's linear-log check agrees with the head's: below 1e2 it does not exceed 95%.
+      - **The linear arm with the log input: no change, hypothesis refuted.**
+        - Held-out 14.03 and 13.96, against 14.13 and 14.04.
+        - Share of Chebyshev 12 below κ = 30: 60 to 72%, against 63 to 71%; from 30 to 1e2, 88 to 95%,
+          against 85 to 92%.
+        - So the input format is not what holds the linear arm back at small κ.
+      - **w = 0.3 keeps w = 1's small-κ gain without its large-κ loss (2 seeds); hypothesis holds.**
+        - Large κ (3e4 to 1e5): 3020 and 3698, against exact 2873 and 3641 and w = 1's 3190 and 2501.
+        - From 1e2 to 3e2: 99 and 98, against exact 66 and 76 and w = 1's 87 and 93.
+        - Failures on the κ < 1e3 set: 20.3 and 21.3%, against exact 32.4 and 26.4% and w = 1's 32.4 and
+          22.1%.
+      - Reproducibility note: `generate_linsolve` draws from a module-level generator, which
+        `torch.manual_seed` does not reset. So `test_spectra(0)` is "Part A's draw" only as the first draw
+        in a fresh process. The head's linear Part A table of 5 November used a later draw.
+    - **Decision (Thomas, 6 November): the log input is the standard configuration for now.** Quadratic
+      arm, exact, log_ratio_exp, `INPUT_TRANSFORM=log`. The edge limitation is recorded, and a Slack message
+      to Oleg and Shenghao asking their opinion is drafted (head). Worklist D141.
+      - Records' figure (`step1_kappa_bands_inlog.png`) shows the gain fading beyond κ = 1e5. On natural
+        spectra the log input's median is slightly below the raw input's at 1e5 and 3e5 (6437 against 6596,
+        9677 against 10290), and above it at 1e6.
+    - Launched by Thomas on 6 November and finished the same day: log input plus penalty 0.3, seeds 8000 to
+      8300, paired with `q1300_inlog`; to be copied to `job_summary/2026-11-06/q1300_inlog_neu03`. Hypothesis
+      (head, before the results): failures fall below the log input's 2.3 to 2.7% (dimension 1000), large κ
+      kept; the edge behaviour is unknown.
+      - Result (head's quick check, `combo_runs.py`; jobs 1092614 to 1092617). Code's full evaluation, with
+        the edge, is pending.
+      - **Seed 8100 never learned, yet the rule calls it usable.** Its held-out score sits at 6 to 7 from
+        about epoch 100 to the end, below Chebyshev 10's 12, and it fails against the series on 100% of
+        matrices. D114's rule only looks for collapses below 0, so it passes. Its twins learned normally:
+        log input without the penalty (1572), and raw input with w = 0.3 (1042).
+        - **A hole in the usability rule:** a run that never takes off counts as usable. To decide
+          (Thomas): add a take-off condition, for example plateau held-out above the 1024-term series'
+          102.4 for the quadratic arm.
+      - The other three seeds (8000, 8200, 8300) against their log-input twins:
+        - Part A mean 1182, 1511 and 1216, against 1797, 1446 and 1230;
+        - κ 3e4 to 1e5: 3651, 4262 and 3210, against 4990, 3655 and 3009 (-27, +17, +7%);
+        - κ 1e3 to 1e4: 625, 845 and 734, against 1008, 897 and 802.
+        - Small κ, fresh dimension-1000 set: from 1e2 to 3e2, 102, 101 and 98 against 94, 84 and 80; from 30
+          to 1e2, 38 to 40 against 30 to 34.
+        - Failures on the κ < 1e3 set: 20.3, 20.5 and 20.3%, against 22.5, 23.8 and 25.6%. From 1e2 to 3e2,
+          53% against 63 to 79%. Below 1e2, still 100%.
+        - On Part A: 1.6%, against 1.6 to 1.7%.
+      - Reading: a small further gain at small κ, the seeds very alike on failures, and large κ mixed. One
+        seed in four failed to learn. The head recommends not adopting w = 0.3 with the log input for now.
+      - Code's Part D (10,240 per set), over the three that learned:
+        - failures 2.14 to 2.22% at dimension 1000, against 2.32 to 2.69% for the log input alone, the same
+          level as w = 0.3 alone; so the head's hypothesis holds;
+        - from 1e2 to 3e2, 54 to 58% against 63 to 81%; below 1e2 still 100%; training sizes 8.6 to 9.2%;
+        - large κ: seed 8000 -27 to -39% from 1e3 up; the other two about equal or better.
+        - **The penalty removes the log input's edge failures** (Part F). Residual at least 1, per 640,
+          seeds 8000, 8200 and 8300, against the log input alone:
+          - mapped to κ = 1e6: 0, 0, 0 against 2, 79, 91;
+          - mapped to 3e5: 0, 0, 0 against 0, 4, 10;
+          - natural: at most 1 per set.
+          - Part C at mapped 1e6: 8.3, 8.4 and 6.2 times 5 x 3, against 9.5, 5.8 and 3.6.
+          - A plausible reason: at large κ the floored series' log is about -1e-3, so a residual near 1
+            costs the full penalty. Training thus guards against the failure that shows at the edge.
+        - Results file: `step1_log_input_neu03.md`.
+        - Head's revised reading: over the three that learned, log input plus w = 0.3 has fewer failures, a
+          clean edge, and large κ kept on 2 of 3 seeds. The open cost is reliability (one run in four never
+          took off). If a rerun shows that was chance, it is the better standard configuration.
+      - **Why seed 8100 never took off: the investigation** (Thomas, 6 November, before 24 hours offline;
+        `sessions/tasks/2026-11-06_stuck_seed.md`).
+        - Ruled out by the head (`dead_units.py`): the stuck network is neither dead nor input-independent. It
+          has 1 to 8 dead hidden units of 11 per step, against 4 to 10 in healthy runs, and its coefficients
+          vary across matrices like theirs. It sits at a bad polynomial, about Chebyshev degree 8: it never
+          learned to compose.
+        - Candidate causes: a fragile escape from the low stage every run passes through (seed 8100 is a
+          hard start; D116's seed 6000 is a precedent); the penalty deepening the trap; the guard L_reg
+          dominating there.
+        - Code, locally: escape tests from the stuck checkpoint (penalty off, guard off, noise), and a
+          gradient replay of the twins' first epochs.
+        - Cluster, launched by Thomas on 6 November (commit 32f8ce9, `--time=12:00:00`):
+          - 1093045: combined seed 8100 again (determinism);
+          - combined, seeds 8400 to 8900: 1093046, 1093048, 1093050, 1093052, 1093054 and 1093056;
+          - log input alone on the same seeds: 1093047, 1093049, 1093051, 1093053, 1093055 and 1093057.
+          About 18 hours in total. No `git pull` on the cluster until all 13 finish.
+        - Code's hypotheses are in `step1_stuck_seed.md`. Its prediction: the escape test with the penalty
+          off escapes and the unchanged loss does not (cause 2), because at ρ ≈ 0 the penalty pulls hardest
+          at large κ, against L_obj's pull at small κ.
+        - Thomas: the take-off condition waits on the outcome. If it was bad luck, apply it; if not,
+          understand and fix the cause first, or find a new rule.
+        - Code's P1(a), first observation: the stuck point reproduces locally (held-out 6.93, residual 0.975).
+          - At the stuck point, the gradients of L_obj, L_reg and the penalty are almost parallel (cosines 0.88
+            to 1.00 at most steps).
+          - The penalty is about a fifth of the others.
+          - The norm before clipping is 4 to 160, so every step is clipped.
+          - So the terms do not pull against each other there, which counts against Code's "cancelling pulls"
+            guess.
+          - Head's note: a steady, steep gradient with no progress suggests a narrow valley whose steep
+            direction dominates, which fits the sharpness of F31. P1(b) (penalty off) and P1(d) (larger steps)
+            will test it.
+        - P1 (a) to (c) done (Code, `step1_stuck_seed.md`, "Results"; 6 November): none escapes in 30 epochs at lr
+          5e-4. Held-out at epoch 29: (a) same loss 6.90, (b) penalty off 5.24, (c) guard off 6.45 (best of the 30
+          epochs: 7.09, 7.17, 7.16). Residual 0.975 to 0.980 throughout. (The head's first read, 6.84, 7.00 and
+          7.03, was the epoch-28 entry of eval_stats.npy, which omits the last evaluation.)
+          - (b) refutes Code's prediction: the penalty does not hold the model at the stuck point. It may still
+            have pushed it there during start-up (P2 tests that).
+          - Gradients (120 logged steps per run): every step clipped, norm before clipping 3.3 to 222, median about
+            50. The term cosines rise from about 0.45 at the start to 0.99 or more within a few epochs. In (a) the
+            norms grow from 2.9, 0.70 and 0.36 (L_obj, L_reg, penalty) to 61, 59 and 13, while the loss only goes
+            from 1.069 to 1.060. A steep, consistent direction with no progress: a narrow valley or a wall, not
+            cancelling pulls.
+          - Caveat in (c): its logged L_obj gradient includes the penalty; the training loss itself is right.
+          - (d) (lr 2e-3, 1% noise) and (e) (lr 5e-5, 1e-5): no escape after 3 to 5 epochs of a first, parallel
+            launch (at 1e-5 the score frozen at 7.22, the loss at 1.047). Run in parallel on the 4 GB GPU they took 8
+            to 13 min per epoch, against 0.5 for (a) alone, so Code restarted them one after another (about 20:30),
+            followed by P2.
+          - (d) done (head's read, 7 November): no escape either, held-out 6.32 at epoch 29, best 7.04. So larger
+            steps with 1% weight noise do not free it. (e) and P2 were stalled overnight (the laptop apparently
+            slept) and resumed on 7 November afternoon.
+        - **The 13 cluster runs (7 November, `job_summary/2026-11-07/q1300_inlog_neu03` and `q1300_inlog`;
+          head's quick checks `rerun_identity.py`, `takeoff_epochs.py`, `n7_runs.py`, scratch).** All COMPLETED.
+          - **Training is deterministic** (worklist F33). The rerun of combined seed 8100 is identical to the first run, bit for
+            bit: the same 1300 held-out scores, the same plateau model (weight difference 0.0), plateau median
+            7.2289. So rerunning a seed tests nothing, and "bad luck" can only mean a bad seed (starting network,
+            training spectra, batch order), not GPU noise. Code's "GPU nondeterminism gives a new path" is refuted.
+          - **Reliability.** The 12 new runs all took off (plateau median 989 to 1917). Over seeds 8000 to 8900:
+            combined 9 of 10 took off, log input alone 10 of 10. Code's threshold for blaming the penalty (2 or more
+            stuck in the combined arm) is not met; 1 in 10 against 0 in 10 cannot separate the arms.
+          - **The stuck run is the end of a broad spread, not an isolated accident.** First epoch with the held-out
+            score above 12 and staying there 10 epochs:
+            - most runs 9 to 50;
+            - slow: combined 8800 (84) and 8900 (110), alone 8000 (72), 8100 (90) and 8900 (80, back to 10 at
+              epoch 150);
+            - alone 8600 collapsed repeatedly until epoch 314, and ends the weakest model;
+            - seed 8100 is slow in every configuration: exact 79, w = 0.3 alone 93, log input alone 90 (raw input
+              with w = 1: 21).
+            - Combined 8900 was at 6.9 at epoch 50 and 20 at epoch 100, about where 8100 was (4.9 and 6.7), and
+              escaped by epoch 130.
+          - **Quality, paired by seed** (Part A's draw; fresh κ < 1e3 set at dimension 1000, seed 1777). Medians
+            over seeds, alone (10) against combined (9 that learned):
+            - Part A by band (below 1e2, 1e2 to 3e2, 3e2 to 1e3, 1e3 to 1e4, 1e4 to 3e4, 3e4 to 1e5): 30, 89, 229,
+              923, 2311, 4482 against 36, 101, 220, 845, 2209, 3759;
+            - failures against the floored series on Part A: 1.6 to 2.7% against 1.6 to 1.7%;
+            - on the κ < 1e3 set: 19.1 to 32.8% (median 22.0) against 18.8 to 20.5% (median 19.1); from 1e2 to 3e2,
+              median 57.7% against 41.8%; below 1e2 every model fails every matrix.
+            - So the penalty buys fewer failures at small κ and more alike seeds, for 4 to 16% less above 1e3.
+          - Head's verdict for Thomas's rule: not only bad luck. The outcome is fixed by the seed. Every run must
+            leave a low stage, the time it takes varies from 9 to over 300 epochs, and about 1 log-input run in 20
+            never leaves. The take-off condition detects that; it does not fix it. The cause is what P1 (e) and P2
+            should explain.
+          - Code's full evaluation (Part D, the edge) of the 12 new runs: requested 7 November, after (e) and P2.
+        - **P1 (d) and (e) at 5e-5 (Code, 7 November): no escape.**
+          - (d), lr 2e-3 plus 1% noise: knocked to 6.06 (gradient norm 1391 at step 1), then back to 6.3 to 6.9.
+          - (e) 5e-5: 7.08 to 7.24 throughout, loss 1.046 to 1.051. The median gradient norm falls to 23 (49 in
+            (a)), as the valley picture predicted, but the model does not get out. (e) 1e-5 still running, then P2.
+          - Code's note: with Adam, clipping to norm 1 barely changes the update (Adam divides by the gradient's
+            running size). So "every step clipped" means a large gradient, not truncated steps.
+          - So from the stuck point neither larger nor smaller steps, noise, a fresh optimizer, nor removing the
+            penalty or the guard frees it in 30 epochs: it behaves like a real local minimum. That says nothing yet
+            about whether a different start-up schedule would have avoided it (P1 starts from epoch 1300).
+        - **Start-up of all 20 log-input runs (Code, `takeoff_summary.py`; take-off epochs agree with the
+          head's).**
+          - Paired by seed, the combined run takes off later on 6 seeds, earlier on 3, tied on 1 (sign test p about
+            0.5; medians 40 and 44 epochs). A lean, not a separation.
+          - 10 of 20 runs spend 30 or more epochs in the low stage. All leave during the warm-up (the first 130
+            epochs) except alone 8600 (repeated collapses, 314) and the stuck run.
+          - Seed 8900 is a near miss in both arms: from epoch 20 to 50 both sit at 4 to 7 with the stuck run's L_reg
+            (0.6 to 0.8) and penalty (0.27 to 0.29), but they climb about 1 point per 5 epochs from epoch 40, where
+            the stuck run levels at 6.7 by epoch 80. The two 8900 runs track each other, so the slowness belongs to
+            the seed. Alone 8100 sat at the stuck level (5.3 to 7.7) from epoch 40 to 80 and left within 20 epochs.
+        - **P1 and P2 finished (Code, 7 November; `step1_stuck_seed.md`, "Reading").**
+          - (e) 1e-5: frozen at 7.21 to 7.24. The median gradient norm falls with the learning rate (49, 23 and 7.8
+            at 5e-4, 5e-5 and 1e-5), but the model does not move along the valley. **Thomas's smaller-steps idea is
+            refuted as a way out.** No P1 variant escapes: the stuck point is a real minimum, or a region training
+            cannot leave, with or without the penalty or the guard.
+          - **P2: the entry is chaotic.** The local replay does not reproduce the cluster: the locally generated
+            spectra differ in the fifth digit (step-0 objective 6.852805 against 6.853046), and the outcome reverses.
+            The local combined replay is above 12 from epoch 15 (16.5 at epoch 39), while the local log-input-alone
+            replay is still at 3.2 at epoch 40 (its cluster twin left at about 90). The twins' weights separate
+            smoothly (0.09% at epoch 1, 2.4% at 10, 12% at 40).
+          - Code's P2 prediction is refuted: the penalty's gradient is at least half of L_reg's on only 7% of steps,
+            and opposes L_obj on only 22% (but this describes a run that escaped).
+          - **Verdict (Code and head): cause 1, bad luck in a precise sense** (worklist F34; the investigation is
+            D143). The trap is real once entered, and
+            whether a run enters it is decided by differences as small as the fifth digit of the training spectra.
+            Rate: 1 in 20 log-input runs (1 in 10 with the penalty, 0 in 10 without; not separable). The penalty
+            neither holds the model there ((b)) nor visibly raises the rate. This is the branch of Thomas's rule
+            where the take-off condition applies.
+          - Head's choice of follow-up: continue the local log-input-alone replay to about epoch 200, after Parts D,
+            C and F. If it sticks, the trap exists without the penalty. The replay with the cluster's spectra folder
+            is skipped: it would only show which numerical difference flips the outcome.
+            - Queued by Code to start after Parts D, C and F. It reruns from the start with the trainer's schedule
+              (no optimizer state was saved at epoch 40) on the same local spectra, stopping at epoch 200. Its first
+              40 epochs also check local determinism against the earlier replay.
+            - **Result (Code, 7 November; `step1_stuck_seed.md`, the subsection before "Reading"): it takes off at
+              epoch 125, so it does not show a trap without the penalty.**
+              - Its first 40 epochs are identical to the earlier replay's, so local training is deterministic too.
+              - It spends 98 epochs in the low stage (4 collapses, all before epoch 40): 7.0 at epoch 80, 12.7 at 100,
+                erratic from 0.8 to 67 between 105 and 124, then 101 at 130, 195 at 170 and 221 at 195.
+              - It is still erratic near the peak lr (6 of epochs 150 to 199 below 12, none below 0). The cluster's
+                runs without the penalty look the same there, so this is normal turbulence, not a relapse.
+              - Both local runs of seed 8100 escaped, with and without the penalty. Counts: without the penalty, 0
+                stuck of 11 runs (10 on the cluster, this one); with it, 1 of 11.
+              - These counts cannot separate the two arms, so whether the trap exists without the penalty stays open.
+                Nothing contradicts cause 1.
+        - **Decision (Thomas, 7 November): the take-off condition is applied** (worklist D145, answering Q21, now
+          A31). For the quadratic arm, a run is usable
+          only if, besides having no collapse in its plateau, its plateau median model scores above Chebyshev of degree
+          10 on the held-out half (about 12). The linear arm is unchanged. Briefed to Code as one batch of before/after
+          edits (`plateau.py`, the trainer's plateau.json, `report_backbones.py`), with a rejudging of every quadratic
+          run (expected: only combined seed 8100 changes).
+          - Built by Code (7 November): `sessions/tasks/2026-11-07_takeoff_edits.md` (19 before/after edits, with
+            Thomas) and `src/test/test_plateau_takeoff.py` (11 tests).
+            - The line is the run's own Chebyshev of degree 10 on the held-out half, the same matrices as
+              median_held_out. The trainer now logs it as "Take-off line" and writes takeoff_line / took_off in
+              plateau.json. Older logs only have the selection-half value (11.94 to 11.99; 11.24 for the κ < 1e3 arm),
+              which `report_backbones.py` uses for them.
+            - Rejudging (81 quadratic runs, 23 linear): only combined 8100 changes, both copies, to not usable (no
+              take-off). Seed 6000 at 1300 (D116) now shows both reasons. Every other quadratic median is above 100.
+            - The head checked the trainer edit against the code: the line uses the same normalization as the held-out
+              score.
+            - Part 2, optional: a WARMUP variable in the launcher and `backbone_loss.sbatch`, default 0.1. Code
+              recommends WARMUP=0.001 for a test without the warm-up: one epoch at lr 0, then the peak, with the same
+              cosine. 0.0 would also change the end of the schedule (an absolute eta_min of 1e-5). DATA_DIR gains
+              `_w<value>`.
+            - Applied by Code at Thomas's request, this once (7 November evening), parts 1 and 2. 47 of 47 tests pass.
+              The rejudging on the real files is unchanged.
+        - **The no-warm-up test (Thomas, 7 November; launch tonight).**
+          - Runs: log input alone, exact, log_ratio_exp, 1300 epochs, WARMUP=0.001, seeds 8000 to 8900. They are paired
+            with `q1300_inlog` (2026-11-06 for 8000 to 8300, 2026-11-07 for 8400 to 8900). The launch must set
+            STATE_NORM=exact and BACKBONE_LOSS explicitly.
+          - Hypotheses: `phase1_logm/results/step1_warmup.md`.
+            - Head: most seeds take off sooner, and fewer runs spend 30 or more epochs in the low stage (today 10 of
+              20). Quality stays within the seed spread. Early collapses are the possible cost.
+            - Code: sooner on at least 8 of 10 seeds (a sign test needs 9 for p < 0.05); median take-off below 25
+              epochs, against 43.5; at most 2 of 10 with 30 or more low-stage epochs, against 5; more early collapses on
+              6 of 10 or more.
+          - It cannot test the 1-in-20 trap rate.
+        - **Code's Parts D, C and F on the 12 new runs (7 November; `step1_log_input_neu03.md`, "Replication on
+          seeds 8400 to 8900"; tables `job_summary/2026-11-07/paired_eval_n7.md`, tool `paired_eval.py`): the
+          penalty's clean edge does not replicate.**
+          - Edge, residual of at least 1 per 640 at mapped κ = 1e6, seeds 8400 to 8900: combined 0, 32, 2, 51, 0 and
+            11; alone 0, 51, 36, 24, 36 and 0. At mapped 3e5: combined only 8700 (11); alone 8700 (6) and 8800 (5).
+            Natural spectra: at most 2 per set.
+          - Over the 9 pairs that learned (with seeds 8000, 8200, 8300): combined fails at the edge on 4 of 9 seeds
+            (96 matrices), alone on 7 of 9 (319). The penalty reduces the edge failures on average but does not
+            remove them, and seed 8700 is worse with it (51 against 24). Code withdrew the 6 November reading.
+          - Part D, dimension 1000, worse than the floored series: combined 2.11 to 2.30%, alone 2.13 to 3.42%,
+            lower with the penalty on 5 of 6. From κ = 1e2 to 3e2: 52 to 62% against 53 to 100%. All failures below
+            1e3 (100% below 1e2), except one matrix of combined 8700 from 3e4 to 1e5. Training sizes: 8.4 to 9.4%
+            against 8.9 to 14.1%.
+          - Large κ (3e4 to 1e5), combined against alone: -10, -9, +23 (8600, the weak alone run), -15, -8 and -13%.
+            Overall mean lower on 5 of 6. Part C at mapped 1e6 (times 5 x 3): combined 9.0, 4.7, 2.4, 4.3, 8.6 and
+            5.9; alone 9.5, 3.3, 4.1, 9.6, 8.4 and 10.3.
+          - The 8100 rerun evaluates as the stuck model again.
+          - **Reading (Code and head; worklist D144): over 9 seeds that learned, w = 0.3 with the log input gives slightly fewer
+            failures (about 2.2 against 2.4%), costs about 10% at large κ, and cuts the edge failures by half to two
+            thirds without removing them. Not a clear improvement.** The edge stays an open limitation of the log
+            input (candidates: training spectra at high κ for every size, an input clamp).
+          - Head's recommendations: for step 1, the log input alone stays the standard (D141 unchanged). For step 2,
+            decision 4 requires a penalty, so w = 0.3 stays favoured as a modest gain, from the start (no
+            `penalty_start`), with a take-off check in the trainer; the step 2 draft is updated accordingly.
+          - **The revised Slack draft of 6 November (item 4, the summary, question 2) says the penalty removes the
+            edge failures.** Thomas had not sent it (7 November). One merged message, covering everything since the
+            message of 5 November with the corrected edge result and the take-off condition, was drafted for him on
+            7 November (worklist T86).
+    - **Step 2 design, revised draft** (head, 6 November): `phase1_logm/DESIGN_STEP2_draft_2026-11-06.md`, to
+      replace `DESIGN_STEP2.md` once Thomas approves. Changes from the first draft:
+      - the 1024-term series as the loss reference, floored at a measured float32 limit, with the 11-term
+        series kept as the cost-matched line;
+      - `exact` with the true scale (no `norm_last`);
+      - the log input;
+      - no structural term;
+      - the penalty weight to confirm (0.3 favoured), possibly switched on after the start;
+      - 1300 epochs.
+      Two new points to confirm:
+      - the collapse line against the 11-term series, since against the 1024-term series every step 1 model
+        would count as collapsed;
+      - whether the 1024-term series is the right loss reference for the logarithm, since no 10-product
+        method produces it there (a question for Oleg).
+      - **Seed 8100's start-up** (Code, new tool `startup_trace.py`):
+        - every run of that seed passes through a stage scoring 4 to 8, with every matrix below the series;
+        - the other runs leave it: combined 8000 by epoch 20, log input alone 8100 by about epoch 100,
+          w = 0.3 alone 8100 by about epoch 100;
+        - combined 8100 never does.
+        - The penalty's gradient is not zero there (about 0.6), and both twins escaped. So one run cannot
+          tell a penalty effect from chance.
+        - Cheap test: the same configuration again on seed 8100 (GPU nondeterminism gives a new path), plus
+          one or two new seeds.
+      - **No earlier Phase 1 run sat this low and passed the rule** (68 quadratic logs). The lowest usable
+        median before this one is 140.6. The only other run this low, seed 6000 at 1300 epochs (D116,
+        median 9.67), failed through collapses. A take-off condition (plateau median above Chebyshev 10's
+        about 12) would separate them cleanly.
     - **Step 2 starts on 6 November (Thomas).** Step 1's remaining runs go on alongside it.
   - Code applied batch 1 itself at Thomas's request (5 November, as relayed by Code). Code's small-κ edits
     (`--max_kappa`, HID_DIM, job script) are built and checked, and go to Thomas next. The hypotheses
@@ -449,8 +792,9 @@ Quadratic result (4 November, `job_summary/2026-11-03/q1300_nocond/`):
     26.5 to 44.2% (rms 48 to 59%). By size, 29 to 37% at size 100, down to 0.2 to 0.4% at 2000.
   - Code was restarted as session -4b. On 5 November it was asked to bring the rerun into the repository
     with Part D on the penalty models, then to prepare the small-κ task.
-- All six jobs are done, so Code's label edit to `phase1_logm/tools/report_backbones.py`, lines 95 to 97, can
-  be applied (cosmetic: the loss in the run's label).
+- Code's label edit to `phase1_logm/tools/report_backbones.py`, lines 95 to 97 (the loss in the run's label), is
+  applied. The take-off batch (`sessions/tasks/2026-11-07_takeoff_edits.md`, parts 1 and 2) was applied by Code at
+  Thomas's request on 7 November. No edit is unapplied.
 
 ## Lessons from Phase 0 that apply here
 
@@ -490,6 +834,10 @@ Several Claude Code conversations may run at once on this repository, each with 
 before/after edits), `sessions/records.md` (the worklist and the weekly decks). One writer per file
 or page. Sessions do not see each other's conversations: each finished task gets an entry at the top
 of `sessions/HANDOFF.md`, and tasks pass between sessions by message (`SendMessage`) or through Thomas.
+
+Session names change at every start or reload. So **every session, when it starts, runs `ListAgents` to
+learn its own name and writes it on its role's line in `sessions/ACTIVE.md`** (Thomas, 6 November). To
+message a peer, read its name there and confirm it with `ListAgents`.
 
 ## Cluster (Telecom Paris)
 

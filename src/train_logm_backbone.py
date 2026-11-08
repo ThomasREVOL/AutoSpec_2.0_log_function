@@ -632,11 +632,16 @@ def train_model():
             test_num_negative = torch.sum(autospec_residual_errors > 1).item()
 
             if cheb_flag == True:
+                # the take-off line of the usability rule (src/utils/plateau.py): Chebyshev on the held-out half,
+                # the same matrices as the held-out log ratio it is compared with
+                log_neumann_error_takeoff = T * torch.log(1 - torch.abs(test_s_normalized_tmp_report[:, -1]) / torch.abs(test_s_normalized_tmp_report[:, 0]))
+                takeoff_line = torch.mean(torch.log(cheb_residual_errors[n_eval:]) / log_neumann_error_takeoff).item()
                 cheb_residual_errors = cheb_residual_errors[:n_eval]
                 log_cheb_objective = torch.mean(torch.log(cheb_residual_errors) / log_neumann_error)
                 cheb_flag = False
             
                 print(f"Base-line: Neumann Residual Error Mean: {torch.mean(neumann_residual_error):.6f} | Chebyshev Residual Error Mean: {torch.mean(cheb_residual_errors):.6f} | Chebyshev Log Improvement: {log_cheb_objective.item():.6f}")
+                print(f"Take-off line (Chebyshev of degree {T} on the held-out half): {takeoff_line:.6f}")
 
             print("=" * 100)
             print(f"Evaluation: Epoch {epoch:4d} | Loss: {mean_loss:.6f} | AutoSpec Residual Error Mean: {torch.mean(autospec_residual_errors):.6f} | Residual Log Improvement (objective): {test_log_objective.item():.6f} # Failure cases: {test_num_negative}/{len(test_log_objective_list)} | Chebyshev Log Improvement: {log_cheb_objective.item():.6f}")
@@ -717,12 +722,15 @@ def train_model():
 
     # the usability rule of Phase 1 (src/utils/plateau.py): no collapse in the plateau, the second half
     # of the schedule's cool-down; plateau_model.pth is its median model, the one the next stage loads
-    verdict = judge_plateau([p[0] for p in plateau], [p[1] for p in plateau], [p[2] for p in plateau])
+    # and, for the quadratic arm, the take-off condition (7 November): the median model above Chebyshev on the held-out half
+    verdict = judge_plateau([p[0] for p in plateau], [p[1] for p in plateau], [p[2] for p in plateau],
+                            takeoff=takeoff_line if args.transition == 'quadratic' else None)
     if verdict['evaluations']:
         torch.save(plateau[verdict['index']][3], os.path.join(save_dir, 'plateau_model.pth'))
     print(f"Plateau: epochs {verdict['first_epoch']} to {verdict['last_epoch']} ({verdict['evaluations']} evaluations; "
           f"the cool-down starts at epoch {verdict['cooldown_first_epoch']}), {verdict['collapses']} collapses | "
-          f"median model: epoch {verdict['median_epoch']}, held-out {verdict['median_held_out']:.6f} | usable: {verdict['usable']}")
+          f"median model: epoch {verdict['median_epoch']}, held-out {verdict['median_held_out']:.6f} | "
+          f"take-off line {verdict['takeoff_line']}, took off: {verdict['took_off']} | usable: {verdict['usable']}")
     with open(os.path.join(save_dir, 'plateau.json'), 'w') as _f:
         json.dump(verdict, _f, indent=2)
 

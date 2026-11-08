@@ -3,6 +3,291 @@
 Newest first. One entry per finished task: the date, the session, what changed (files, artifact
 versions), and what it waits on. Every session reads this before relying on another's work.
 
+## 7 November, code (autospec-2-0-log-function-73): the take-off condition and WARMUP applied
+
+- At Thomas's request (relayed by the head; this batch only), Code applied `sessions/tasks/2026-11-07_takeoff_edits.md`
+  itself, parts 1 and 2 (19 edits): `src/utils/plateau.py` (judge's `takeoff` argument), `src/train_logm_backbone.py`
+  (the take-off line, Chebyshev 10 on the held-out half, logged and passed for the quadratic arm),
+  `phase1_logm/tools/report_backbones.py` (the line, the reasons apart), `src/scripts/train_logm_backbone.sh` and
+  `phase1_logm/slurm/backbone_loss.sbatch` (WARMUP, default 0.1).
+- New test `src/test/test_plateau_takeoff.py`: 11 pass; the whole suite 47 pass.
+- Rejudging `job_summary`: only combined seed 8100 changes (both copies), to not usable (no take-off).
+- Hypotheses for tonight's no-warm-up runs (WARMUP=0.001, log input alone, seeds 8000 to 8900):
+  `phase1_logm/results/step1_warmup.md`, with the launch command.
+- The 200-epoch log-input-alone replay of seed 8100 took off at epoch 125 (`step1_stuck_seed.md`).
+
+## 7 November, records (18): the 200-epoch replay; the rejudging
+
+- From the head's message, checked against `step1_stuck_seed.md` (replay subsection) and
+  `sessions/tasks/2026-11-07_takeoff_edits.md` (Rejudging).
+- Worklist v32: D143's banner cleared and the replay added (takes off at epoch 125; 0 of 11 stuck without the penalty,
+  1 of 11 with it; open whether the trap exists without it); F33 gains local determinism; D145 gains the rejudging
+  (only combined 8100 changes; seed 6000 at 1300 now fails for both reasons), its banner now waits only on Thomas
+  applying the edits.
+
+## 7 November, records (17): stuck-seed verdict, penalty replication, take-off condition
+
+- From the head's message, checked against CONTEXT.md, `step1_stuck_seed.md` and `step1_log_input_neu03.md`
+  (the edge totals 96 and 319 recounted from the per-seed numbers).
+- Worklist v31 (1794114182-eaf9):
+  - T85 done as **D143** (escape tests, chaotic entry, the 13 runs' reliability); pending banner: Code's replay to
+    epoch 200;
+  - **F33** training is deterministic; **F34** the trap, entered by chance (1 in 20);
+  - **D144** the penalty at 0.3 with the log input over 9 seeds: not a clear improvement; dated corrections on D142
+    and F32 (the edge result does not replicate); D141 unchanged;
+  - **D145** the take-off condition (Thomas), pending banner: Code's edits and the rejudging;
+  - Q21 answered as **A31**; T61 notes w = 0.3 from the start with a take-off check;
+  - **T86** the merged Slack message (drafted, Thomas sends); status section dated 7 November.
+- Deck v89: slide 16's notes corrected (the penalty halves the edge failures, does not remove them; take-off rule).
+- Next free labels: T87, Q22, F35, D146, A32.
+
+## 7 November, code (autospec-2-0-log-function-73): the stuck seed; the 12 new runs evaluated
+
+- **Stuck seed** (`phase1_logm/results/step1_stuck_seed.md`; scratch copy of the trainer only, no repository code
+  changed):
+  - P1: no variant frees the stuck model in 30 epochs (same loss, penalty off, guard off, lr 2e-3 with noise, lr 5e-5
+    and 1e-5). A real trap once entered.
+  - P2: the local replay does not reproduce the cluster (spectra differ in the fifth digit) and the outcome reverses
+    (local combined run above 12 from epoch 15; local log-input-alone run still low at 40).
+  - Reading, agreed by the head: cause 1, a chaotic entry, about 1 run in 20. The penalty neither holds it nor visibly
+    raises the rate. My "GPU nondeterminism" remark was wrong (bit-identical rerun) and is corrected.
+  - Start-up of all 20 log-input runs: new tool `phase1_logm/tools/step1/takeoff_summary.py`.
+- **The 12 new runs** (`step1_log_input_neu03.md`, "Replication on seeds 8400 to 8900"; new tool
+  `phase1_logm/tools/step1/paired_eval.py`; outputs `job_summary/2026-11-07/*_n7*` and `paired_eval_n7.md`):
+  - failures at dimension 1000: combined 2.11 to 2.30%, alone 2.13 to 3.42% (lower with the penalty on 5 of 6);
+  - large κ about 10% lower with the penalty;
+  - **the penalty's clean edge does not replicate**: edge failures on 4 of 9 combined seeds (96 matrices) against 7 of 9
+    alone (319); the 6 November reading is withdrawn.
+- Running: the local log-input-alone replay to epoch 200 (does the trap exist without the penalty?).
+- Waits on Thomas: the take-off condition (not written; would be before/after edits to `src/utils/plateau.py`).
+  Uncommitted new files to commit: the results files above, `startup_trace.py`, `takeoff_summary.py`,
+  `paired_eval.py`, `night_runs.py`, `plot_kappa_bands_inlog.py`, HANDOFF, ACTIVE.
+
+## 6 November, records (16): the stuck-seed investigation; the step 2 draft
+
+- From the head's message. Checked against CONTEXT.md, `sessions/tasks/2026-11-06_stuck_seed.md`,
+  `step1_stuck_seed.md` and `DESIGN_STEP2_draft_2026-11-06.md`.
+- **Worklist v30** (`1794019346-adbd`):
+  - New **T85**, "Why seed 8100 did not take off". It records what is ruled out, the candidate causes,
+    Code's local tests and their prediction, and the 13 cluster jobs, 1093045 to 1093057.
+  - **Q21**: Thomas's position added.
+  - **T61 and T60**: the revised step 2 draft, recorded as awaiting Thomas's approval, with its two points to
+    confirm.
+- Labels used: T85. Next free: T86, Q22, F33, D143, A31.
+- Waits on: the 13 jobs and Code's escape tests; Thomas (offline for 24 h) on the draft.
+
+## 6 November, head (autospec-2-0-log-function-dc): log input standard; stuck-seed investigation; step 2 draft
+
+- **D141:** the log input is the standard configuration (Thomas). A Slack draft to Oleg and Shenghao is given
+  to Thomas, in the conversation; whether it is sent is not recorded yet.
+- **Log input plus penalty 0.3** (`job_summary/2026-11-06/q1300_inlog_neu03`, Code's
+  `step1_log_input_neu03.md`):
+  - 3 of 4 runs learned; seed 8100 never took off, yet passes D114;
+  - fewer failures, and the edge failures are gone.
+- **Stuck-seed investigation** (`sessions/tasks/2026-11-06_stuck_seed.md`):
+  - the head's `dead_units.py` rules out a dead network;
+  - Code's local escape tests and replay are running;
+  - 13 cluster jobs, 1093045 to 1093057: combined seed 8100 again, and seeds 8400 to 8900 in both the
+    combined configuration and the log input alone.
+  - No `git pull` on the cluster until they finish.
+- **Step 2:** revised design draft `phase1_logm/DESIGN_STEP2_draft_2026-11-06.md`, awaiting Thomas. Its
+  section 9 lists the points to confirm.
+- **New registry** `sessions/ACTIVE.md`, with a rule in CONTEXT.md: each session registers its name at start.
+- Waits on: Code's escape tests, the 13 jobs, Thomas's return (offline 24 hours from 6 November).
+
+## 6 November, records (15): the log input with the penalty at 0.3
+
+- From the head's message. Checked against `step1_log_input_neu03.md` and the `plateau.json` of
+  `q1300_inlog_neu03`: 1196.2, 7.2, 1584.5 and 1166.3, all marked usable.
+- **Worklist v29** (`1794016457-7e54`):
+  - **D142**, the four runs. It records the three that learned, the edge failures gone, and seed 8100,
+    which never took off.
+  - **Q21**: a run that never takes off passes the usability rule. The take-off condition is proposed to
+    Thomas, not decided.
+  - F32 and the status block point to both. D141 is unchanged.
+- **Deck v87** (`1794016461-3821`): a notes bullet on slide 16.
+- Labels used: D142, Q21. Next free: T85, Q22, F33, D143, A31.
+- Waits on Thomas: the rerun of seed 8100 plus 2 new seeds; the rule change; whether the standard
+  configuration becomes the log input with w = 0.3.
+
+## 6 November, records (14): Code's evaluation recorded; the log input as standard
+
+- The head's message on Code's evaluation had not been recorded before; it is done here, together with
+  Thomas's decision.
+- Sources:
+  - `step1_composition_start.md` ("Results for B" and "Verdicts for B");
+  - `step1_linear_log_and_neu03.md`;
+  - CONTEXT.md, "Night result";
+  - 8200's +14% (from 3e4 to 1e5) follows the head's correction of Code.
+- **Worklist v28** (`1794015826-af6d`):
+  - Banners lifted on D138, D139, D140 and F32. Each now has Code's evaluation.
+  - D138 and F32 carry the edge limitation: on mapped spectra at κ 3e5 to 1e6 the residual reaches 1.
+  - New **D141**: the log input is the standard configuration (Thomas, 6 November). It replaces D131's
+    reference configuration. Oleg and Shenghao are asked by Slack.
+  - Status updated.
+- **Deck v86** (`1794015831-a229`):
+  - Slide 13, the highlight: "With a log input it beats the best composition of low-degree polynomials on
+    average at the same 10 matrix products, and by 5 to 10 times as many correct digits at κ = 10⁶."
+  - Slide 14: rows "raw input (before)" 825 to 1153 and "log input (standard)" 1230 to 1797; a new
+    headline.
+  - Slide 15: a new figure, log input against the raw input (dashed) and the compositions.
+- **New figure:** `phase1_logm/results/step1_kappa_bands_inlog.png`, drawn by the new tool
+  `plot_kappa_bands_inlog.py`.
+  - Below κ = 1e5 it uses `job_summary/2026-11-06/step1_robustness_night.csv`: Part D, dimension 1000,
+    every method on the same matrices.
+  - From 1e5 to 1e6 it uses Part C's natural sets.
+  - In this figure the log-input median crosses 5 × 5 × 5 between κ ≈ 5.6e3 and 1.8e4.
+  - At natural 1e5 and 3e5 the log-input median (6437, 9677) is slightly below the raw input's (6596,
+    10290); it is above at 1e6.
+- Labels used: D141. Next free: T85, Q21, F33, D142, A31.
+- Waits on: the log input plus penalty 0.3 runs (4 seeds), and Oleg's and Shenghao's opinion.
+
+## 6 November, records (13): the night's results recorded, as a headline
+
+- Records is now `autospec-2-0-log-function-66` (in `sessions/ACTIVE.md`).
+- From the head's message. Checked against CONTEXT.md ("Night result (6 November ...)", the head's
+  `night_runs.py`) and the `plateau.json` of `q1300_inlog`, `l1300_inlog` and `q1300_neu03`, all usable, no
+  collapse. The held-out values for w = 0.3 (865.6 and 1114.7) come from `plateau.json`.
+- **Worklist v27** (`1793994061-1e1e`):
+  - T81, T84 and T82 closed as **D138** (log input, quadratic), **D139** (log input, linear) and **D140**
+    (w = 0.3). Each has a pending banner: the head's quick check, Code's full evaluation to follow.
+  - New **F32**, the log-eigenvalue input. Its pending banner also says that the choice of reference
+    configuration is Thomas's, after Code's evaluation.
+  - Lines added to F26 and F27.
+  - F30 gets the night check's baseline (63 to 71% below κ = 30) and CONTEXT's reproducibility note: the
+    5 November figures came from another draw.
+  - The status bullet is rewritten.
+- **Deck v84** (`1793994075-920a`):
+  - slide 19: the card's last line, the notes and the footer (D138, D139, D140, F32, replacing the
+    T81, T82 and T84 links);
+  - slide 14: a notes bullet on the log input, marked quick check.
+  - The highlight and slides 14 and 15 still show the exact models. That is for Thomas, once he decides
+    the reference configuration.
+- Labels used: D138, D139, D140, F32. Next free: T85, Q21, F33, D141, A31.
+- Waits on: Code's full evaluation (hedging, Part D), which lifts the banners; Thomas's choice of the
+  reference configuration.
+
+## 5 November (night), records (12): the night's runs recorded
+
+- From the head's message and its entry below. Checked against CONTEXT.md ("flat regions", the linear-log
+  and w = 0.3 hypotheses) and `phase1_logm/results/step1_composition_start.md`, which holds the log-input
+  hypotheses and the reason the composition start is held.
+- **Worklist v26** (`1793948861-52aa`):
+  - T81 is running: jobs 1091314 to 1091317, seeds 8000 to 8300, with the head's and Code's hypotheses.
+  - New **T84**, the linear arm with the log input, running: jobs 1091318 and 1091319, seeds 6000 and
+    7000, with its hypothesis.
+  - T82 is running: jobs 1091320 and 1091321, seeds 8000 and 8100, with its hypothesis.
+  - T80 is held, not launched. The reason: epoch 1 drops the held-out score from 348.4 to 40.6, at a
+    learning rate of 3.8e-6.
+  - New finding **F31**, flat regions against the composition's needle. The structured step is recorded
+    as "proposed, not decided". T77 points to F31, and the status "Now" bullet is updated.
+  - The expected folders are `job_summary/2026-11-06/q1300_inlog/`, `l1300_inlog/` and `q1300_neu03/`.
+- **Deck v82** (`1793948871-6bfa`):
+  - slide 19: "Running: a log-eigenvalue input; the penalty at 0.3. Held: the start at 2 × 6"; notes and
+    footer updated;
+  - slide 21: an F31 bullet in the notes, and F31 in the footer.
+- Labels used: T84, F31. Next free: T85, Q21, F32, D138, A31.
+- Waits on: the eight jobs (T81, T84, T82).
+
+## 6 November (evening), code (autospec-2-0-log-function-73): the log input with w = 0.3 evaluated
+
+- Results: new `phase1_logm/results/step1_log_input_neu03.md`. New tool `phase1_logm/tools/step1/startup_trace.py`
+  (the first epochs from a stdout log). `night_runs.py` now includes `q1300_inlog_neu03` and reads several Part D CSVs.
+- Per-matrix CSVs in `job_summary/2026-11-06/`: `step1_robustness_inlog_neu03.csv`,
+  `step1_condition_number_inlog_neu03.csv` and `step1_dense_grid_inlog_neu03.csv`.
+- **Reliability: 3 of 4 learned.** Seed 8100 stayed at held-out 2 to 7 from epoch 20 to the end (plateau 7.23, 100%
+  below the series), yet the rule called it usable.
+  - It is the first Phase 1 run this low to pass. The lowest usable median before it is 140.6, of 68 quadratic logs.
+    The only other run this low, seed 6000 at 1300 epochs (D116, 9.67), failed through collapses.
+  - Its two one-change twins trained.
+  - The logs (no gradient norms) do not show the penalty trapping it.
+  - Proposed: rerun seed 8100 and one or two seeds; a take-off condition in the rule (Thomas's decision).
+- **Quality over the three that learned:**
+  - below the floored series at dimension 1000: 2.14 to 2.22%, against the log input's 2.32 to 2.69% (the head's
+    hypothesis holds);
+  - 1e2 to 3e2: 54 to 58%, against 63 to 81%; below 1e2: 100%;
+  - large κ kept on 2 of 3 seeds (seed 8000 -27 to -39% from 1e3 up).
+- **Edge:** at the mapped 1e6 set, 0, 0 and 0 of 640 at a residual of 1, against the log input's 2, 79 and 91.
+- Waits on: Thomas committing the new files; decisions on the rerun and the rule.
+
+## 6 November, code (autospec-2-0-log-function-73): the night's eight runs evaluated
+
+- New tool: `phase1_logm/tools/step1/night_runs.py`. Its parts: usability, Part A, Part D from the robustness CSV,
+  the linear arm against Chebyshev 12, the loss split, Parts C and F at κ = 1e5 to 1e6, and the effective interval.
+- CSVs in `job_summary/2026-11-06/`:
+  - `step1_robustness_night.csv`: Part D for exact, inlog, neu1, neu03, l1300_nocond and l1300_inlog;
+  - `step1_condition_number_inlog.csv` and `step1_dense_grid_inlog.csv`: Parts C and F for B.
+- **B (log input)** → `phase1_logm/results/step1_composition_start.md`, "Results for B" and "Verdicts for B".
+  - 4 of 4 usable; held-out +19 to +120%.
+  - Better than its twin in every band up to 3e4 on all four seeds, most from 1e3 to 3e4. From 3e4 to 1e5: +74, +40,
+    +14 and -4%.
+  - Small κ improves (1e2 to 3e2: failures 63 to 81%, against 86 to 100%; 3e2 to 1e3: 0%), but stays below 2 x 6
+    from 1e2 to 3e2. Below 1e2: 100% failures, unchanged.
+  - The hedging above 1e4 nearly goes: λmin / l_eff 1.15 to 1.33, against 1.48 to 7.47.
+  - Robustness: no residual above 1 in Part D's 20,480 matrices; natural spectra up to 1e6 at most 2 of 640. But on
+    spectra mapped to κ = 1e6, three seeds reach a residual of 1 on 29, 79 and 91 of 640, against 0, 1 and 5 for their
+    twins. Seed 8000 goes from 60 to 2.
+- **Linear log and w = 0.3** → new `phase1_logm/results/step1_linear_log_and_neu03.md`.
+  - The linear arm is unchanged: the input is not its limit, and it does not hedge.
+  - w = 0.3: 2.2% below the series at dimension 1000 (w = 1: 2.4 and 3.2%), 0% from 3e2 to 1e3, and no large-κ loss.
+    Below 1e2: 100%.
+- Waits on: Thomas committing the tool, the two results files and this entry; the head's decision on B as the
+  reference.
+
+## 5 November (night), code: composition start and log input; the small-κ results section
+
+- **Batch** (`sessions/tasks/2026-11-05_composition_start.md`), applied by Thomas in commit 32f8ce9. Code checked
+  that the 7 committed files are identical to the tested ones.
+  - New: `src/model/logm_composition.py` (the 2 x 6 rewritten so nothing cancels in float32) and
+    `src/test/test_logm_composition.py`. 29 of 29 tests pass in the autospec environment.
+  - Options `--coeff_base comp_2x6` and `--input_transform log`, off by default. When on, they enter the checkpoint
+    and cache paths (`shift_0.0_base_comp_2x6`, `shift_0.0_input_log`), the job script's DATA_DIR (`_comp_2x6`,
+    `_inlog`), and the state dict as buffers. So `load_model` rebuilds every checkpoint from its weights.
+- **Findings, in `phase1_logm/results/step1_composition_start.md`:**
+  - The trainer's loss rates the 2 x 6 composition 10 to 20 times worse than the trained exact models, through L_reg
+    alone, 99% of it from κ above 1e4. On L_obj alone it is the best model below 1e3 (0.0083, against arm 1's 0.0126
+    and 0.0143).
+  - A leaves the composition in its first epoch of training, at lr 3.8e-6: held-out 348.4, 40.6, -616.6 and 0.03 over
+    epochs 0 to 3, with its own loss rising tenfold.
+  - The cause is the composition's sensitivity: an absolute coefficient error of 1e-6, or a relative one of 1e-4,
+    ruins it at large κ. So A is held. The structured version, learning each doubling's (a_k, b_k), is not built (the
+    head's instruction).
+  - B's log input is active: B's epoch-0 score equals its twin's only because r = 2 there.
+- **Small-κ arms' results and verdicts**, in `phase1_logm/results/step1_small_kappa.md` (not committed yet):
+  - Part D below κ = 1e3 for arms 1 and 2 and the exact twins, against 2 x 6 and 5 x 3;
+  - failures at 2^-16 and 2^-24;
+  - the effective interval;
+  - the loss at κ < 1e3;
+  - the head's linear check.
+  New: without large κ the hedging largely goes (arm 1's λmin / l_eff is 1.00 and 1.01 from 3e2 to 1e3, against the
+  twins' 2.19 and 3.02), yet its polynomial is still worth only degree 42 to 49 from 1e2 to 3e2. The CSVs are in
+  `job_summary/2026-11-06/step1_robustness_arms.csv` and `step1_effective_interval_arms.csv`.
+- Waits on: Thomas committing the two results files and this entry; then the B runs (jobs 1091314 to 1091317), for
+  the evaluation listed in `step1_composition_start.md`.
+
+## 5 November (night), head: the night's runs launched
+
+- Commit 32f8ce9, pulled on the cluster:
+  - Code's composition-start and log-input batch;
+  - the small-κ results;
+  - the Records catch-up brief.
+- Jobs, all `--time=12:00:00` and 1300 epochs:
+  - **B, log-eigenvalue input** (`INPUT_TRANSFORM=log`), quadratic, exact, log_ratio_exp: 1091314 to 1091317,
+    seeds 8000 to 8300. Twins: `job_summary/2026-11-04/q1300_exact`.
+  - **Linear arm with log input**, rms, log_ratio_exp: 1091318 and 1091319, seeds 6000 and 7000. Twins:
+    `job_summary/2026-11-03/l1300_nocond`.
+  - **Penalty at weight 0.3** (`log_ratio_exp_neu_0.3`), quadratic, exact: 1091320 and 1091321, seeds 8000 and
+    8100 (T82). Twins: `q1300_exact` and `job_summary/2026-11-05/q1300_neu1`.
+- The composition start (A) is held: it cannot hold its start (`step1_composition_start.md`).
+- Hypotheses: `step1_composition_start.md` for B; CONTEXT.md for the linear-log and w = 0.3 runs.
+- Head's offline check: the trained models are 100 to 10,000 times less sensitive to coefficient noise than
+  the composition (CONTEXT.md, "flat regions").
+- No `git pull` on the cluster until all eight finish.
+- When they finish:
+  - copy them into `job_summary/2026-11-06/` as `q1300_inlog/`, `l1300_inlog/` and `q1300_neu03/`;
+  - run report_backbones and the head's comparison by κ band;
+  - Records records them (T81, T82, the linear run).
+
 ## 5 November, records (11): the small-κ results recorded
 
 - From the head's message. Checked against CONTEXT.md ("Result (5 November evening ...)") and the

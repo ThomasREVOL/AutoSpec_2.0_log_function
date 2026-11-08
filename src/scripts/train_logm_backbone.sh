@@ -40,6 +40,7 @@ hid_dim="${HID_DIM:-16}"
 max_kappa="${MAX_KAPPA:-}"     # empty: no condition-number filter
 coeff_base="${COEFF_BASE:-none}"             # comp_2x6: start at the 2 x 6 composition
 input_transform="${INPUT_TRANSFORM:-none}"   # log: the network reads the logs of the eigenvalues
+warmup="${WARMUP:-0.1}"                      # the warm-up's share of the epochs (0.1: 130 of 1300)
 
 wd=0.01
 
@@ -60,7 +61,7 @@ python ./train_logm_backbone.py \
     --optim adamw \
     --seed ${seed} \
     --norm ${norm} \
-    --warmup 0.1 \
+    --warmup ${warmup} \
     --weight_decay ${wd} \
     --hid_dim ${hid_dim} \
     --input_dim ${input_dim} \

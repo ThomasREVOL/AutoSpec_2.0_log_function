@@ -27,7 +27,8 @@ seeds 8000 and 8100.
   weights as the twin.
   - B runs on four seeds, 8000 to 8300, each paired with an exact twin: their seed spread is wide (held-out 832 to
     1250).
-  - A's jobs are held (the check below), so B alone was launched on 5 November.
+  - A's jobs are held (the check below). B's four were launched on the night of 5 November: jobs 1091314 to 1091317
+    (commit 32f8ce9).
 - **A on κ < 1e3:** `COEFF_BASE=comp_2x6 MAX_KAPPA=1e3`, seeds 8000 and 8100, queued after the four jobs above. Its
   training spectra and held-out set keep only κ < 1e3, as arm 1's (`step1_small_kappa.md`). There L_reg is about 0,
   so the loss is L_obj alone. Its twins are A (full range) and arm 1 (`job_summary/2026-11-06/q1300_k1e3/`).
@@ -205,3 +206,104 @@ Code's, written after the loss check above and before the runs:
 - Failures against the series floored at 2^-16 and 2^-24.
 - The loss split above (L_obj, L_reg) for the trained A and B models.
 - The effective-interval diagnostic, for B mainly.
+
+## Results for B, the log input (6 November)
+
+Runs: `job_summary/2026-11-06/q1300_inlog/`, seeds 8000 to 8300, jobs 1091314 to 1091317, commit 32f8ce9. Twins:
+`job_summary/2026-11-04/q1300_exact/`, same seeds.
+- Tables: `phase1_logm/tools/step1/night_runs.py`.
+- Per-matrix CSVs, in `job_summary/2026-11-06/` (ignored by git):
+  - Part D: `step1_robustness_night.csv`;
+  - Part C: `step1_condition_number_inlog.csv`;
+  - Part F: `step1_dense_grid_inlog.csv`.
+- The twins' Parts C and F are the CSVs of 4 November. The tool checks that the sets are the same matrices.
+- Part A's draw comes from `condition_number.part_a_draw`, which reseeds the generator first, so it is the same draw
+  in any process.
+
+**Reliability.** 4 of 4 usable, no collapse in the plateau, none after start-up (6 to 9 in the first tenth of
+training). Trainer held-out 1830.9, 1683.1, 1509.9 and 1181.5, against 832.4, 1249.5, 1005.4 and 990.2: +120, +35,
++50 and +19%.
+
+**Quality, Part D, dimension 1000** (10,240 matrices). Mean score by band, B / its twin, seeds 8000, 8100, 8200, 8300:
+
+| κ band (matrices) | 2 x 6 | 5 x 3 | 8000 | 8100 | 8200 | 8300 |
+|---|---|---|---|---|---|---|
+| 30 to 1e2 (78) | 94 | 190 | 37 / 26 | 36 / 29 | 32 / 29 | 32 / 31 |
+| 1e2 to 3e2 (208) | 149 | 317 | 94 / 66 | 89 / 75 | 83 / 62 | 80 / 68 |
+| 3e2 to 1e3 (734) | 233 | 537 | 256 / 173 | 237 / 224 | 229 / 134 | 213 / 158 |
+| 1e3 to 1e4 (5399) | 345 | 1007 | 992 / 322 | 799 / 713 | 881 / 457 | 790 / 567 |
+| 1e4 to 3e4 (2563) | 393 | 1362 | 2673 / 1213 | 2123 / 1331 | 2138 / 1279 | 1769 / 1353 |
+| 3e4 to 1e5 (1223) | 403 | 1476 | 4974 / 2858 | 5091 / 3642 | 3645 / 3209 | 3013 / 3150 |
+
+The training sizes and Part A's draw give the same picture (Part A's means: 1797, 1572, 1446 and 1230, against 825,
+1153, 952 and 1027).
+
+**Below the 1024-term series** (Part D; the same counts at floors 2^-16 and 2^-24; no residual above 1 in either set):
+
+| | 8000 | 8100 | 8200 | 8300 |
+|---|---|---|---|---|
+| Dimension 1000, all | 2.32 / 3.27% | 2.44 / 2.79% | 2.51 / 4.57% | 2.69 / 3.47% |
+| below κ = 1e2 | 100 / 100% | 100 / 100% | 100 / 100% | 100 / 100% |
+| 1e2 to 3e2 | 63 / 100% | 68 / 86% | 72 / 100% | 81 / 100% |
+| 3e2 to 1e3 | 0 / 2.7% | 0 / 0% | 0 / 20.8% | 0 / 5.4% |
+| Training sizes, all | 9.9 / 14.2% | 10.6 / 12.6% | 10.8 / 17.5% | 11.5 / 14.7% |
+
+The 2 x 6 composition: 0% at 2^-16 in every band.
+
+**The loss** (log_ratio_exp, float32, 256 spectra per training size). B's L_obj is 0.0065 to 0.0073, against 0.0075 to
+0.0086; below κ = 1e3 it is 0.0148 to 0.0164, against 0.0169 to 0.0191 (2 x 6: 0.0083). L_reg is 0.0008 to 0.0045,
+against 0.0009 to 0.0041.
+
+**Effective interval** (Part D's dimension-1000 set). Median λmin / l_eff, then the Chebyshev-equivalent degree on
+[λmin, λmax] → on [l_eff, λmax], B / its twin:
+
+| | below 1e2 | 1e2 to 3e2 | 3e2 to 1e3 | 1e3 to 1e4 | above 1e4 |
+|---|---|---|---|---|---|
+| 8000 | 1.65 / 1.57; 24→29 / 19→21 | 1.51 / 2.02; 42→53 / 32→45 | 1.27 / 2.19; 67→75 / 50→80 | 1.57 / 1.13; 117→150 / 58→63 | 1.20 / 3.27; 194→219 / 128→244 |
+| 8100 | 1.42 / 1.29; 24→30 / 20→22 | 1.01 / 3.55; 40→41 / 35→72 | 1.11 / 3.02; 64→67 / 60→106 | 1.07 / 1.56; 103→105 / 98→126 | 1.15 / 1.48; 173→190 / 129→159 |
+| 8200 | 1.60 / 1.71; 22→28 / 20→26 | 1.43 / 1.51; 38→46 / 31→38 | 1.15 / 1.71; 62→65 / 42→62 | 1.47 / 1.25; 109→136 / 76→86 | 1.28 / 5.51; 168→193 / 132→311 |
+| 8300 | 1.12 / 1.51; 22→24 / 22→22 | 1.55 / 1.44; 37→48 / 33→43 | 1.21 / 1.64; 58→64 / 47→63 | 1.51 / 1.16; 103→131 / 85→102 | 1.33 / 7.47; 152→176 / 133→359 |
+
+**Robustness at κ = 1e5 to 1e6** (asked by the head before B could become the reference). Part F counts matrices
+whose residual is at least 1 at the eigenvalues. Part C gives the mean score as a multiple of 5 x 3's, with the
+count of residuals strictly above 1 in brackets. B / its twin:
+
+| | 8000 | 8100 | 8200 | 8300 |
+|---|---|---|---|---|
+| Part F, mapped to 1e5 (of 640) | 0 / 18 | 2 / 0 | 0 / 0 | 0 / 0 |
+| mapped to 3e5 | 0 / 37 | 5 / 0 | 4 / 0 | 10 / 1 |
+| mapped to 1e6 (the edge of the training range) | 2 / 60 | **29** / 0 | **79** / 1 | **91** / 5 |
+| natural, about 1e5, 3e5 and 1e6 | 0, 0, 0 / 0, 0, 0 | 0, 0, 1 / 0, 0, 0 | 0, 0, 1 / 0, 0, 0 | 0, 0, 1 / 0, 0, 0 |
+| Part C, natural 1e6 | 9.51 (0) / 4.71 (0) | 9.91 (0) / 8.21 (0) | 6.54 (0) / 6.08 (0) | 4.80 (0) / 7.27 (0) |
+| Part C, mapped 1e6 | 9.54 (0) / 3.91 (4) | 8.02 (0) / 8.21 (0) | 5.77 (0) / 6.05 (0) | 3.64 (1) / 7.44 (0) |
+
+- On the interval and on [λmin / 2, λmax] the counts are within 0 to 6 of the eigenvalue counts.
+- The failures sit at a residual of exactly 1 (x P(x) about 0 at the top of the spectrum), not above it: Part C sees
+  at most 1 per set.
+- Seed 8000, the twins' worst, is cured (60 becomes 2). The other three seeds get worse at the edge of the range on
+  mapped spectra (29, 79, 91 of 640), but not on natural ones (at most 2).
+
+## Verdicts for B
+
+- **Head's B hypothesis, large κ: holds up to 3e4, mixed above.**
+  - The hedging above κ = 1e4 nearly goes: λmin / l_eff is 1.15 to 1.33, against 1.48 to 7.47.
+  - The score rises 1.3 to 2.2 times from 1e4 to 3e4.
+  - From 3e4 to 1e5, seeds 8000, 8100 and 8200 gain 74, 40 and 14%; 8300 loses 4%.
+- **Head's B hypothesis, small κ: improves, so the precision of the coefficients was part of the limit.**
+  - From 1e2 to 3e2 the score rises 18 to 42% and failures fall from 86 to 100% to 63 to 81%, but B stays below 2 x 6.
+  - From 3e2 to 1e3, B is above 2 x 6 on 2 seeds (256 and 237, against 233) and failures go to 0.
+  - Below 1e2 nothing changes (100% failures).
+- **Code's B prediction:**
+  - large κ: λmin / l_eff above 1e4 below 1.5 holds on all four seeds; the score from 3e4 to 1e5 above the twin holds
+    on 3 seeds of 4;
+  - "small κ unchanged" is refuted from 1e2 to 1e3;
+  - the risk named (more collapses after start-up) did not happen (0).
+- **The new gain is in the middle.** From 1e3 to 1e4, the twins sat between 2 x 6 and 5 x 3. B reaches 5 x 3 on seed
+  8000 (992 against 1007) and gets within 22% of it on the other three. Its polynomial there is worth Chebyshev
+  degree 103 to 117 on [λmin, λmax], against 58 to 98.
+- **Before B becomes the reference:**
+  - B is safe on natural spectra up to 1e6 and on everything Part D draws (no residual above 1 in 20,480 matrices).
+  - On spectra mapped to the edge of the range, three seeds of four reach a residual of 1 on 4.5 to 14% of the matrices,
+    where their twins had at most 1%. This is the regime where the input changes most: log λmin near -14.
+  - That seed 8000 is cured while three others get worse reads as a seed property, not an input property. Four seeds
+    cannot say more.

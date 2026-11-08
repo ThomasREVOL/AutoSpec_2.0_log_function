@@ -11,6 +11,12 @@ It reads stdout.log, so it also judges runs trained before the trainer saved pla
 a run has a plateau.json, the two verdicts are checked against each other. Reliability (usable seeds
 out of seeds trained) and quality (the median models' held-out log ratio) are reported separately.
 
+The take-off condition (7 November 2026, quadratic arm only): the median model's held-out log ratio must
+also be above Chebyshev of degree 10 on the run's test set. The line is the trainer's 'Take-off line'
+(Chebyshev on the held-out half) when the log has it; a log from before has only the Chebyshev value on
+the selection half (the 'Base-line' line), which is used instead. Reliability gives the reasons apart:
+collapses, and no take-off.
+
 A run with fewer held-out evaluations than its schedule has epochs (the _epochs_N of its path) is
 unfinished: it has no plateau yet, so it is not judged and is left out of the reliability. The log
 cannot tell a job still training from one that stopped. A copied log's name has no number of epochs,
@@ -37,11 +43,18 @@ EVAL = re.compile(r"^Evaluation: Epoch\s+(\d+) \|.*?objective\):\s*(\S+) #")
 HELD = re.compile(r"^Held-out Evaluation: Epoch\s+(\d+) \|.*?objective\):\s*(\S+) #")
 LR = re.compile(r"^Training Step \d+ \| Epoch\s+(\d+) \|.*\| LR: (\S+)$")
 CHEB = re.compile(r"^Base-line:.*Chebyshev Log Improvement: (\S+)")
+TAKEOFF = re.compile(r"^Take-off line.*: (\S+)$")
+
+
+def arm(path):
+    """'quadratic' or 'linear', from the run's path or a copied log's name; None if neither."""
+    m = re.search(r'(quadratic|linear)_', path.replace(os.sep, '/'))
+    return m.group(1) if m else None
 
 
 def read_run(path):
     """The rule's verdict from one stdout.log, or None if it holds no evaluation."""
-    selection, held_out, lr, cheb = {}, {}, {}, float('nan')
+    selection, held_out, lr, cheb, takeoff_held = {}, {}, {}, float('nan'), None
     with open(path, errors='ignore') as f:
         for line in f:
             m = HELD.search(line) or EVAL.search(line)
@@ -55,6 +68,10 @@ def read_run(path):
             m = CHEB.search(line)
             if m and cheb != cheb:
                 cheb = float(m.group(1))
+                continue
+            m = TAKEOFF.search(line)
+            if m and takeoff_held is None:
+                takeoff_held = float(m.group(1))
     epochs = sorted(set(selection) & set(held_out) & set(lr))
     if not epochs:
         return None
@@ -63,7 +80,10 @@ def read_run(path):
         lrs.append(lr[e])
         if in_plateau(lrs):
             plateau.append(e)
-    verdict = judge(plateau, [selection[e] for e in plateau], [held_out[e] for e in plateau])
+    # the take-off line, quadratic arm only: Chebyshev on the held-out half, or on the selection half in older logs
+    takeoff = (takeoff_held if takeoff_held is not None else cheb) if arm(path) == 'quadratic' else None
+    verdict = judge(plateau, [selection[e] for e in plateau], [held_out[e] for e in plateau],
+                    takeoff=takeoff if takeoff == takeoff else None)
     # Chebyshev with the same number of matrix products, on the exact interval, on the run's own test set
     verdict.update(epochs=len(epochs), final=held_out[epochs[-1]], cheb=cheb)
     # fewer held-out evaluations than the schedule's epochs: no plateau yet, so no verdict
@@ -74,7 +94,9 @@ def read_run(path):
     if os.path.exists(saved):
         with open(saved) as f:
             trainer = json.load(f)
-        verdict['agrees'] = trainer['usable'] == verdict['usable'] and trainer['median_epoch'] == verdict['median_epoch']
+        # a plateau.json from before the take-off condition holds the collapse rule's verdict alone
+        rule = verdict['usable'] if 'took_off' in trainer else verdict['collapses'] == 0
+        verdict['agrees'] = trainer['usable'] == rule and trainer['median_epoch'] == verdict['median_epoch']
     return verdict
 
 
@@ -99,6 +121,22 @@ def label(path):
                                                 seed.group(1) if seed else '?')
 
 
+def verdict_text(v):
+    """'usable', or 'NOT usable' with its reasons."""
+    if v['usable']:
+        return 'usable'
+    why = (['%d collapses' % v['collapses']] if v['collapses'] else []) + (['no take-off'] if v['took_off'] is False else [])
+    return 'NOT usable (%s)' % ', '.join(why) if why else 'NOT usable'
+
+
+def reasons(done):
+    """The reasons the configuration's finished runs are not usable, counted apart (a run may have both)."""
+    collapsed = sum(1 for v in done if v['collapses'])
+    grounded = sum(1 for v in done if v['took_off'] is False)
+    why = (['%d with collapses' % collapsed] if collapsed else []) + (['%d did not take off' % grounded] if grounded else [])
+    return '   (%s)' % '; '.join(why) if why else ''
+
+
 def check(run_dir):
     v = read_run(os.path.join(run_dir, 'stdout.log'))
     if v is None:
@@ -111,6 +149,8 @@ def check(run_dir):
     print("PLATEAU CHECK  %s" % run_dir)
     print("  plateau epochs %d to %d (%d evaluations), %d collapses; median model: epoch %d, held-out %.3f"
           % (v['first_epoch'], v['last_epoch'], v['evaluations'], v['collapses'], v['median_epoch'], v['median_held_out']))
+    if v['took_off'] is not None:
+        print("  take-off line %.3f (Chebyshev of degree 10): %s" % (v['takeoff_line'], 'passed' if v['took_off'] else 'NOT passed'))
     print("  verdict   %s" % ('USABLE' if v['usable'] else 'NOT USABLE'))
     return 0 if v['usable'] else 1
 
@@ -142,7 +182,7 @@ def main():
         agree = '' if 'agrees' not in v else ('  (plateau.json agrees)' if v['agrees'] else '  (DISAGREES with plateau.json)')
         print("%-46s %7d %6d to %4d %6d %9d %10d %9.3f %8.3f %7.1f  %s%s" % (
             name, v['epochs'], v['first_epoch'], v['last_epoch'], v['evaluations'], v['collapses'], v['median_epoch'],
-            v['median_held_out'], v['final'], v['median_held_out'] / v['cheb'], 'usable' if v['usable'] else 'NOT usable', agree))
+            v['median_held_out'], v['final'], v['median_held_out'] / v['cheb'], verdict_text(v), agree))
 
     # one configuration = the runs that differ only by their seed: the same path once the seed is taken out
     groups = {}
@@ -154,7 +194,8 @@ def main():
         done = [v for v in vs if 'unfinished' not in v]
         usable = sorted(v['median_held_out'] for v in done if v['usable'])
         waiting = '   (%d unfinished, not counted)' % (len(vs) - len(done)) if len(done) < len(vs) else ''
-        print("%-40s %5d of %-4d   %s%s" % (config, len(usable), len(done), ', '.join('%.2f' % x for x in usable) or '-', waiting))
+        print("%-40s %5d of %-4d   %s%s%s" % (config, len(usable), len(done), ', '.join('%.2f' % x for x in usable) or '-',
+                                            reasons(done), waiting))
 
 if __name__ == '__main__':
     main()
