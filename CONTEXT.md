@@ -16,7 +16,7 @@ Shenghao Yang and Michael Mahoney (supervisors), Zihang Liu (AutoSpec's author).
 
 - The plan and the decisions: https://claude.ai/artifact/6KmoHibPSvY2QXYSN6gZcH (Claude Docs).
 - The Phase 1 worklist (to-do items, questions, findings, done, meeting notes):
-  https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T88, Q22, F36, D148, A32.
+  https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T88, Q23, F36, D150, A32.
 - The Phase 0 record (everything up to 26 October): https://claude.ai/artifact/FDWSX7CJSGStZjFeczjrFx.
   Labels are never reused across the two pages.
 - Meeting transcripts and papers live outside the repository, in `../autospec_dev/Docs/`.
@@ -835,6 +835,75 @@ Quadratic result (4 November, `job_summary/2026-11-03/q1300_nocond/`):
           - Applied by Thomas on 8 November and verified by Code (now session -41): 51 of 51 tests pass;
             report_backbones on job_summary gives 61 "plateau.json agrees", 0 DISAGREES and the same 9 runs not usable.
             The tests must run in the autospec environment, since conda base has no torch. No edit is unapplied.
+        - **Oleg's reply (Slack, 9 November) to Thomas's step 1 message.**
+          - The starting point for the log objective (log input, exact rescaling, penalty 0.3 against the 1024-term
+            series) looks good. The condition: every scaling used in training must also be possible at inference, when
+            the spectrum is unknown and only the state matrices are seen.
+          - The reference: keep the 1024-term series for the logarithm (draft section 9 item 2, settled). Later, more
+            steps may be needed (for example 20 steps against 2048 terms).
+          - "Training needs to cover the spectral structures encountered at test time" (on the stretched spectra).
+          - He asked for clarification on one point (his 3).
+          - Head's check of the inference condition:
+            - exact divides each block by its rms over the eigenvalues, which is ||X||_F / √n of the state matrix, so it
+              is available at inference, and `apply_quadratic_dense` exists;
+            - A's scaling is the randomized norm estimate (decision 3);
+            - step 1's max normalization of P(x)x needed the eigenvalues, and step 2 drops it;
+            - the open part is the network's input: true extreme eigenvalues in training, but only the probe's estimates
+              at inference (the embedding stage).
+          - Thomas's reply, sent 9 November:
+            - (e): the first log-objective runs keep the current training spectra; extending them to high κ at every
+              size is the next step if training goes well;
+            - point 3, read as the reliability item: the low stage, the stuck run and the take-off rule;
+            - the scalings at inference, ending with "Do you think that will be enough?".
+        - **Step 2 design confirmed (Thomas, 9 November; the draft's section 9, renamed to
+          `phase1_logm/DESIGN_STEP2.md`).**
+          - Penalty 0.3 from the start; reference s_1024 (Oleg).
+          - Collapse line: more than 1% of the held-out matrices worse than s_11, checked at each plateau epoch.
+          - Loss log r + 0.3 max(0, log r)²; a new trainer file.
+          - Quadratic seeds 8000 to 8300 and linear seeds 6000 and 7000. The linear arm checks the pipeline (known
+            optimum, Chebyshev 11) and gives the cost-matched comparison.
+          - The range is logged, with the hinge off.
+          - Code is building it. Records updates the deck for 10 November with step 1 only; step 2 is mentioned to
+            Michael only if it succeeds (Thomas decides tonight).
+          - Records (session d6), 9 November: worklist v36 and deck v91.
+            - Oleg's reply is D149, the message D148; Q22 is the network's input at inference.
+            - The deck has new slides 20 to 22 (the stuck run, the warm-up test, the flat states), and slide 16's
+              robustness table is updated. Step 2 is removed.
+            - T77 is in the deck: slide 23 (the step in block form) and slide 24 (Code's coefficient table, a
+              raw-input exact model).
+            - Which coefficients could go beyond the 12 redundant by construction is unanswered: zeroing any one
+              collapses a model, so only retraining with fewer coefficients would tell.
+            - Deck v92 (Thomas's request, applying the 3 November comments) replaces slides 20 to 22 with two slides.
+              - Slide 20, "Training start-up": a figure `phase1_logm/results/step1_startup.png` (tool
+                `plot_startup.py`), with and without the warm-up, and a table (did not train 1 and 1; fell back 0 and 1;
+                median take-off 39.5 and 12.5; median final score 1528 and 1579).
+              - Slide 21, "Where the loss is flat".
+              - The block form, coefficients and questions are now slides 22 to 24.
+        - **Step 2 built (Code, 9 November).**
+          - New files: `src/utils/logm_loss.py`, `src/train_logm_step2.py`, `src/scripts/train_logm_step2.sh`,
+            `phase1_logm/slurm/step2.sbatch`, `src/test/test_logm_loss.py` (14 tests), and the tools
+            `phase1_logm/tools/step2/floor_and_spread.py` and `range_margin.py`.
+          - Batch for Thomas: `sessions/tasks/2026-11-09_step2_edits.md`, 12 edits.
+            - `plateau.py`: judge(..., collapsed=None).
+            - `report_backbones.py`: reads step 2 logs, with the take-off line s_11.
+            - `logm_utils.apply_quadratic_dense(..., return_scale=True)` returns l1, so the true X can be formed at
+              inference, which is Oleg's condition.
+            - `logm_model.py` needs no edit.
+          - Measurements (`phase1_logm/results/step2_floor_and_spread.md`):
+            - δ_f = 2^-20; the floor replaces s_1024 below κ of about 30;
+            - log10 r spans about 10 decades across spectra, so the log form is kept;
+            - at start-up the penalty is about 7 times the log r term.
+          - Range margin: with the 10% quantile of |q_t|, healthy models reach at most 5.9 decades and seed 8500 reaches
+            254, so τ = 12 has a 6-decade margin. The minimum-based range reaches 10.6 on healthy models. DESIGN_STEP2
+            section 5 is corrected.
+          - Hypotheses and commands: `phase1_logm/results/step2_first_runs.md`.
+            - References on the held-out half, in digits over s_1024: s_11 about -1.8 (the take-off line), Chebyshev 11
+              about -0.65, Chebyshev 36 about +0.89.
+            - Linear within 0.1 digits of Chebyshev 11.
+            - Quadratic above 0 and more than 1 digit above linear.
+            - Failures concentrated below κ = 1e3.
+            - No degeneration in the plateau.
+            - Reviewed by the head.
         - **Code's Parts D, C and F on the 12 new runs (7 November; `step1_log_input_neu03.md`, "Replication on
           seeds 8400 to 8900"; tables `job_summary/2026-11-07/paired_eval_n7.md`, tool `paired_eval.py`): the
           penalty's clean edge does not replicate.**

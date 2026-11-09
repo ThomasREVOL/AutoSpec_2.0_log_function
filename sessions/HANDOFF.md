@@ -3,6 +3,30 @@
 Newest first. One entry per finished task: the date, the session, what changed (files, artifact
 versions), and what it waits on. Every session reads this before relying on another's work.
 
+## 9 November, code (autospec-2-0-log-function-41): step 2 built; one batch of edits for Thomas
+
+- **New files:**
+  - `src/utils/logm_loss.py`: the series (s_1024 tabulated), δ_f = 2^-20, the scaling, the loss, the states range and
+    its hinge, Chebyshev of log;
+  - `src/train_logm_step2.py`: the trainer;
+  - `src/scripts/train_logm_step2.sh` and `phase1_logm/slurm/step2.sbatch`;
+  - `src/test/test_logm_loss.py` (14 tests);
+  - `phase1_logm/tools/step2/floor_and_spread.py` and `range_margin.py`.
+- **Results:**
+  - `phase1_logm/results/step2_floor_and_spread.md`: δ_f measured; the spread of r argues for the log form; τ = 12
+    with the 10% quantile leaves 6 decades over 45 healthy step 1 models, while the minimum leaves 1.4. It also corrects
+    the draft's "below 7.5".
+  - `phase1_logm/results/step2_first_runs.md`: hypotheses, smoke and launch commands. They go to the head first.
+- **Edits for Thomas:** `sessions/tasks/2026-11-09_step2_edits.md` (12 edits in `plateau.py`, `report_backbones.py`
+  and `logm_utils.py`; no edit to `logm_model.py`). On a scratch copy:
+  - the tests pass;
+  - `report_backbones.py` on job_summary gives byte-identical output;
+  - a 12-epoch smoke run reports "usable, took off", with the check agreeing.
+- **Pairing with step 1 checked for seed 8100:** the spectra and the starting network are identical.
+- **Oleg's condition:** it holds for every scaling once the dense applier returns l1 (in the batch). The network's
+  input (10 extreme eigenvalues) comes from a probe at inference, which is the embedding stage, as in step 1.
+- Waits on: Thomas applying the batch and committing; the head's review of the hypotheses and launch commands.
+
 ## 8 November, code (autospec-2-0-log-function-73): the no-warm-up test evaluated; flat states; report fixes
 
 - Results: `phase1_logm/results/step1_warmup.md`, "Results (8 November)" and "Next step". New tool
@@ -37,6 +61,30 @@ versions), and what it waits on. Every session reads this before relying on anot
 - Hypotheses for tonight's no-warm-up runs (WARMUP=0.001, log input alone, seeds 8000 to 8900):
   `phase1_logm/results/step1_warmup.md`, with the launch command.
 - The 200-epoch log-input-alone replay of seed 8100 took off at epoch 125 (`step1_stuck_seed.md`).
+
+## 9 November, records (22): the 3 November meeting's comments applied to the deck
+
+- Thomas asked to check Michael's, Oleg's and Shenghao's comments of 3 November against the new slides.
+- Deck v92: slides 20 and 21 of v91 (text cards) replaced by one result slide, 20 "Training start-up": new figure
+  `phase1_logm/results/step1_startup.png` (new tool `phase1_logm/tools/step1/plot_startup.py`; held-out score per
+  epoch, with and without the warm-up; take-off epochs match Code's) and a small table. Slide 21 retitled "Where the
+  loss is flat", with the residual formula (where the parameters enter) and L_obj / L_reg, not "guard". Objective
+  stated on slides 19 to 21; slide 23 "collapses the model" reworded; slide 24's "(now 1%)" became "(1% planned)".
+  Block, coefficients and questions are now 22 to 24; cross-references updated.
+
+## 9 November, records (21, session autospec-2-0-log-function-d6): Oleg's reply; the deck for 10 November
+
+- From the head's message, checked against CONTEXT.md, `step1_warmup.md`, `paired_eval_n7.md` and
+  `step1_log_input_neu03.md`. Records line of `sessions/ACTIVE.md` updated.
+- Worklist v36 (1794251300-7225): D145's banner removed (fixes applied, 51 of 51 tests, 61 agree); T86 done as
+  **D148**; **D149** Oleg's reply of 9 November and Thomas's answer; **Q22** the network's input at inference (asked of
+  Oleg); notes on D141, T61, F32; status dated 9 November.
+- Deck v91 (step 1 only, no step 2): slide 16's table now raw input / log input (10 seeds) / log input with penalty
+  0.3 (9 seeds) / 5 x 5 x 5, notes rewritten; new slides 20 (a run that never takes off: determinism, the stuck seed,
+  the take-off rule), 21 (without the warm-up: take-off and plateau table) and 22 (flat states: the states' range by
+  step); block, coefficients and questions renumbered 23 to 25; step 2 removed from slide 18 (the card and two note
+  lines), slide 19's notes and slide 25's notes; cross-references, cover and highlight notes updated.
+- Next free labels: T88, Q23, F36, D150, A32.
 
 ## 8 November, records (20): the no-warm-up test closed; flat states; step 1's loss not redesigned
 
