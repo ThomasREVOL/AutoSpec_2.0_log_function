@@ -128,7 +128,31 @@ with a step 2 collapse line, **to confirm (section 9, item 3)**. The 31 October 
 held-out matrices worse than the series" with the 11-term series. Against s_1024 it would flag every step 1
 model as collapsed: the best of them are worse than the 1024-term series on 2 to 3% of matrices at dimension
 1000. Proposed: keep the 1% line against s_11, the cost-matched series. s_1024 enters only the loss and the
-robustness target. The take-off condition (Q21) waits on the stuck-seed investigation.
+robustness target. The take-off condition is decided (Thomas, 7 November; worklist D145; in step 1's `plateau.py`
+since commit 7e3e09f): a run is usable only if its median model also beats the take-off line, which for step 2 is
+s_11.
+
+**Warm-up:** step 1's 130-epoch warm-up (WARMUP=0.1) is kept. Without it, step 1's take-off came much sooner, but 2 of
+10 runs were wrecked in a flat state (residual exactly 2 under the max normalization, the guard at exp(15); worklist
+T87 and F35). Step 2's loss has neither the max normalization nor the guard, so the error itself cannot be pinned
+there. But the risk of the full learning rate from the start is untested on the logarithm.
+
+**The recurrence can still degenerate (Code, 8 November, `step1_warmup.md`).** In the wrecked run (seed 8500) the
+polynomial became a spike at λmax.
+- The range of the states across the eigenvalues grew by a factor of about 1.6 to 1.9 per step from step 6 (8.9, 14,
+  24, 45 and 86 decades at steps 6 to 10), close to the doubling of pure squaring.
+- The five healthy models checked stay below 7.5 decades. Everything below the top then underflows in float32.
+- These ranges are the final model's states (in float64). The path into the state during training was not measured.
+- This is a property of the recurrence, not of the loss, so step 2 can reach it. There, X would be about 0 at all
+  but the few largest eigenvalues, which keep a gradient.
+- The step 2 trainer therefore logs, at each evaluation, the largest range of the states per step and the number of
+  matrices above τ = 12 decades.
+- It also has, as an option that is **off by default**, Code's hinge on that range: w_R · Σ_t max(0, R_t − τ)². With
+  τ = 12, it would act at steps 7 and 8 in that run. From step 9 the range is past float32's (about 38 decades), so
+  it is clamped and flat there.
+- Whether the hinge catches the path early enough is what the first logged runs will show.
+- The hinge is switched on only if the first runs show the degeneration (section 9, item 7). Before any use, Code
+  checks τ's margin offline on the 40 healthy step 1 models.
 
 **Log lines** as in the first draft: step 1's shapes, with "worse than the series: k/640" marking step 2's
 lines.
@@ -197,6 +221,8 @@ log input broke down without the penalty.
    of r.
 5. **A new trainer file** (recommended in the first draft, unchanged).
 6. **The seeds** of section 8.
+7. **The range hinge** (section 5): logged from the start, with the hinge off by default and switched on only if
+   the first runs show the degeneration (recommended); or on from the start.
 
 ## 10. Not settled here
 

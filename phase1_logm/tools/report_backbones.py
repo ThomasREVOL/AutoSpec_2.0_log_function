@@ -44,6 +44,9 @@ HELD = re.compile(r"^Held-out Evaluation: Epoch\s+(\d+) \|.*?objective\):\s*(\S+
 LR = re.compile(r"^Training Step \d+ \| Epoch\s+(\d+) \|.*\| LR: (\S+)$")
 CHEB = re.compile(r"^Base-line:.*Chebyshev Log Improvement: (\S+)")
 TAKEOFF = re.compile(r"^Take-off line.*: (\S+)$")
+# the trainer's own cool-down start (logs since 30 October): the learning rate in the log has 6 decimals, so an epoch
+# just below a tenth of the peak can print as exactly a tenth and be missed (8 November, the WARMUP=0.001 runs)
+COOLDOWN = re.compile(r"^Plateau: epochs .*the cool-down starts at epoch (-?\d+)\)")
 
 
 def arm(path):
@@ -54,7 +57,7 @@ def arm(path):
 
 def read_run(path):
     """The rule's verdict from one stdout.log, or None if it holds no evaluation."""
-    selection, held_out, lr, cheb, takeoff_held = {}, {}, {}, float('nan'), None
+    selection, held_out, lr, cheb, takeoff_held, cooldown = {}, {}, {}, float('nan'), None, None
     with open(path, errors='ignore') as f:
         for line in f:
             m = HELD.search(line) or EVAL.search(line)
@@ -72,6 +75,10 @@ def read_run(path):
             m = TAKEOFF.search(line)
             if m and takeoff_held is None:
                 takeoff_held = float(m.group(1))
+                continue
+            m = COOLDOWN.search(line)
+            if m:
+                cooldown = int(m.group(1))
     epochs = sorted(set(selection) & set(held_out) & set(lr))
     if not epochs:
         return None
@@ -80,6 +87,9 @@ def read_run(path):
         lrs.append(lr[e])
         if in_plateau(lrs):
             plateau.append(e)
+    if cooldown is not None and cooldown >= 0:      # the trainer's boundary, exact, when the log has it
+        plateau = [e for e in epochs if e >= cooldown]
+
     # the take-off line, quadratic arm only: Chebyshev on the held-out half, or on the selection half in older logs
     takeoff = (takeoff_held if takeoff_held is not None else cheb) if arm(path) == 'quadratic' else None
     verdict = judge(plateau, [selection[e] for e in plateau], [held_out[e] for e in plateau],
@@ -91,6 +101,8 @@ def read_run(path):
     if schedule and len(held_out) < schedule:
         verdict.update(usable=False, unfinished=(len(held_out), schedule))
     saved = os.path.join(os.path.dirname(path), 'plateau.json')
+    if not os.path.exists(saved):                   # a copied log: <name>_stdout.log beside <name>_plateau.json
+        saved = path[:-len('stdout.log')] + 'plateau.json'
     if os.path.exists(saved):
         with open(saved) as f:
             trainer = json.load(f)

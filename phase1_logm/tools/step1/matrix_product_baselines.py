@@ -403,10 +403,16 @@ def load_models(dirs):
                 for line in f:
                     name, path = line.split(maxsplit=1)
                     m = re.search(r'iter_\d+_(?:quadratic|linear)_([a-z0-9]+)_norm_', path)
+                    # a run directory without a state-norm segment predates the option (30 October): rms
                     norms[name] = m.group(1) if m else 'rms'
         for path in sorted(glob.glob(os.path.join(d, '*.pth'))):
             name = os.path.basename(path)[:-4]
-            models[name] = load_model(path, norms.get(name + '.pth', 'rms'))
+            # every model must be listed by its file name, since its state norm comes from its run directory; a model
+            # evaluated with the wrong one scores about 0 (8 November: an index written as "<seed> <run dir>")
+            if name + '.pth' not in norms:
+                raise SystemExit('%s: %s.pth is not in %s (lines "<model file> <run directory>"), so its state norm '
+                                 'is unknown' % (d, name, index))
+            models[name] = load_model(path, norms[name + '.pth'])
     order = lambda name: (not name.startswith('quadratic'), '_e400_' in name, name)  # noqa: E731
     return {name: models[name] for name in sorted(models, key=order)}
 

@@ -16,7 +16,7 @@ Shenghao Yang and Michael Mahoney (supervisors), Zihang Liu (AutoSpec's author).
 
 - The plan and the decisions: https://claude.ai/artifact/6KmoHibPSvY2QXYSN6gZcH (Claude Docs).
 - The Phase 1 worklist (to-do items, questions, findings, done, meeting notes):
-  https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T87, Q22, F35, D146, A32.
+  https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T88, Q22, F36, D148, A32.
 - The Phase 0 record (everything up to 26 October): https://claude.ai/artifact/FDWSX7CJSGStZjFeczjrFx.
   Labels are never reused across the two pages.
 - Meeting transcripts and papers live outside the repository, in `../autospec_dev/Docs/`.
@@ -703,7 +703,9 @@ Quadratic result (4 November, `job_summary/2026-11-03/q1300_nocond/`):
               `_w<value>`.
             - Applied by Code at Thomas's request, this once (7 November evening), parts 1 and 2. 47 of 47 tests pass.
               The rejudging on the real files is unchanged.
-        - **The no-warm-up test (Thomas, 7 November; launch tonight).**
+        - **The no-warm-up test (Thomas, 7 November).** Launched on 7 November in the evening, at commit 7e3e09f (the
+          take-off condition, WARMUP, and the step 1 records): jobs 1095029 to 1095038, seeds 8000 to 8900 in order,
+          `--time=12:00:00`. No `git pull` on the cluster until all 10 finish.
           - Runs: log input alone, exact, log_ratio_exp, 1300 epochs, WARMUP=0.001, seeds 8000 to 8900. They are paired
             with `q1300_inlog` (2026-11-06 for 8000 to 8300, 2026-11-07 for 8400 to 8900). The launch must set
             STATE_NORM=exact and BACKBONE_LOSS explicitly.
@@ -714,6 +716,125 @@ Quadratic result (4 November, `job_summary/2026-11-03/q1300_nocond/`):
               epochs, against 43.5; at most 2 of 10 with 30 or more low-stage epochs, against 5; more early collapses on
               6 of 10 or more.
           - It cannot test the 1-in-20 trap rate.
+          - **Result (8 November, `job_summary/2026-11-08/q1300_inlog_w0001/`; head's quick check `warmup_pairs.py`,
+            scratch). Without the warm-up, take-off is much sooner, but the full learning rate wrecked 2 runs of 10.**
+            - 9 of 10 COMPLETED; 1095034 (seed 8500) FAILED, presumably through the final `--check`.
+            - Take-off (first epoch from which 10 consecutive held-out scores are above 12): sooner on all 9 seeds that
+              took off. Without the warm-up 5, 45, 13, 8, 1, 17, 3, 9 and 12 (seeds 8000 to 8400 and 8600 to 8900);
+              with it 72, 90, 19, 31, 11, 314, 16, 27 and 80. Median 9 against 31 on the same 9 seeds.
+              - Correction (Records, 8 November): the head's scratch window was one epoch short (the epoch and the next
+                9, instead of the next 10). Code's `takeoff_summary.py` applies the definition literally and is the
+                reference. The only seed that changes is 8800 with the warm-up: 56 instead of 27. With Code's tool the
+                twins' median is 43.5 over the 10 and 56 over the 9 paired seeds. The no-warm-up arm, recomputed with
+                Code's tool, is pending.
+            - Runs with 30 or more epochs in the low stage: 2 of 10 against 5. Collapses before take-off: 1 per run,
+              against 1 to 147.
+            - Seed 8500 never trained. During epoch 1 every training matrix goes negative, the objective loss is
+              clamped to 0 and L_reg sits at 3269017.75 = exp(15), the guard at residual 2. The held-out score is
+              exactly -804.1 from epoch 1 to 1299. NOT usable.
+            - Seed 8300 took off at epoch 8 (45.8 at epoch 20), fell at epoch 22 to exactly its untrained value
+              (-778.7, mean residual about 2), stayed there until epoch 187, then climbed slowly to 147.
+              - It is usable by the rule but an order of magnitude below the others. So the take-off line (about 12)
+                does not catch a run damaged this way.
+            - The other 8 seeds: plateau medians 1317 to 2032 against their twins' 989 to 1917. 4 up, 4 down, median
+              about the same.
+            - Head's reading, to be verified by Code. Under the max normalization, a residual of exactly 2 (the largest
+              |P(x)x| negative) is locally constant, so every gradient vanishes there. Only AdamW's decoupled weight
+              decay still moves the weights, which may be how 8300 got out. This is Phase 0's flat-cap lesson, reached
+              through the residual's saturation.
+            - So the head's timing hypothesis holds. Code's prediction of more early collapses is refuted as a count
+              but borne out as damage: 2 runs wrecked.
+            - Neither schedule is reliable. The warm-up gives a slow take-off and about 1 stuck run in 20; no warm-up
+              gives a fast take-off and 2 wrecked runs in 10.
+            - Candidates, not decided: a short warm-up (about 20 epochs), a cap on the step size, or a guard without
+              the flat region. 8300 crashed at epoch 22, after taking off at full lr, so a short ramp alone may not be
+              enough.
+            - Asked of Code: paired_eval, take-off with its own definition, verification of the mechanism, and a view
+              on the next step.
+            - **Code's interim findings (8 November). The flat states are a common failure under both schedules; the
+              warm-up is not the root cause.**
+              - Seed 8500's plateau model has a residual of exactly 2 on all 1280 test matrices, with the largest
+                |P(x)x| negative on every one. Its hidden units are not dead (4 to 10 of 11 per step).
+              - The gradient is rounding noise, not exactly zero: L_reg's gradient norm is 1e-3 to 1e-2 at a value of
+                3.3e6, and L_obj's is 0. Adam turns that noise into full-size steps in random directions, on top of
+                weight decay. The weight norm fell from about 7.9 to 4.88, close to what decay alone predicts (4.1).
+              - Seed 8300's exit was abrupt. At epoch 188 every matrix flipped at once from residual exactly 2 to
+                exactly 1, a second flat state (score 0, L_reg 1). It stayed there until epoch 252, then climbed. So it
+                was a shared quantity crossing zero under the random walk, not learning.
+              - The warm-up-0.1 runs enter the same states. Alone 8600 spent 146 epochs at residual 2 and 95 at
+                residual 1, which is why it took off at 314. Alone 8800 spent 27 epochs at 2 (epochs 67 to 93).
+                Several others spent 1 to 9 epochs there. The -914 "collapses" in the start-up traces were these
+                states.
+              - The plateau boundary: the logged lr has 6 decimals, so with WARMUP=0.001 the check starts the cool-down
+                at 1035 instead of the trainer's 1034, on all 10 runs. This changes the median epoch (8000: 1229 against
+                1266). The earlier "0 DISAGREES" was vacuous for job_summary copies: read_run looks for plateau.json,
+                but the copies are named <name>_plateau.json.
+              - The head's copy commands wrote index.txt as "seed path". The evaluation tools then silently fell back
+                to rms and scored the models at about 0. The head rewrote the index in the standard format (backup kept)
+                and Code is rerunning Parts C, D and F.
+              - Next from Code: the write-up with (a) to (d). (d) is now centred on removing the flat states, rather
+                than on the schedule. Then one batch of edits: load_models fails loudly; the plateau boundary is read
+                exactly; copies are compared with their plateau.json. Then a recheck of all runs against their
+                plateau.json.
+            - Code's batch, `sessions/tasks/2026-11-08_report_fixes.md`, has 3 files and 6 edits, plus the new test
+              `test_report_cooldown.py`. It is with Thomas, reviewed by the head.
+              - The cool-down start is read from the trainer's "Plateau:" line, and the trainer prints lr as %.6e.
+              - Copies are compared with their <name>_plateau.json. With the fix, all 61 copies agree on the verdict
+                and the median epoch.
+              - load_models stops on a model missing from index.txt.
+              - The boundary was off by one epoch on all 61 copied runs, under both schedules. That moved the reported
+                median epoch (held-out within about 0.2%) but changed no verdict, and never the models.
+        - Worklist labels: the no-warm-up test is D146 (formerly T87); the flat states are F35, confirmed.
+        - **Decision (Thomas, 8 November; worklist D147): no redesign of step 1's loss. Step 1's tests were there to prepare step 2,
+          so we move to step 2 and work on the logarithm's loss.**
+          - Code finishes `step1_warmup.md` with what was measured. Instead of a step 1 fix, it checks whether step 2's
+            loss can reach a flat state.
+          - Head's reading of the step 2 draft: it cannot. There is no max normalization (e_rec is a sum of squares)
+            and no L_reg guard.
+          - The draft (section 5) now records the take-off condition as decided (line s_11) and keeps WARMUP=0.1.
+          - Step 2's code waits on Thomas confirming section 9 of the draft.
+        - **Code's write-up of the no-warm-up test (8 November, `step1_warmup.md`, "Results (8 November)" and "Next
+          step"; tool `warmup_eval.py`).** It was written before the scope-down reached Code.
+          - Take-off, by Code's tool: sooner on 9 of 10 seeds (p = 0.02), median 12.5 epochs against 43.5. No run spends
+            30 or more epochs in the low stage (against 5).
+          - The 8 normal seeds:
+            - Part D 2.18 to 2.60%, against their twins' 2.13 to 3.42%; mean score up on 4 seeds and down on 4;
+            - edge failures at mapped κ = 1e6: 216 matrices in total, against 206;
+            - Part C 4.8 to 11.7 times 5 x 3, against 4.1 to 10.3.
+          - Seed 8300: 26.8% failures, mean score 148. Seed 8500: 100% failures.
+          - Code's "more early collapses" prediction is refuted; the cost came as two wrecks.
+          - The mechanism is confirmed and sharpened. In 8500, P(x)x is negative at every eigenvalue and falls to about
+            1e-86 of the top at the smallest: a spike at λmax.
+            - The range of the states across eigenvalues per step is 3.9, 4.1, 4.4, 5.0, 6.3, 8.9, 14, 24, 45 and 86
+              decades: a factor of about 1.6 to 1.9 per step from step 6, close to pure squaring. The five healthy
+              models checked stay below 7.5. These are the final model's states; the path into them during training
+              was not measured.
+            - With τ = 12 the hinge would act at steps 7 and 8. From step 9 the range is past float32's (about 38
+              decades), so it is flat there. And X keeps a gradient at the few largest eigenvalues, not only at λmax.
+            - So everything below the top underflows: the residual is exactly 2, L_obj is clamped and the guard sits
+              at its cap.
+            - In 8300, the flip at epoch 188 into residual exactly 1 is the same spike, now positive.
+            - 21 of 91 quadratic logs show these states. Alone 8600 entered at lr 2.7e-5, during the warm-up.
+          - The stuck seed is a separate trap: residual 0.975, L_obj active, gradient about 50 with aligned terms, and a
+            non-degenerate polynomial.
+          - Code's view on fixes:
+            - Fixes on the final residual cannot reach the state, because everything below the top has underflowed. A
+              negativity penalty is constant there. A signed normalization gives exactly 1. An unnormalized guard
+              brings back the scale.
+            - What reaches it is a hinge on the states' range per step, max(0, R_t − τ)² with τ about 12, whose gradient
+              is still representable at steps 5 to 8.
+            - The degeneration is a property of the recurrence in float32, so step 2 can inherit it (X about 0 except
+              at λmax) even though it does not inherit the residual saturation.
+          - Head's resolution, within Thomas's direction (no step 1 runs):
+            - the step 2 trainer logs the range per step and the number of matrices above τ = 12;
+            - it carries the hinge as an option, off by default, switched on only if the first runs show the
+              degeneration;
+            - this is item 7 of the draft's section 9.
+          - Code's report-fixes batch has 7 edits (not 6). Compared on 114 runs, it changes no verdict, so "only combined
+            8100 changes" still holds.
+          - Applied by Thomas on 8 November and verified by Code (now session -41): 51 of 51 tests pass;
+            report_backbones on job_summary gives 61 "plateau.json agrees", 0 DISAGREES and the same 9 runs not usable.
+            The tests must run in the autospec environment, since conda base has no torch. No edit is unapplied.
         - **Code's Parts D, C and F on the 12 new runs (7 November; `step1_log_input_neu03.md`, "Replication on
           seeds 8400 to 8900"; tables `job_summary/2026-11-07/paired_eval_n7.md`, tool `paired_eval.py`): the
           penalty's clean edge does not replicate.**

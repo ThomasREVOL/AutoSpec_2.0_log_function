@@ -3,6 +3,28 @@
 Newest first. One entry per finished task: the date, the session, what changed (files, artifact
 versions), and what it waits on. Every session reads this before relying on another's work.
 
+## 8 November, code (autospec-2-0-log-function-73): the no-warm-up test evaluated; flat states; report fixes
+
+- Results: `phase1_logm/results/step1_warmup.md`, "Results (8 November)" and "Next step". New tool
+  `phase1_logm/tools/step1/warmup_eval.py`; outputs in `job_summary/2026-11-08/` (`*_w0001*`, `warmup_eval_w0001m.md`;
+  the `_w0001fix` and `_w0001m` files are the corrected evaluation).
+  - Take-off sooner on 9 of 10 seeds (median 12.5 against 43.5), no long low stage; quality unchanged on the 8 normal
+    seeds. Two runs wrecked: 8500 never trained, 8300 ended at 147.
+  - The wreck is a flat state: the polynomial degenerates into a spike at λmax (the states' range doubling each step),
+    so the max-normalized residual is exactly 2 (or exactly 1) and every loss term is flat. Gradient = rounding noise,
+    which Adam turns into random lr-sized steps, plus weight decay.
+  - The same states appear in 21 of 91 quadratic logs, with the warm-up too (alone 8600: 241 epochs). Not the stuck
+    seed's trap.
+  - Step 1's loss is not redesigned (Thomas, 8 November). Step 2's loss has no such flat state, but the recurrence's
+    degeneration can still starve the small eigenvalues of gradient. Carry over: WARMUP=0.1, the take-off check
+    against s_11, and a log line counting degenerate matrices.
+- The first evaluation used a nonstandard `index.txt` (seed first) and silently ran the models under rms; redone.
+- Edits for Thomas: `sessions/tasks/2026-11-08_report_fixes.md` (7 edits: report_backbones reads the trainer's cool-down
+  start and finds copied `<name>_plateau.json`; load_models fails on a model missing from index.txt; the trainer prints
+  the lr as `%.6e`). New test `src/test/test_report_cooldown.py` (fails until applied). Checked on scratch copies: the
+  fixed check agrees with all 61 copied plateau.json files; the old one started the plateau one epoch late on all 61
+  (both schedules), changed median epochs, and no verdict.
+
 ## 7 November, code (autospec-2-0-log-function-73): the take-off condition and WARMUP applied
 
 - At Thomas's request (relayed by the head; this batch only), Code applied `sessions/tasks/2026-11-07_takeoff_edits.md`
@@ -15,6 +37,29 @@ versions), and what it waits on. Every session reads this before relying on anot
 - Hypotheses for tonight's no-warm-up runs (WARMUP=0.001, log input alone, seeds 8000 to 8900):
   `phase1_logm/results/step1_warmup.md`, with the launch command.
 - The 200-epoch log-input-alone replay of seed 8100 took off at epoch 125 (`step1_stuck_seed.md`).
+
+## 8 November, records (20): the no-warm-up test closed; flat states; step 1's loss not redesigned
+
+- From the head's message, checked against `step1_warmup.md` ("Results (8 November)", "What carries over to step 2"),
+  `sessions/tasks/2026-11-08_report_fixes.md` and the step 2 draft (section 5, section 9 item 7). Edge totals 216 and
+  206 recounted from the per-seed numbers.
+- Worklist v35: T87 done as **D146** (Code's numbers; the head's quick check marked superseded); **D147** Thomas's
+  decision (step 1's loss not redesigned, work moves to step 2; WARMUP=0.1, states' range logged, hinge optional);
+  **F35** confirmed and broadened (spike at λmax, 21 of 91 logs, both schedules, separate from F34), banner removed;
+  D145 gains the report fixes with a pending banner (Thomas to apply); notes on D143 and T61; status updated.
+- Next free labels: T88, Q22, F36, D148, A32.
+
+## 8 November, records (19): take-off implemented; the no-warm-up test and its first result
+
+- From the head's two messages, checked against `phase1_logm/results/step1_warmup.md`, commit 7e3e09f and the ten
+  `plateau.json` of `job_summary/2026-11-08/q1300_inlog_w0001`.
+- Worklist (one publish, after v32): D145's banner removed, implemented (commit 7e3e09f); **T87** the no-warm-up test
+  (jobs 1095029 to 1095038, hypotheses), finished, kept open with a pending banner for Code's evaluation; **F35**
+  provisional: the full learning rate at the start froze seed 8500 and set back 8300; status dated 8 November.
+- Discrepancy sent to the head: the twins' median take-off, 29 in its message against 43.5 in `step1_warmup.md`.
+  Resolved (head: its scratch window was one epoch short): v34 quotes Code's 56 over the 9 paired seeds and 43.5 over
+  10, with a dated correction; the no-warm-up arm awaits Code's recount.
+- Next free labels: T88, Q22, F36, D146, A32.
 
 ## 7 November, records (18): the 200-epoch replay; the rejudging
 

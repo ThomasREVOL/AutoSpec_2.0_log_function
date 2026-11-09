@@ -540,7 +540,7 @@ def train_model():
                 train_objective = torch.mean(1 / loss_obj_list).item()
                 curr_lr = scheduler.get_last_lr()[0] if scheduler is not None else args.lr
 
-                train_log_str = f"Training Step {all_train_step} | Epoch {epoch:4d} | Loss: {mean_loss:.6f} | Objective Loss: {loss_obj.item():.6f} | Regularization Loss: {loss_reg.item():.6f} | No cond(P) penalty | Train Objective: {train_objective:.6f} | # negative: {total_negative_sample}/{sample_count} | LR: {curr_lr:.6f}"
+                train_log_str = f"Training Step {all_train_step} | Epoch {epoch:4d} | Loss: {mean_loss:.6f} | Objective Loss: {loss_obj.item():.6f} | Regularization Loss: {loss_reg.item():.6f} | No cond(P) penalty | Train Objective: {train_objective:.6f} | # negative: {total_negative_sample}/{sample_count} | LR: {curr_lr:.6e}"
 
                 loss_obj_list, p_cond_penalty, loss_cond_penalty, a_cond, p_cond, pa_cond, autospec_pa = loss_dict['loss_obj_list'], loss_dict['p_cond_penalty'], loss_dict['loss_cond_penalty'], loss_dict['a_cond'], loss_dict['p_cond'], loss_dict['pa_cond'], loss_dict['autospec_pa']
 
