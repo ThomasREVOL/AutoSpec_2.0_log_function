@@ -17,6 +17,10 @@ also be above Chebyshev of degree 10 on the run's test set. The line is the trai
 the selection half (the 'Base-line' line), which is used instead. Reliability gives the reasons apart:
 collapses, and no take-off.
 
+Step 2 logs (src/train_logm_step2.py, from 9 November) are recognised by their first line. Their held-out
+value is the digits gained over s_1024; a collapse is an evaluation with more than the run's collapse_share
+(1%) of the held-out matrices worse than s_11; the take-off line is s_11's own value, for both arms.
+
 A run with fewer held-out evaluations than its schedule has epochs (the _epochs_N of its path) is
 unfinished: it has no plateau yet, so it is not judged and is left out of the reliability. The log
 cannot tell a job still training from one that stopped. A copied log's name has no number of epochs,
@@ -44,6 +48,9 @@ HELD = re.compile(r"^Held-out Evaluation: Epoch\s+(\d+) \|.*?objective\):\s*(\S+
 LR = re.compile(r"^Training Step \d+ \| Epoch\s+(\d+) \|.*\| LR: (\S+)$")
 CHEB = re.compile(r"^Base-line:.*Chebyshev Log Improvement: (\S+)")
 TAKEOFF = re.compile(r"^Take-off line.*: (\S+)$")
+STEP2 = re.compile(r"^=====> Step 2 trainer")
+STEP2_ARGS = re.compile(r"^=====> Arguments: (\{.*\})$")
+WORSE11 = re.compile(r"^Held-out Evaluation: Epoch\s+(\d+) \|.*worse than s_11: (\d+)/(\d+)")
 # the trainer's own cool-down start (logs since 30 October): the learning rate in the log has 6 decimals, so an epoch
 # just below a tenth of the peak can print as exactly a tenth and be missed (8 November, the WARMUP=0.001 runs)
 COOLDOWN = re.compile(r"^Plateau: epochs .*the cool-down starts at epoch (-?\d+)\)")
@@ -58,11 +65,22 @@ def arm(path):
 def read_run(path):
     """The rule's verdict from one stdout.log, or None if it holds no evaluation."""
     selection, held_out, lr, cheb, takeoff_held, cooldown = {}, {}, {}, float('nan'), None, None
+    step2, share, worse11 = False, 0.01, {}
     with open(path, errors='ignore') as f:
         for line in f:
             m = HELD.search(line) or EVAL.search(line)
             if m:
                 (held_out if line.startswith('Held-out') else selection)[int(m.group(1))] = float(m.group(2))
+                w = WORSE11.search(line)
+                if w:
+                    worse11[int(w.group(1))] = int(w.group(2)) / int(w.group(3))
+                continue
+            if STEP2.search(line):
+                step2 = True
+                continue
+            m = STEP2_ARGS.search(line)
+            if m:
+                share = json.loads(m.group(1)).get('collapse_share', share)
                 continue
             m = LR.search(line)
             if m:
@@ -92,8 +110,12 @@ def read_run(path):
 
     # the take-off line, quadratic arm only: Chebyshev on the held-out half, or on the selection half in older logs
     takeoff = (takeoff_held if takeoff_held is not None else cheb) if arm(path) == 'quadratic' else None
+    collapsed = None
+    if step2:                                       # step 2: s_11 is the take-off line for both arms, and the collapse line
+        takeoff = takeoff_held
+        collapsed = [worse11.get(e, 0.0) > share for e in plateau]
     verdict = judge(plateau, [selection[e] for e in plateau], [held_out[e] for e in plateau],
-                    takeoff=takeoff if takeoff == takeoff else None)
+                    takeoff=takeoff if takeoff == takeoff else None, collapsed=collapsed)
     # Chebyshev with the same number of matrix products, on the exact interval, on the run's own test set
     verdict.update(epochs=len(epochs), final=held_out[epochs[-1]], cheb=cheb)
     # fewer held-out evaluations than the schedule's epochs: no plateau yet, so no verdict
@@ -162,7 +184,7 @@ def check(run_dir):
     print("  plateau epochs %d to %d (%d evaluations), %d collapses; median model: epoch %d, held-out %.3f"
           % (v['first_epoch'], v['last_epoch'], v['evaluations'], v['collapses'], v['median_epoch'], v['median_held_out']))
     if v['took_off'] is not None:
-        print("  take-off line %.3f (Chebyshev of degree 10): %s" % (v['takeoff_line'], 'passed' if v['took_off'] else 'NOT passed'))
+        print("  take-off line %.3f: %s" % (v['takeoff_line'], 'passed' if v['took_off'] else 'NOT passed'))
     print("  verdict   %s" % ('USABLE' if v['usable'] else 'NOT USABLE'))
     return 0 if v['usable'] else 1
 

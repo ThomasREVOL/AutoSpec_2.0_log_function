@@ -18,7 +18,13 @@ phase1_logm/results/step1_stuck_seed.md, which never left the low stage yet had 
 model's held-out log ratio must also be above a take-off line, Chebyshev of the same degree on the same
 held-out matrices. A run with no line (takeoff=None, the default) is judged by the collapse rule alone,
 as before.
+
+Step 2 (9 November 2026, Thomas; phase1_logm/DESIGN_STEP2.md, section 5): a collapse is an evaluation with
+more than 1% of the held-out matrices worse than the series s_11. The step 2 trainer passes one flag per
+cool-down evaluation (collapsed), which replaces the test "log ratio below 0"; without flags (the
+default) the rule is step 1's.
 """
+
 import statistics
 
 COOLDOWN_FRACTION = 0.1
@@ -30,13 +36,14 @@ def in_plateau(lrs, fraction=COOLDOWN_FRACTION):
     return lrs[-1] < fraction * max(lrs)
 
 
-def judge(epochs, selection, held_out, takeoff=None):
+def judge(epochs, selection, held_out, takeoff=None, collapsed=None):
     """The verdict on a run, from the epochs of its cool-down and their evaluations on the selection
     and held-out halves of the test set. Only the second half of the cool-down (the plateau) is judged
     and the median model is drawn from it; 'index' is that model's position in the cool-down lists.
     takeoff: the take-off line, or None for the collapse rule alone. 'took_off' is whether the median
     model's held-out log ratio is above the line (None when there is no line); a run is usable when it
-    has no collapse and did not fail to take off."""
+    has no collapse and did not fail to take off. collapsed: one flag per cool-down evaluation (step 2), or
+    None for step 1's test, a held-out value below 0."""
     start = len(epochs) // 2
     plateau, sel, held = epochs[start:], selection[start:], held_out[start:]
     if not plateau:
@@ -45,7 +52,7 @@ def judge(epochs, selection, held_out, takeoff=None):
                     takeoff_line=takeoff, took_off=None)
     median = statistics.median_low(sel)
     i = sel.index(median)
-    collapses = sum(v < 0 for v in held)
+    collapses = sum(v < 0 for v in held) if collapsed is None else sum(bool(c) for c in collapsed[start:])
     took_off = None if takeoff is None else held[i] > takeoff
     return dict(usable=collapses == 0 and took_off is not False, cooldown_first_epoch=epochs[0], first_epoch=plateau[0],
                 last_epoch=plateau[-1], evaluations=len(plateau), collapses=collapses, index=start + i,
