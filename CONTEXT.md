@@ -16,7 +16,7 @@ Shenghao Yang and Michael Mahoney (supervisors), Zihang Liu (AutoSpec's author).
 
 - The plan and the decisions: https://claude.ai/artifact/6KmoHibPSvY2QXYSN6gZcH (Claude Docs).
 - The Phase 1 worklist (to-do items, questions, findings, done, meeting notes):
-  https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T88, Q23, F36, D150, A32.
+  https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T94, Q23, F36, D151, A32.
 - The Phase 0 record (everything up to 26 October): https://claude.ai/artifact/FDWSX7CJSGStZjFeczjrFx.
   Labels are never reused across the two pages.
 - Meeting transcripts and papers live outside the repository, in `../autospec_dev/Docs/`.
@@ -904,6 +904,161 @@ Quadratic result (4 November, `job_summary/2026-11-03/q1300_nocond/`):
             - Failures concentrated below κ = 1e3.
             - No degeneration in the plateau.
             - Reviewed by the head.
+          - Commit 11f95d2 (9 November) has the new files but not the batch. Thomas then applied the batch; Code verified
+            it (65 of 65 tests, report_backbones output byte-identical). The batch's 3 files still need a commit before
+            the launch.
+          - Launch plan (head): the 6 full runs directly, with their first epochs as the smoke test, since they cannot
+            finish before the 10 November meeting.
+          - First launch (jobs 1097882 to 1097887, at 11f95d2) cancelled. The cluster lacked the batch, so judge(...,
+            collapsed=) would have crashed every run at the end. Seed 8000 was healthy at epoch 73:
+            - held-out -0.28 to -0.88 digits over s_1024 (Chebyshev 11: -0.63);
+            - worse than s_11 on 0 or 1 of 640;
+            - states' range at most 3.3 decades.
+          - Batch committed as dba2d71. Launched again on 9 November: jobs 1097972 to 1097975 (quadratic, seeds 8000 to
+            8300) and 1097976 and 1097977 (linear, seeds 6000 and 7000), `--time=24:00:00`. The checkpoint folder was
+            cleared first. No `git pull` on the cluster until all 6 finish.
+          - About 11 s per epoch: the quadratic jobs took 3 h 44 to 4 h 02.
+          - **Quadratic result (10 November, `job_summary/2026-11-10/s2_first/`; head's quick read, scratch
+            `step2_quick.py`; Code's evaluation requested).**
+            - 4 of 4 usable, all took off, 0 collapses.
+            - Plateau medians, in digits over s_1024 (−mean log10 of the ratio of squared errors): 1.92, 2.09, 2.17 and
+              2.00 for seeds 8000 to 8300. References on 8000's held-out half: s_11 −1.87, Chebyshev 11 −0.67,
+              Chebyshev 36 +0.88. So, geometric mean of the Frobenius error:
+              - about 10 times smaller than the 1024-term series;
+              - about 20 times smaller than Chebyshev 11;
+              - about 90 times smaller than the 11-term series of the same cost.
+            - Worse than s_1024 on 8 to 13 of 640 held-out matrices (1.3 to 2.0%); worse than s_11 on none. On the
+              training batches, about 7.5% worse than s_1024 (small sizes, presumably small κ).
+            - Take-off at epochs 8, 14, 5 and 5 (10 consecutive held-out values above s_11), never below the line
+              again.
+            - Much of the gain comes in the cool-down: held-out at epoch 600 was 0.88, 0.61, 0.49 and 1.13.
+            - States' range (10% quantile) in the plateau at most 2.3 to 3.6 decades, none above τ = 12. Above 12 only
+              transiently: 8000 at epoch 116; 8100 on 13 epochs from epoch 1; 8200 at epoch 45; 8300 on 6 epochs up
+              to 33.
+            - Hypotheses (`step2_first_runs.md`): 1 holds; 3 holds as far as testable without the linear arm (above 0
+              and above Chebyshev 36, failures far below half); 5 holds. Hypothesis 2 and "more than 1 digit above
+              linear" wait for the linear runs, and hypothesis 4 (failures below κ = 1e3) waits for Code.
+            - Asked of Code, in order:
+              1. by κ band, against s_1024, s_11 and Chebyshev 11 and 36 (Oleg: by band, not a plain mean);
+              2. Part D failures;
+              3. a dense check of Oleg's inference condition (`apply_quadratic_dense` with return_scale against
+                 logm);
+              4. the edge and the dense grid.
+            - **Code's evaluation (10 November; `step2_first_runs.md`, "Results (10 November)"; tables
+              `job_summary/2026-11-10/step2_{kappa_bands,dense_check,edge_grid}.md`; tools `kappa_bands.py`,
+              `dense_check.py`, `edge_grid.py` in `phase1_logm/tools/step2/`).** Hypotheses 1, 3 (apart from the
+              linear comparison), 4 and 5 hold.
+              - On 10,240 fresh dimension-1000 spectra: mean 1.93 to 2.16 digits over s_1024 (Chebyshev 36 0.89,
+                Chebyshev 11 −0.65).
+              - Worse than s_1024: 1.7 to 1.9% at dimension 1000 (Chebyshev 36 1.0%), every failure below κ = 1e3.
+                On the training sizes 7.1 to 7.9% (16 to 18% at size 100, 0.05 to 0.15% at 2000). Worse than s_11:
+                1 matrix in 10,240 (κ below 5, the same for all seeds).
+              - Mean digits by band (Chebyshev 36):
+                - below 1e2: −4.6 to −4.1 (−0.25), worse than s_1024 on 100%;
+                - 1e2 to 3e2: 0.1 to 0.5 (0.90), worse on 28 to 39%;
+                - 3e2 to 1e3: 2.3 to 2.6 (1.25);
+                - 1e3 to 1e4: 2.2 to 2.6 (1.03);
+                - 1e4 to 3e4: 1.8 to 2.0 (0.69);
+                - 3e4 to 1e5: 1.5 to 1.8 (0.53).
+                So the models are above Chebyshev 36 from κ = 3e2, below it under 3e2: step 1's small-κ weakness
+                again.
+              - Chebyshev-equivalent degree (medians): 18 to 21 below 1e2, rising to 84 to 98 from 3e4 to 1e5 and 89
+                to 108 above. That is lower than step 1's inverse models at large κ (128 to 194 above 1e4). Not
+                directly comparable; an open question.
+              - **Dense check (Oleg's condition), 14 matrices of size 1000.** log A = q1 exp(l1) + log(2 est) I from
+                `apply_quadratic_dense(exact, return_scale=True)`, with true extremes as input (Q22).
+                - It equals the eigenvalue route to 0.001 digits; float32 equals float64.
+                - Relative Frobenius error against scipy `logm`: about 1e-4 below κ = 1e3, 0.1 to 0.7% from 1e3 to
+                  1e4, 1.4 to 1.9% from 1e4 to 3e4, 2.3 to 5.4% from 3e4 to 1.1e5.
+              - Edge, mean digits:
+                - mapped 3e5: 1.17 to 1.30 (Chebyshev 36 0.35);
+                - mapped 1e6: 0.44 to 1.02, worse than s_11 on 8, 8, 0 and 12 of 640 (seed 8200 clean). No
+                  non-finite values.
+              - Grid:
+                - on the interval, the worst point is always an eigenvalue;
+                - below λmin/2, the error is 1.5 to 4 times larger, still below Chebyshev 36's;
+                - above λmax (to 1.25 λmax), 8200 and 8300 stay within 0.1 to 12 times, 8100 reaches 660, and 8000
+                  reaches 50 to 1e10 (Chebyshev 36: 1e11 to 1e13). Relevant to Q22: a probe that underestimates
+                  λmax would break seed 8000.
+            - **Linear result (10 November, jobs 1097976 and 1097977, same folder):**
+              - 2 of 2 usable, 0 collapses.
+              - Plateau medians −0.311 and −0.293 digits over s_1024 (Chebyshev 11 −0.70 on 6000's held-out half).
+              - Worse than s_1024 on 348 and 335 of 640; worse than s_11 on none.
+              - Hypothesis 2 is refuted in the favourable direction: the arm is 0.4 digits above Chebyshev 11.
+                Head's reading, sent to Code to check: the loss is a sum of squares over the eigenvalues, so the
+                optimum at a degree is a weighted least-squares fit, not Chebyshev interpolation (step 1's optimum
+                for the max residual). Code asked for the linear models by band and the least-squares optimum.
+              - The quadratic arm is 2.2 to 2.5 digits above the linear arm, so "more than 1 digit" holds.
+            - **ISS-NS baseline, part A (Code, `step2_baselines.md`; tool `iss_ns.py`; tables
+              `job_summary/2026-11-10/step2_iss_ns.md`).**
+              - Search: 288,937 root sequences; configuration selected on 6,656 separate spectra.
+              - At 10 products ISS is below the models (by 1.5 to 6 digits) and below Chebyshev 11 in every band.
+                The head's hypothesis holds.
+              - **The learned 10-product recurrence is worth about 50 products of ISS-NS:**
+                - 45 to 55 from κ = 1e2 up;
+                - 30 to 35 below 1e2.
+                - Same in float32 and float64, and for both variants (one configuration, or per matrix from λmin and
+                  λmax; the second saves at most 5 products).
+              - s_1024 costs 62 products by Paterson-Stockmeyer, so the loss's reference is itself a member of the
+                family.
+              - **ISS-NS is the more robust method from 45 products:** 0 of 20,480 matrices worse than s_1024 (meets
+                Oleg's 0.1%), and at the float32 floor below κ = 1e2, where the models are 4 to 5 digits short.
+              - Caveat: the per-step coefficients of Newton-Schulz are not tuned from λmin (Polar Express), so 50 is
+                for the classical method, not the best one given the spectrum.
+              - Code's predictions of products needed were too high above κ = 1e3 (refuted: 50, not 60 to 160).
+              - Part B (timing), n = 2000 on the laptop, error against logm in brackets:
+                - GPU float32: learned 0.137 s (8.1e-3) against ISS-NS 50 at 0.313 s (7.1e-3) and torch eigh at
+                  0.427 s (1.1e-4);
+                - CPU float64: learned 1.8 s, ISS-NS 50 5.79 s, numpy eigh 3.3 s, logm 12.9 s.
+                - The learned recurrence is slower at n = 500 (overheads) and about equal at 1000. n = 4000 running.
+            - **Deck v122 (Records, 10 November; Thomas's request; brief `sessions/tasks/2026-11-10_step2_slides.md`).**
+              - Slide 23, "Step 2: learning the logarithm", headline "AutoSpec needs 5 times fewer products: 10 learned
+                match 50 classical".
+              - Slide 24, the next steps (a plan).
+              - The questions move to slide 25, with Q22 added.
+              - Pending: the linear row by band (the head flagged it as a mean among medians), and the timing at
+                n = 4000.
+            - **Code's final numbers (10 November night; `step2_first_runs.md`, "The linear arm, and the true optimum
+              of each degree"; `step2_baselines.md` part B; `job_summary/2026-11-10/step2_timing.md`).**
+              - The head's reading is confirmed: under the sum-of-squares loss, the optimum of degree d is the discrete
+                least-squares fit at the eigenvalues (LS d).
+              - Dimension 1000, mean / median digits over s_1024:
+                - LS 11 −0.21 / 0.02; linear −0.26 / −0.02 and −0.24 / 0.00;
+                - LS 36 1.29 / 1.26 (worse than s_1024 on 0.7%); quadratic 1.93 to 2.16 / 2.01 to 2.23.
+              - **The pipeline check passes:** the linear arm is within 0.02 to 0.08 digits of LS 11 in every band from
+                κ = 1e2 up, and 0.5 to 0.75 short below.
+              - Quadratic against LS 36 (needs the whole spectrum): above by 0.4 to 1.2 digits from κ = 3e2 up; below
+                by 0.75 to 1.1 from 1e2 to 3e2, and by about 4 below 1e2.
+              - Quadratic minus linear: 2.2 to 2.4 digits overall. Largest at moderate κ (3.4 to 3.7 from 3e2 to 1e3),
+                smallest at large κ (1.35 to 1.6), so hypothesis 3's "most at large κ" is refuted.
+              - Chebyshev-equivalent degrees overstate the degree under this loss: the degree-11 linear arm reads as 16
+                to 27.
+              - **Timing** (laptop; seed 8200 including the network and scaling, against ISS-NS at 50 products):
+                - 2.2 to 4.7 times faster on CPU from n = 1000;
+                - 2.3 to 3.3 times faster on GPU float32 from n = 2000;
+                - about equal at n = 1000 on GPU, 3 times slower at 500 (per-step overhead);
+                - logm is 6 to 9 times slower on CPU;
+                - eigh is beaten on time only on GPU float32 from n = 2000, at far lower accuracy.
+                - At n = 4000 the only matrix has κ = 1.9e5.
+              - Forwarded to Records for slide 23. The head proposed adding the LS 36 row and a one-line timing
+                summary.
+              - **Deck v124 (Records):**
+                - slide 23's linear row is now the median on 10,240 matrices;
+                - "Best polynomial of degree 36 (least squares)" replaces Chebyshev 36, which moves to the notes;
+                - a one-line wall-time summary, and the full timing table in the notes;
+                - slide 24, item 6 adds the per-step overhead.
+                Checked by Records against the tables.
+              - **Deck v125 and v126 (Records, Thomas's request):** a new slide 24, "Step 2: speed", with headline
+                "Faster than the classical method at every size on CPU and from n = 2000 on GPU; for full accuracy,
+                eigh". It has GPU float32 and CPU float64 tables. The plan is now slide 25 and the questions slide 26.
+                Slide 23's wall-time line was aligned with it in v126.
+            - Queued after those (Thomas, 10 November; results to `phase1_logm/results/step2_baselines.md`):
+              - A. T62, decision 5's baseline: inverse scaling and squaring with coupled Newton-Schulz square roots
+                and a truncated series, products only. Evaluated at the eigenvalues, by κ band, at budgets of 10 to 80
+                products. The configuration is chosen on a selection set, in two variants: one for all matrices, or
+                one per matrix from λmin and λmax (the network's information).
+              - B. Timing against `logm` (scipy) and the eigh route, CPU and GPU, n = 500 to 4000, each with its
+                accuracy. `logm` stays the error reference, framed as cost at a given accuracy.
         - **Code's Parts D, C and F on the 12 new runs (7 November; `step1_log_input_neu03.md`, "Replication on
           seeds 8400 to 8900"; tables `job_summary/2026-11-07/paired_eval_n7.md`, tool `paired_eval.py`): the
           penalty's clean edge does not replicate.**
@@ -985,6 +1140,91 @@ Quadratic result (4 November, `job_summary/2026-11-03/q1300_nocond/`):
 - Code's label edit to `phase1_logm/tools/report_backbones.py`, lines 95 to 97 (the loss in the run's label), is
   applied. The take-off batch (`sessions/tasks/2026-11-07_takeoff_edits.md`, parts 1 and 2) was applied by Code at
   Thomas's request on 7 November. No edit is unapplied.
+
+## Meeting of 10 November (Oleg, Shenghao, Michael until he left early)
+
+The recording was lost. Thomas's spoken recap: `../autospec_dev/Docs/Meeting transcript - 2026-11-10.md`, with
+Michael's deck instructions at its end. The step 1 changes were not presented, and the questions slide was not reached.
+
+1. **Michael's talk next week** (AutoSpec, PRISM and the initiative). He wants a deck of about 12 slides, by Friday 13
+   November at noon: about 3 on motivation and 3 on the framework (both from the AutoSpec deck), 3 on how PRISM fits
+   in, and 3 on empirical results. High level. Thomas's work goes into the results: Phase 0, step 1, and step 2's first
+   results if they are confirmed. Source decks: `C:\Users\thoma\Downloads\AutoSpec Slides 15min.pdf` and
+   `main_20mins_version.pdf`. Brief: `sessions/tasks/2026-11-10_records_meeting_and_talk.md`.
+2. **Oleg: the objective is uniformity over condition numbers.**
+   - With the log objective, beat the 1024-term series in every κ band, with fewer than 0.1% of matrices worse than
+     it. A method strong only at large κ is not enough.
+   - He wants the results checked before building on them.
+   - Runs that fail to train matter less than this uniformity.
+   - Small κ (below about 500) is worth studying, because it shows what the method lacks.
+   - Next: the loss (the penalty term), then other spectra and training without the true spectrum.
+3. **Oleg: compare at fixed accuracy.** Count the products (and time) each method needs to reach a given accuracy,
+   rather than comparing accuracy at 10 products. Due today: `sessions/tasks/2026-11-10_fixed_accuracy.md`.
+4. **Speed slide.** Oleg took the error under each time for an error on the time. A second table, with accuracy as
+   the target and the error in its own column, goes with item 3.
+   - He also asked whether the matrices were real or built. They were built: A = Q diag(λ) Q^T, with λ from our
+     generator (κ 1e3 to 1e4) and Q random orthogonal (`time_logm.py`).
+   - Real SPD matrices (n ≤ 4000, for example from SuiteSparse) are part 3 of the fixed-accuracy task, after the
+     tables due today.
+5. **Fixed accuracy, part 1 (Code, `phase1_logm/results/step2_fixed_accuracy.md`, tool `fixed_accuracy.py`): the "5
+   times fewer products" holds only against the spectrum-agnostic methods.** Relative Frobenius error of log A, for
+   the median matrix per band, dimension 1000. The learned models' own error at 10 products: 2.4e-4, 3.3e-4 and 7.6e-4
+   below κ = 1e3, then 5.4e-3, 1.8e-2 and 3.2e-2 up to 1e5.
+   - Products needed to reach that error, by band (below 1e2 to 3e4 to 1e5):
+     - ISS-NS 35, 45, 50, 50, 50, 50;
+     - Chebyshev on the exact interval, by Paterson-Stockmeyer, 7, 10, 14, 16, 16, 18;
+     - least squares (oracle) 8, 10, 12, 14, 14, 14;
+     - the series 40 to 300.
+   - So against Chebyshev with the network's own information (Phase 0 lesson), the learned recurrence is 1.2 to 2 times
+     cheaper from κ = 3e2 up, level from 1e2 to 3e2, and more expensive below 1e2.
+   - The head checked it by another route: the earlier Chebyshev-equivalent degrees, put through the
+     Paterson-Stockmeyer count (about 2√d), give the same products.
+   - The learned models reach no target of 1e-4 or tighter in any band. All but 0.1% of matrices reach only 1e-1. The
+     classical methods reach 1e-5 (ISS-NS with 45 to 100 products, Chebyshev with 9 to 55).
+   - Caveat: Chebyshev was computed in float64. Whether a float32 Paterson-Stockmeyer evaluation at degree 100 or more
+     holds is being measured by Code, with Chebyshev's wall time in the part 2 table.
+   - Consequence: slide 23's headline ("5 times fewer products") needs qualifying, in the weekly deck (a dated
+     correction) and in Michael's talk deck (held). Thomas decides the wording.
+   - Part 2, time to reach the learned accuracy (`job_summary/2026-11-10/step2_time_fixed_accuracy.md`, tool
+     `time_fixed_accuracy.py`, written 17:16; not yet in the results file).
+     - Chebyshev with true extremes, by Paterson-Stockmeyer, is faster than the learned recurrence on GPU float32 at
+       every n: 10.5 against 18.4 ms at n = 500, 23 against 217 ms at 1000, 117 against 404 ms at 2000, and 0.96
+       against 1.01 s at 4000.
+     - On CPU float64 the two are about level up to n = 2000; the learned one is faster at 4000.
+     - Caveat: the learned GPU times disagree with `time_logm.py`'s earlier run on the same matrices (0.217 against
+       0.042 s at n = 1000, 0.404 against 0.137 s at n = 2000), while ISS-NS agrees. The new Code session is asked to
+       find the cause and rerun before part 2 is reported.
+     - Either way, "2 to 3 times faster" holds against ISS-NS only. Records holds the speed claims too.
+   - The float32 Chebyshev check is running. First bands (κ below 1e2): float32 needs the same products as float64.
+   - Code `-ab` closed after part 1. A new session `-1f` (role unconfirmed) has the task.
+6. **Future objective (Thomas, missing from his recap): AutoSpec as a black box inside an ML framework.**
+   - The idea (Michael's, as Thomas recalls it): show that a trained AutoSpec engine works as a drop-in component of a
+     machine learning framework, for example a PyTorch layer or optimizer step that needs a matrix function.
+     Candidates: log(C) in covariance pooling or SPD networks; inverse roots in Shampoo; the polar factor in Muon.
+   - PRISM did this for its own iterations (Shampoo and Muon training).
+   - It extends the meeting of 3 November, point 7: AutoSpec and PRISM as primitives replacing exact black boxes in
+     linear algebra algorithms, a template for dense linear algebra with approximate primitives.
+   - Prerequisites already open: inference from the probe (Q22), robustness (D150), the per-step overhead, and
+     backpropagation through the recurrence.
+   - Worklist T93, future, not scheduled.
+7. **Proposed for tonight (head, `sessions/tasks/2026-11-10_tonight_runs.md`; waits on Thomas).**
+   - A: step counts T = 6, 15 and 20 (seeds 8000 and 8100), so that the learned method gets its own curve of products
+     against accuracy (Oleg's fixed-accuracy question, decision 6). Hypothesis: the advantage over Chebyshev-PS grows
+     with T, since the step doubles the degree while Paterson-Stockmeyer needs about 2√d products.
+   - B: penalty weight 1 at T = 10 (Oleg's "add the penalty"). Hypothesis: it helps from κ = 1e2 to 1e3, but not below
+     1e2, where the penalty already dominates.
+   - It needs one small edit, which makes T an option of the step 2 launcher and job script (before/after in the task
+     file). No edit is unapplied before it.
+
+New sessions: Code `-ab`, Records `-14`. The head drafted Thomas's recap message to Oleg.
+- Worklist v37 (Records):
+  - D150, Oleg's objective;
+  - T88, the fixed-accuracy comparison and the speed table;
+  - T89, checking step 2's first results;
+  - T90, the loss for uniformity;
+  - T91, Michael's deck;
+  - T92, the recap to Oleg and Shenghao.
+- The deck outline is with Thomas.
 
 ## Lessons from Phase 0 that apply here
 

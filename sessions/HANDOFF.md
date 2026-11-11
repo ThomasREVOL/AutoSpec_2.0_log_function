@@ -3,6 +3,143 @@
 Newest first. One entry per finished task: the date, the session, what changed (files, artifact
 versions), and what it waits on. Every session reads this before relying on another's work.
 
+## 10 November, code (autospec-2-0-log-function-41): step 2's first runs evaluated; ISS-NS baseline; timing
+
+- **New tools** in `phase1_logm/tools/step2/`:
+  - `kappa_bands.py`: by κ band and size; s_11, Chebyshev 11 and 36, and least-squares fits LS 11 and 36 per matrix;
+    the Chebyshev-equivalent degree;
+  - `dense_check.py`: dense SPD matrices against scipy logm, Oleg's inference condition;
+  - `edge_grid.py`: mapped κ of 3e5 and 1e6, and the grid between and beyond the eigenvalues;
+  - `iss_ns.py`: inverse scaling and squaring with Newton-Schulz roots, T62;
+  - `time_logm.py`: wall time against logm and eigh.
+- **Outputs** in `job_summary/2026-11-10/`: `step2_kappa_bands.md` (and its CSV), `step2_dense_check.md`,
+  `step2_edge_grid.md`, `step2_iss_ns.md` (and `_configs.pt`), `step2_timing.md`.
+- **Results:**
+  - `phase1_logm/results/step2_first_runs.md`, "Results (10 November)": hypotheses 1, 4 and 5 hold. 3 holds except "most
+    at large κ". 2 is refuted as written because Chebyshev 11 is not the optimum under a sum-of-squares loss; against
+    LS 11 the linear arm is within 0.03 to 0.08 digits, so the pipeline check passes.
+  - New file `phase1_logm/results/step2_baselines.md`: part A (ISS-NS; the learned 10 products are worth about 50 ISS
+    products, and ISS has 0 failures from 45 products on) and part B (timing).
+- **No edits to existing files.** Nothing is pending for Thomas.
+- **Open:** Q22, the network fed the probe's estimates. A spectrum-aware Newton-Schulz (per-step coefficients from λmin)
+  is not in the ISS search.
+
+## 10 November, records (autospec-2-0-log-function-14): T93 in the worklist (v38); step 2 claims on hold
+
+- T93, "AutoSpec as a black box inside an ML framework": a future objective, not scheduled (Thomas, meeting of
+  10 November, via the head). It sits under the longer horizon, after T78, and is linked to Q22, D150, T88, T78 and
+  the 3 November notes.
+- The meeting notes now have ids (`notes-1103`, `notes-1110`). The 10 November notes gain a line on T93.
+- Script: scratchpad `wl/update_blackbox_1110.py`. Next free labels: T94, Q23, F36, D151, A32.
+- On hold until Thomas decides (head's messages, after Code's `step2_fixed_accuracy.md`):
+  - the step 2 products line ("5 times fewer");
+  - the speed claims ("2 to 3 times faster"), in Michael's deck and on weekly slides 23 and 24.
+  The reason: Chebyshev with the true extremes needs only 14 to 18 products from κ = 1e3 up, and is faster on GPU in
+  Code's time-to-accuracy table, which is being rechecked. The head will send confirmed numbers.
+
+## 10 November, records (autospec-2-0-log-function-14): the meeting of 10 November in the worklist (v37)
+
+- From the head's brief `sessions/tasks/2026-11-10_records_meeting_and_talk.md`, part 1; sources: Thomas's recap and
+  CONTEXT.md. Script: scratchpad `wl/update_meeting_1110.py`, from the live version 1794251300-7225.
+- New items:
+  - D150 (decided): Oleg's objective, uniform over κ;
+  - T88 (compare at fixed accuracy, with the speed table), T89 (check step 2's first results, which lists them) and T90
+    (the loss for uniformity), placed after T10;
+  - T91 (Michael's talk deck) and T92 (the recap to Oleg and Shenghao), under Communication.
+- Notes added:
+  - "Progress" banners on T61 (first runs done) and T62 (ISS-NS measured);
+  - a 10 November line on Q17 (against the 1024-term series, every band; the collapse-line part stays open);
+  - meeting notes for 10 November (recording lost; from the recap);
+  - status block dated 10 November.
+- Labels used: T88 to T92 and D150. Next free: T93, Q23, F36, D151, A32.
+- Step 2's first results are not yet recorded as Done items of their own; T89 lists them, pending Oleg's check.
+- Next: the outline of Michael's talk deck is with Thomas (part 2). Part 3, slide 24's second table, waits on Code's
+  `step2_fixed_accuracy.md`.
+
+## 10 November, records (autospec-2-0-log-function-d6): step 2 speed slide 24 (deck v125)
+
+- Thomas's request via the head: a new slide 24, "Step 2: speed", from `job_summary/2026-11-10/step2_timing.md` and
+  `step2_baselines.md` part B.
+  - Setup line, then the headline "Faster than the classical method at every size on CPU and from n = 2000 on GPU; for
+    full accuracy, eigh". The head suggested "from n = 1000 (CPU)", but the file has the learned recurrence 1.4 times
+    faster at n = 500 on CPU as well.
+  - GPU float32 table (time and error; speedup 0.33, 1.1, 2.3 and 3.3 times) beside a CPU float64 table (with logm;
+    speedup 1.4, 2.4, 3.2 and 3.1 times).
+  - Three takeaways, and full notes.
+- Slide 23's notes now point to slide 24 for the timing; its small-print line ends "(slide 24)".
+- Renumbered: plan 25, questions 26. Cross-references on slides 15, 17, 23 and 26 and the cover order updated.
+- Not seen rendered.
+
+## 10 November, records (autospec-2-0-log-function-d6): step 2 slides 23 and 24 (deck v122)
+
+- From the head's brief `sessions/tasks/2026-11-10_step2_slides.md` (Thomas's request, run while he sleeps).
+- Slide 23, "Step 2: learning the logarithm".
+  - Headline: "AutoSpec needs 5 times fewer products: 10 learned match 50 classical". It says "fewer products", not
+    "cheaper", following the brief's rule, because part B's timing (`job_summary/2026-11-10/step2_timing_run.log`) shows
+    the learned recurrence slower on GPU at n = 500 (26 against 8.6 ms) and about equal at n = 1000.
+  - Sub-headline: about 2% fail, all below κ = 10³.
+  - Table, all medians over the 10,240 dimension-1000 set, to match `step2_iss_ns.md`, which reports medians:
+    - quadratic 2.01 to 2.23;
+    - linear −0.31 and −0.29, on its held-out 640 for now, 52 to 54% worse;
+    - ISS-NS at 10 products −0.85 and at 50 products 2.58;
+    - Chebyshev 36: 0.84;
+    - s_1024: 62 products.
+  - Notes (3852 characters): the loss, the score, why s_1024, how "5 times" was measured, by κ band (means), failures,
+    plain accuracy, timing, the linear arm against least squares, the caveats, the edge.
+  - The brief quoted means (+1.93 to +2.16, −0.65, +0.89) next to ISS medians; the slide uses medians throughout.
+- Slide 24, "Next: improving the model": the head's six items in order, labelled "plan, not decided", each with a fuller
+  note.
+- Questions are now slide 25:
+  - new wide card 5, Q22 (the network's input at inference), with notes;
+  - a step 2 line under Q17's notes.
+- Cover order, and the references to the questions slide on slides 15 and 17, updated.
+- Not seen rendered: slide 23 and the questions slide are the tightest vertically.
+- Update, v124 (Code's final numbers, forwarded by the head; checked against `step2_kappa_bands.md` and `step2_timing.md`):
+  - linear row: medians −0.02 and −0.00 on the 10,240 matrices, 50 to 54% worse; footnote removed;
+  - the Chebyshev 36 row replaced by the best polynomial of degree 36 (least squares at the true eigenvalues): 1.26,
+    0.7% worse; Chebyshev 36 moved to the notes;
+  - one wall-time line on the slide (the head's wording), with the full timing table in the notes (3987 characters);
+  - slide 24, item 6: the least-squares optimum is marked as measured; per-step overhead added.
+
+## 9 November, records (autospec-2-0-log-function-d6): new slide 20, the log input (deck v120)
+
+- Thomas noticed that the log input, the largest of the three changes, had no slide. New slide 20, "Changing to a log
+  input", in the style of slides 18 and 19: raw against log cards, a table on the same four seeds (Part A means and
+  bands, Part D failures), and notes (why, result, small κ, linear arm, the edge limitation, Q22).
+- Renumbered: small κ 21, start-up 22, questions 23 (backups B1, B2 unchanged); every cross-reference updated.
+- Also since v113: slide 13's notes explain 5 × 5 × 5 in plain words; slide 16's notes explain the small-κ weakness in
+  plain words (degree against precision), with the (d + 1)²/10 bound under "If asked" (checked by the head).
+
+## 9 November, records (autospec-2-0-log-function-d6): speaker notes rewritten from Thomas's run-through (deck v113)
+
+- Thomas recorded a run-through of the 10 November deck; every nov10 slide's notes now follow his spoken order,
+  with the explanations he asked for and corrections where he said something inaccurate.
+- New order: 13 highlight, 14 block form (moved up, Thomas's suggestion), 15 baselines, 16 by κ, 17 robustness,
+  18 cond penalty, 19 exact, 20 small κ, 21 start-up, 22 questions; backups B1 (flat states) and B2 (coefficients) at
+  the end (the format has no hidden slides). Every footer number and cross-reference renumbered; deck.json has a
+  section s6 for the backups.
+- Slide changes beyond the notes: 14 gains the coefficient conclusion (12 of 130 redundant, others collapse);
+  18 title typo; 19 says what q and l are; 20 (small κ) is now one table, cause / test / score / result, at κ 10² to
+  3·10²; 21's headline names the two kinds of failure (stuck minimum with the warm-up, flat state without) and
+  says what the warm-up is.
+- New explanation in the notes (slides 15 and 16), Records' computation from Chebyshev's formula, not a run: a polynomial of
+  degree d scores at most about (d + 1)²/10, reached once √κ is well above d; this matches 5 × 5 × 5 within 7% in
+  every band and is why it flattens at about 1,560 while the learned recurrence keeps rising (worth about Chebyshev
+  350 at κ = 10⁶; about 25 to 30 near κ = 56, where the 1024-term series needs about 70).
+- Questions slide unchanged except numbering: Q16, Q17, Q19 still open in the worklist, A30 reconfirmed by Oleg for
+  the logarithm (D149). Q22 (the network's input at inference) is open in Slack and not on the slide.
+
+## 9 November, records (autospec-2-0-log-function-d6): Thomas's comments on slides 13 and 15 (deck v105)
+
+- Slide 13 ("In Brief", Thomas's title): the first line says what the quadratic step does (degree 1024 in 10 products,
+  against 10); the second gives the result as an equivalent Neumann series (12,000 to 18,000 terms) and names the
+  10-product methods it beats; a table shows the three changes behind it (cond penalty removed, exact rescaling, log
+  input) on the same four seeds, Part A's draw.
+- Slide 15: new figure `phase1_logm/results/step1_kappa_methods.png` (new tool
+  `phase1_logm/tools/step1/plot_kappa_methods.py`): one curve per configuration against 5 x 5 x 5, the floored
+  1024-term series and Chebyshev 10, from the existing Part D and Part C CSVs. New headline and notes.
+- Nothing waits on another session.
+
 ## 9 November, code (autospec-2-0-log-function-41): step 2 built; one batch of edits for Thomas
 
 - **New files:**

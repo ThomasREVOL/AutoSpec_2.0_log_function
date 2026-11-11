@@ -21,7 +21,7 @@ python ./train_logm_step2.py \
     --dataset_size 10000 \
     --bs 500 \
     --eval_dim 1000 \
-    --T 10 \
+    --T "${STEP2_T:-10}" \
     --hid_dim 16 \
     --input_dim 5 \
     --mlp_block relu_mlp_norm \
