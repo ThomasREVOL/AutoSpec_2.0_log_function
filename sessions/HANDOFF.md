@@ -3,6 +3,81 @@
 Newest first. One entry per finished task: the date, the session, what changed (files, artifact
 versions), and what it waits on. Every session reads this before relying on another's work.
 
+## 11 November, code (autospec-2-0-log-function-a3): depth and penalty runs, first 5 of 8
+
+- **New results file** `phase1_logm/results/step2_depth_and_penalty.md`, from `t_curve.py` on s2_first plus
+  `job_summary/2026-11-11/s2_T20_w0.3`, `s2_T15_w0.3` and `s2_T10_w1`. Tables:
+  `job_summary/2026-11-11/step2_t_curve_partial.md`.
+- **All 5 are usable** and took off at epochs 7 to 18. T = 20's training penalty spikes to 1.8e8 and 2.8e9 early, but
+  nothing degenerates in the plateau (range at most 4.6).
+- **A1 refuted.** At T = 20, Chebyshev with the true extremes reaches the learned error with 20 to 26 products from
+  κ = 1e3 up. Its products per learned product fall from 1.6 to 1.8 (T = 10) to 1.0 to 1.3 (T = 20). The error does
+  fall 4 to 9 times above κ = 1e3.
+- **A2 holds marginally.** Failures go from 1.8% to 1.5 to 1.7%, all from κ = 1e2 to 1e3; below 1e2 they stay at 100%.
+- **B refuted on seed 8000.** From 1e2 to 1e3, w = 1 has 75 failures against 74, and it is 0.2 to 0.33 digits worse
+  from 1e2 to 1e4.
+- **A3 (T = 6)** waits.
+- **Waits on:** T = 15 seed 8100, w = 1 seed 8100, and both T = 6 seeds. Then rerun t_curve.py with all folders and
+  update the file.
+- **Pending with Thomas:** `sessions/tasks/2026-11-10_time_logm_note.md`. Two edits to `real_matrices.py` wait behind
+  it.
+
+## 11 November, code (autospec-2-0-log-function-5d): real matrices written up; the T-curve tool ready
+
+- **Part 3 results and reading** are in `phase1_logm/results/step2_fixed_accuracy.md` ("Part 3", "Results"), from Thomas's
+  run of 10 November 23:40 (`job_summary/2026-11-10/step2_real_matrices.md`). All 4 hypotheses hold; hypothesis 2 more
+  sharply than predicted.
+  - 8 of 11 matrices were fetched from NIST; gr_30_30, bcsstk27 and nasa2146 were not.
+  - Within the training range (κ up to about 5e5), the learned error is 0.5 to 2.7 times that of built matrices of the
+    same κ.
+  - Above about κ = 1e6 every model fails (1138_bus 18% or more; bcsstk21 and bcsstk15 diverge).
+  - 685_bus (κ 4.2e5, n 685) is on an edge: rerun on its own, seed 8100 also diverges. The scale draw u depends on the
+    matrix's position in the folder.
+  - Chebyshev with the true extremes is faster on the GPU on 3 of 4 measured matrices.
+  - torch's float32 eigh returns NaN on bcsstk15.
+  - 685_bus's timing rows were inflated about 3.5 times (rerun alone: learned 18 ms on the GPU and 93 ms on the CPU), and
+    are not used.
+- **New tool** `phase1_logm/tools/step2/t_curve.py`, for the runs of 10 November evening (T = 6, 15, 20 and penalty weight
+  1). Smoke-tested with s2_first and an untrained T = 6 placeholder.
+  - The learned error at T products, by band, beside the products Chebyshev-PS and ISS-NS need for it.
+  - Failures against s_1024 and s_11, and mean digits by band, per model.
+  - Models are tagged "q T<T> w<w> s<seed>". `kappa_bands.load_models` handles T ≠ 10, but names models by seed alone, so
+    it cannot mix configurations of one seed.
+  - Run, once the runs are copied: `python phase1_logm/tools/step2/t_curve.py --models job_summary/2026-11-10/s2_first
+    job_summary/2026-11-11/<folders>`.
+- **Pending with Thomas:** `sessions/tasks/2026-11-10_time_logm_note.md` (one docstring edit).
+- **Queued until it is applied** (not given yet, to avoid stacking): two edits to `real_matrices.py`. Seed u by the
+  matrix's name, not its position, and time one matrix per process.
+
+## 10 November, code (autospec-2-0-log-function-ab, then -1f after a reload): fixed accuracy, parts 1 and 2, and Chebyshev in float32
+
+- **Task:** `sessions/tasks/2026-11-10_fixed_accuracy.md`, parts 1 and 2, plus the head's two additions (Chebyshev in the
+  timing table; Chebyshev by Paterson-Stockmeyer in float32). Results, with hypotheses written before each run:
+  `phase1_logm/results/step2_fixed_accuracy.md`.
+- **New tools** in `phase1_logm/tools/step2/`:
+  - `fixed_accuracy.py`: products to reach a relative error by κ band; ISS-NS, the series (exact tail by Gauss-Laguerre),
+    Chebyshev (FFT coefficients), least squares (oracle) and the learned models;
+  - `cheb_ps.py`: Chebyshev by Paterson-Stockmeyer in the Chebyshev basis, exact product count (checked), and the
+    float32 test;
+  - `time_fixed_accuracy.py`: wall time to reach the learned accuracy, with a `--devices` option.
+- **Tables** in `job_summary/2026-11-10/`: `step2_fixed_accuracy.md`, `step2_time_fixed_accuracy.md` (its GPU rows are
+  invalid, see below), `step2_time_fixed_accuracy_gpu.md` (the GPU rerun), `step2_cheb_ps_float32.md`.
+- **Findings:**
+  - At the learned models' own accuracy, ISS-NS needs 35 to 55 products, but Chebyshev with the true extremes (the
+    network's information) needs only 7 to 20. Against Chebyshev the learned recurrence is 1.2 to 2 times cheaper from
+    κ = 3e2 up, level from 1e2 to 3e2, and more expensive below.
+  - Float32 needs the same Chebyshev products as float64 at the learned accuracy.
+  - In wall time, Chebyshev is as fast as the learned recurrence up to n = 2000 and slower at 4000; ISS-NS takes 1.4 to
+    4.3 times the learned time.
+  - The learned models meet 1e-3 only below κ = 1e3, and nothing at 1e-4 or tighter.
+- **Timing artifact:** a GPU case timed right after scipy's logm runs 4 to 13 times slower. The first run's learned GPU
+  rows were hit; the GPU rows were rerun on their own. Timing tools should not interleave logm with GPU cases.
+- **Part 3 (real matrices):** the tool `phase1_logm/tools/step2/real_matrices.py` is built and smoke-tested on 2D Laplacian
+  stand-ins (`job_summary/2026-11-10/step2_real_matrices_standin.md`), and the hypotheses are written. It waits on Thomas
+  fetching 11 SuiteSparse matrices into `job_summary/real_matrices/`, since this machine gets HTTP 403. The list is in the
+  results file, "Part 3".
+- **Pending for Thomas:** one docstring edit, `sessions/tasks/2026-11-10_time_logm_note.md`.
+
 ## 10 November, code (autospec-2-0-log-function-41): step 2's first runs evaluated; ISS-NS baseline; timing
 
 - **New tools** in `phase1_logm/tools/step2/`:
@@ -23,6 +98,114 @@ versions), and what it waits on. Every session reads this before relying on anot
 - **No edits to existing files.** Nothing is pending for Thomas.
 - **Open:** Q22, the network fed the probe's estimates. A spectrum-aware Newton-Schulz (per-step coefficients from λmin)
   is not in the ISS search.
+
+## 11 November, records (autospec-2-0-log-function-98): results slides for Michael's talk, first version (v3)
+
+- New Slides artifact: https://claude.ai/artifact/4MYfK267XzHEPX1Lskxjgj, version 3 (1794430872-a54f). It follows
+  the 3-slide outline Thomas approved "for now, to be checked after future results"; head's message.
+- No design system exists for the account, so it uses the weekly deck's look (IBM Plex Serif and Sans, the same
+  colours).
+- Slides:
+  - Cover: a placeholder, since the title comes last.
+  - Phase 0: three cards:
+    - reproduced within 0.3% (F1);
+    - under 3.4% change with a longer probe, against up to 2.7 times for Chebyshev (F18);
+    - a Chebyshev given the probe's interval matches on 6 of 6 (F2).
+    Headline: the advantage is the information.
+  - Step 1: a new figure, `phase1_logm/results/step1_kappa_talk.png` (new tool
+    `phase1_logm/tools/step1/plot_kappa_talk.py`, the same data as the weekly slide 16, log input only, y axis in
+    series terms). Beside it, 12,000 to 18,000 terms on average, 8 times the best composition at κ = 1e6, and still
+    below it under κ ≈ 6e3.
+  - Step 2:
+    - headline "On par with the best classical polynomial given the same spectral information", marked "to confirm";
+    - a table from F37 and T88: products for the learned accuracy at 10 and 20 steps (Chebyshev 16 to 18 and 20 to 26;
+      ISS-NS about 50 and 70 to 80);
+    - a dashed placeholder panel for realistic dense matrices (T94, Thursday);
+    - one "Open" line.
+- Notes are bullets in Michael's voice, with no dashes. Not seen rendered.
+
+## 11 November, records (autospec-2-0-log-function-62): Oleg's reply, realistic dense, depth and penalty (worklist v41)
+
+- From the head's message after Oleg's reply to the recap. Script: scratchpad `wl/update_oleg_1111.py`, from v40.
+- New items:
+  - D151 (decided): Oleg's reply. Realistic dense matrices first, for Michael's talk; fixed accuracy not the main
+    priority; only the results slides.
+  - T94: step 2 on realistic dense matrices. It is Code's task (due Thursday 12 November, evening), placed before T88,
+    with the head's hypotheses.
+  - F37: more steps and a heavier penalty, from `phase1_logm/results/step2_depth_and_penalty.md`. A Partial banner
+    stays until the last 3 runs land. Its content:
+    - T = 20 lowers the error 4 to 9 times from κ = 1e3 up;
+    - Chebyshev needs 1.6 to 1.8 times the learned products at T = 10, falling to 1.0 to 1.3 at T = 20, so A1 is
+      refuted;
+    - the failures fall only from κ = 1e2 to 1e3;
+    - w = 1 does not reduce them (seed 8000).
+- Notes on existing items:
+  - T88: not the main priority (Oleg);
+  - T90: the F37 result;
+  - T91: scope reduced to 2 to 3 results slides;
+  - T92: a Progress banner, sent to Oleg, who replied;
+  - the status block gets an 11 November bullet.
+- Next free labels: T95, Q23, F38, D152, A32.
+- Michael's slides: a 3-slide outline is with Thomas (Phase 0, step 1, step 2 with a place for T94). The step 2 wording
+  is his.
+
+## 11 November, records (autospec-2-0-log-function-62): F36 from Code's Part 3 write-up (worklist v40)
+
+- F36 is rewritten from Code -5d's Part 3 in `step2_fixed_accuracy.md`, and the Pending banner is lifted.
+- Corrections to v39:
+  - the in-range ratio is 0.5 to 2.7, and bcsstk10 matches the training-sizes set;
+  - 685_bus is on an edge: seed 8100 also diverges with another norm-estimate draw;
+  - 685_bus's timing rows are not used. On GPU, Chebyshev is faster on nos5, nos3 and bcsstk09 (1.3 to 1.7 times), and
+    the learned recurrence is 1.1 times faster on bcsstk10. ISS-NS is faster than the learned recurrence on the same
+    three;
+  - for 1e-2, Chebyshev needs 13 to 53 products and ISS-NS 40 to 100;
+  - eigh is 16 to 1800 times more accurate.
+- F36 also notes the two `real_matrices.py` fixes waiting with Code. Script: scratchpad `wl/update_f36code_1111.py`.
+- Last night's runs (CONTEXT item 7) are not in the worklist yet. They wait for Code's
+  `step2_depth_and_penalty.md`, as the head asked.
+
+## 11 November, records (autospec-2-0-log-function-20): F36 real matrices, T88 progress (worklist v39)
+
+- Head's message (autospec-2-0-log-function-05). Sources: `job_summary/2026-11-10/step2_real_matrices.md` and
+  CONTEXT.md item 5, "Part 3 result". Script: scratchpad `wl/update_real_1111.py`, from v38.
+- F36, "Step 2 on real matrices", at the top of Findings. It has a Pending banner until Code writes Part 3 into
+  `step2_fixed_accuracy.md`. Its contents:
+  - 8 NIST matrices; the 3 that were not fetched are named;
+  - the dense route equals the eigenvalue route;
+  - within the training range, the errors match built matrices to a factor of 3 (Code's hypothesis 1), with the
+    built band medians given for reference;
+  - above κ ≈ 1e6 every model fails;
+  - Chebyshev needs 9 to 17 products and is faster on GPU on 4 of 5 in-range matrices; inverse scaling and squaring is
+    faster on the same four; torch float32 eigh gives NaN on bcsstk15.
+  - Links to T66, D149, T93, D150, Q22 and T88.
+  - Note against the head's wording: nos5's error is about 0.6 times the built band median, so "1 to 3 times" became
+    "within a factor of 3".
+- T88: a Progress banner, parts 1 to 3 done, with the products and time claims, slide 24b and F36.
+- T89: a 10 November line on the fixed-accuracy qualification.
+- Status, dated 11 November: the 50-products claim qualified by Chebyshev's 7 to 18, plus F36.
+- Labels: next free T94, Q23, F37, D151, A32.
+- Still open:
+  - Thomas to confirm whether his page edits were lost in deck v135;
+  - the outline of Michael's deck, waiting on Thomas's three choices;
+  - the step 2 wording, held.
+
+## 10 November, records (autospec-2-0-log-function-14): weekly deck v135, slide 24b and dated corrections on 23 and 24
+
+- Head's message, after Code's confirmed `step2_fixed_accuracy.md`, parts 1 and 2 and the float32 check.
+- New slide 24b, "Step 2: time to reach the same accuracy", placed after slide 24 and labelled "24b" so the presented
+  numbering stays.
+  - The rerun of part 2, at GPU float32 n = 1000, 2000 and 4000, and CPU float64 n = 2000.
+  - Columns per method: products, time, and "relative error vs logm" in its own column. The methods are learned,
+    Chebyshev with the true extremes, inverse scaling and squaring, and eigh.
+  - Headline: Chebyshev is as fast up to n = 2000.
+- Slide 23: the wall-time small print is replaced by an amber "Correction, 10 November" line (products against
+  Chebyshev). The notes open with a correction block on products, wall time and accuracy. The headline is left as
+  presented.
+- Slide 24: an amber correction line under the takeaways, and a correction block in the notes (eigh rerun included).
+- Cover notes: slide 24b added. deck.json: `nov10-speedacc` added to the order, keeping Thomas's formatting.
+- Caution: the publish replaced deck.json, the cover, slide 23 and slide 24. A page save by Thomas (1794379024-2915)
+  landed 3 s before it, and my copies came from version 1794353716-d428. Thomas was asked to check for lost page edits.
+- Michael's deck: the step 2 slide stays on hold; no "5 times" and no unqualified "2 to 3 times faster".
 
 ## 10 November, records (autospec-2-0-log-function-14): T93 in the worklist (v38); step 2 claims on hold
 

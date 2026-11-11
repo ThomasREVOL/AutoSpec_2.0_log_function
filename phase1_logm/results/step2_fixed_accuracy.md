@@ -141,8 +141,9 @@ The 99.9th percentile over all matrices is 3.9e-2 to 5.0e-2 at dimension 1000, a
   tighter in any band. "All but 0.1%" holds only at 1e-1, and on the training sizes not even there. The classical methods
   reach 1e-5 at a cost: ISS-NS 45 to 100 products, Chebyshev 9 to 55.
 - **Caveats:**
-  - Chebyshev and the series are evaluated in float64. Their products count a Paterson-Stockmeyer evaluation, and a
-    float32 Paterson-Stockmeyer of degree 100 or more may lose accuracy (not measured).
+  - Chebyshev and the series are evaluated in float64, and their products count a Paterson-Stockmeyer evaluation. For
+    Chebyshev, float32 was then measured on dense matrices: it needs the same products at the learned accuracy (section
+    "Chebyshev by Paterson-Stockmeyer in float32" below). The series was not checked in float32.
   - The relative error is measured with λmax = 1, the generator's unit.
 
 ### The hypotheses
@@ -171,7 +172,65 @@ The 99.9th percentile over all matrices is 3.9e-2 to 5.0e-2 at dimension 1000, a
 
 ## Results, part 2: time to reach the learned model's accuracy
 
-(Running.)
+Tool: `phase1_logm/tools/step2/time_fixed_accuracy.py`. Tables: `job_summary/2026-11-10/step2_time_fixed_accuracy.md`
+(CPU and GPU) and `step2_time_fixed_accuracy_gpu.md` (GPU rerun).
+
+**Setup.**
+- **Matrices:** those of `time_logm.py`, A = Q diag(λ) Q^T built from our generator, κ 1e3 to 1e4; at n = 4000 none of 64
+  draws fell in that band, so that matrix has κ = 1.9e5.
+- **Target:** the learned model's own relative error on that matrix (model q 8200).
+- **Methods,** each at the smallest cost reaching the target on that matrix:
+  - ISS-NS, with part A's configurations;
+  - Chebyshev of log on the exact interval, with the true λmin and λmax (the network's information). It is evaluated by
+    Paterson-Stockmeyer in the Chebyshev basis (`cheb_ps.py`), with its coefficients (FFT) and their decomposition inside
+    the timing.
+- **Protocol:** the median of 7 runs after a warm-up, with the methods in turn.
+
+**GPU rows: a timing artifact, found and removed.** The first run interleaved the CPU and GPU cases. In each repeat the
+learned GPU case came right after scipy's logm, and any GPU case timed right after logm is 4 to 13 times slower: at
+n = 1000, the learned recurrence went from 36 to 258 ms and Chebyshev from 38 to 491 ms (scratch test). After a plain CPU
+product there was no such effect. Two causes fit: MKL threads spinning after logm, and the GPU clocking down while logm
+runs alone. The GPU rows below come from a rerun with the GPU cases only, and they reproduce `time_logm.py`'s learned
+times of this morning (25, 34, 136 and 719 ms, against 26, 42, 137 and 656).
+
+Time to reach the learned model's own error on the matrix. "Error" is the relative error against logm, in float64:
+
+| n | κ | device, dtype | learned (10 products) | Chebyshev, true extremes | ISS-NS | eigh | logm |
+|---|---|---|---|---|---|---|---|
+| 500 | 5.7e3 | GPU, float32 | 25 ms (error 1.0e-2) | 16 ms, 15 products (7.4e-3) | 9.4 ms, 50 products (7.2e-3) | 29 ms (2.3e-4) | |
+| 1000 | 1.1e3 | GPU, float32 | 34 ms (1.5e-3) | 27 ms, 13 products (1.4e-3) | 48 ms, 50 products (7.6e-4) | 36 ms (1.8e-5) | |
+| 2000 | 5.2e3 | GPU, float32 | 136 ms (8.1e-3) | 129 ms, 15 products (5.9e-3) | 319 ms, 50 products (7.1e-3) | 157 ms (1.1e-4) | |
+| 4000 | 1.9e5 | GPU, float32 | 0.72 s (6.5e-2) | 0.99 s, 18 products (6.3e-2) | 2.93 s, 60 products (3.7e-2) | 0.94 s (2.4e-3) | |
+| 500 | 5.7e3 | CPU, float64 | 68 ms (1.0e-2) | 50 ms, 15 products (7.4e-3) | 104 ms, 50 products (7.2e-3) | 135 ms (6e-14) | 0.51 s |
+| 1000 | 1.1e3 | CPU, float64 | 0.20 s (1.5e-3) | 0.18 s, 13 products (1.4e-3) | 0.59 s, 50 products (7.6e-4) | 0.51 s (3e-14) | 1.69 s |
+| 2000 | 5.2e3 | CPU, float64 | 1.71 s (8.1e-3) | 1.78 s, 15 products (5.9e-3) | 5.51 s, 50 products (7.1e-3) | 2.49 s (4e-14) | 9.35 s |
+| 4000 | 1.9e5 | CPU, float64 | 10.8 s (6.5e-2) | 19.6 s, 18 products (6.3e-2) | 46 s, 60 products (3.7e-2) | 11.2 s (1e-12) | 49.5 s |
+
+**A target of 1e-3, which the learned model does not reach on any of these four matrices** (its errors are 1.0e-2,
+1.5e-3, 8.1e-3 and 6.5e-2):
+
+| n | learned | Chebyshev (GPU float32 / CPU float64) | ISS-NS (GPU float32 / CPU float64) |
+|---|---|---|---|
+| 500 | not reached | 21 products, 28 ms / 87 ms | 80 products, 9.5 ms / 157 ms |
+| 1000 | not reached | 14 products, 33 ms / 0.21 s | 50 products, 49 ms / 0.61 s |
+| 2000 | not reached | 21 products, 0.20 s / 2.15 s | 70 products, 0.53 s / 6.36 s |
+| 4000 | not reached | 50 products, 3.7 s / 51.7 s | 100 products, 4.6 s / 109 s |
+
+The CPU rows of the first run are not affected by the ordering. Across the two days the whole machine ran 1.5 to 2
+times faster in this run than in `time_logm.py`'s (logm at n = 1000: 1.69 against 3.39 s), and the ratios within a run
+agree.
+
+### Reading (part 2)
+
+- **ISS-NS takes 1.4 to 4.3 times the learned recurrence's time** at its accuracy, except at n = 500 on the GPU, where it
+  is 2.7 times faster: the learned step's small operations dominate there.
+- **Chebyshev with the true extremes is about as fast as the learned recurrence** at the same accuracy from n = 500 to
+  2000. It is faster by 1.6, 1.25 and 1.05 times on the GPU and by 1.4, 1.1 and 0.96 times on the CPU, while needing 13
+  to 15 products to their 10: a learned step costs more than a plain product. At n = 4000 (κ = 1.9e5, 18 products against
+  10) the learned recurrence is faster, by 1.4 times on the GPU and 1.8 times on the CPU.
+- **eigh is about as fast as the learned recurrence** on the GPU at every size (1.05 to 1.3 times slower), with an error of
+  1.8e-5 to 2.4e-3 in float32, against the learned 1.5e-3 to 6.5e-2. On the CPU it is 1.04 to 2.5 times slower and exact.
+- **For 1e-3, which the learned model does not reach,** Chebyshev needs 14 to 50 products and ISS-NS 50 to 100.
 
 ## Chebyshev by Paterson-Stockmeyer in float32 (head's item 2, 10 November)
 
@@ -200,4 +259,213 @@ on float32, the precision of the learned models and of the GPU timing.
 dense in float32 and float64 against scipy logm; per matrix, the products needed for the learned model's own error on
 that matrix (q 8200), and for 1e-3, 1e-4 and 1e-5.
 
-(Running after part 2.)
+**Result (table `job_summary/2026-11-10/step2_cheb_ps_float32.md`): the hypothesis holds; float32 costs nothing at the
+learned accuracy, and "1.2 to 2 times" stands.**
+
+Products to reach each target, two matrices per row. A single number means float32 and float64 need the same.
+
+| κ of the two matrices | learned model's error on each | products to reach it | products for 1e-3 | for 1e-4 | for 1e-5 | best float32 error |
+|---|---|---|---|---|---|---|
+| 35, 61 | 2.8e-4, 4.0e-4 | 6, 7 | 6, 7 | 7, 8 | 8, 10 | 2.6e-7 to 2.8e-7 |
+| 101, 176 | 3.4e-4, 4.6e-4 | 8, 10 | 7, 9 | 9, 11 | 11, 13 | 3.6e-7 to 7.2e-7 |
+| 452, 757 | 4.1e-4, 3.6e-4 | 12, 14 | 11, 13 | 14, 16 | 17, 19 | 9.1e-7 to 1.4e-6 |
+| 1.95e3, 5.76e3 | 1.1e-3, 5.1e-3 | 16, 17 | 16, 21 | 20, 27 | 24, 32 | 1.3e-6 to 3.9e-6 |
+| 1.56e4, 1.95e4 | 1.6e-2, 1.5e-2 | 17, 17 | 27, 29 | 35, 36 | 43 / 41, 45 / 43 | 8.9e-6 to 9.0e-6 |
+| 3.28e4, 8.61e4 | 2.8e-2, 4.1e-2 | 17, 18 | 33, 41 | 42 / 41, 53 / 52 | > 60 in float32 (float64: 49, > 60) | 3.2e-5 to 5.8e-5 |
+| 1.02e5, 1.13e5 | 4.6e-2, 5.4e-2 | 18, 17 | 42, 44 / 43 | 55, 57 / 56 | > 60 in both | 6.4e-5 to 6.7e-5 |
+
+(Where float32 and float64 differ, both are given as float32 / float64.)
+
+- At the learned model's error and at 1e-3, float32 needs exactly the products float64 needs, on all 14 matrices. At 1e-4
+  it needs at most 1 more.
+- The float32 floor is 2.6e-7 to 6.7e-5. It rises with κ, faster than predicted at the top (predicted 1e-6 to 1e-5), so
+  1e-5 is out of reach in float32 above κ = 3e4 within 60 products.
+- These dense counts agree with part 1's eigenvalue counts: 7, 10, 14, 16, 16, 18 by band at the learned accuracy.
+
+## Part 3: real matrices (Code, autospec-2-0-log-function-1f, 10 November; written before any run)
+
+Oleg asked whether the speed comparison used real matrices. It did not: every matrix so far was built as A = Q diag(λ) Q^T
+from our generator's spectra.
+
+### Status: the matrices must be fetched by Thomas
+
+The SuiteSparse file server refused downloads on 10 November (HTTP 403), from this machine and from Thomas's browser.
+The alternative is NIST's Matrix Market (math.nist.gov/MatrixMarket), which has every matrix below except nasa2146, as
+`.mtx.gz`. The tool reads `.mtx` or `.mtx.gz` from `job_summary/real_matrices/` (checked on a symmetric file storing
+its lower triangle, in both forms), and simply runs on whichever matrices are there.
+
+**The matrices to fetch.** All are symmetric positive definite, with n ≤ 4000, from SuiteSparse in Matrix Market format.
+Download each from https://sparse.tamu.edu/<group>/<name> ("Matrix Market" button), and extract each `<name>.mtx` into
+`job_summary/real_matrices/` (git ignores it). Their condition numbers are measured by the tool, not taken from the
+site.
+
+| group / name | n | kind |
+|---|---|---|
+| HB / gr_30_30 | 900 | 2D grid operator (a stencil on a 30 x 30 grid) |
+| HB / nos5 | 468 | structural |
+| HB / nos3 | 960 | structural (finite elements) |
+| HB / bcsstk09 | 1083 | structural (stiffness) |
+| HB / bcsstk10 | 1086 | structural (stiffness) |
+| HB / bcsstk27 | 1224 | structural (stiffness) |
+| HB / 685_bus | 685 | power network |
+| HB / 1138_bus | 1138 | power network |
+| Nasa / nasa2146 | 2146 | structural |
+| HB / bcsstk21 | 3600 | structural (stiffness) |
+| HB / bcsstk15 | 3948 | structural (stiffness) |
+
+These cover the structural and network kinds of AutoSpec's real-world tests. I found no thermal or circuit matrix
+that I know to be SPD and of size 4000 or less. If Thomas knows one, the tool takes any SPD `.mtx` file.
+
+### Method (`phase1_logm/tools/step2/real_matrices.py`)
+
+- **Units:** each matrix is divided by its largest eigenvalue (the generator's unit, λmax = 1), so the relative error is
+  defined as for the built matrices.
+- **The spectrum:** from eigh in float64. A = Q diag(λ) Q^T exactly, so every polynomial method's error is computed at
+  the eigenvalues, as in part 1.
+- **The learned models (4 seeds):** run on the dense matrix in float32, with A scaled by a simulated norm estimate and the
+  true extremes as input (Q22). Their error is against scipy logm.
+- **Products** each method needs to reach the learned models' error (median of the 4 seeds), and 1e-2, 1e-3 and 1e-4:
+  ISS-NS (part A's configurations), Chebyshev on the exact interval, and the series.
+- **Wall time**, at the learned accuracy: the learned model (q 8200), Chebyshev, ISS-NS, eigh and logm. This time the GPU
+  cases are timed as their own group, and logm last in the CPU group, so the artifact of part 2 cannot recur.
+
+### Hypotheses (before the run)
+
+1. **Where κ is within the training range** (below about 1e5), the learned models' relative error is within a factor of
+   3 of that of a built matrix of the same κ: the polynomial depends only on the 10 extreme eigenvalues.
+   - It may come out better or worse, because real interiors are distributed differently from the generator's, which
+     puts most eigenvalues near λmax, and the error is a sum over all of them.
+2. **Many real matrices have κ far above the training range** (1e6 and beyond: the stiffness matrices, the power
+   networks). There the models extrapolate:
+   - the error is large (several percent to above 10%);
+   - some seeds diverge, as seed 8000 did on spectra mapped to κ = 1e6;
+   - these matrices are reported as they are, not filtered out.
+3. **The classical counts follow κ, as in part 1.** At the learned error, Chebyshev with the true extremes needs 7 to 20
+   products wherever κ ≤ 1e5. Beyond 1e5 it needs more, still well under ISS-NS, which needs 50 to 100 or more.
+4. **Wall time:** as in part 2. Chebyshev is about as fast as the learned recurrence up to n = 2000, and eigh stays
+   competitive at these sizes.
+
+### Smoke test (stand-ins, NOT real matrices)
+
+Two 5-point Laplacians, on 30 x 30 and 60 x 60 grids, built locally only to check the tool
+(`job_summary/2026-11-10/step2_real_matrices_standin.md`). The tool runs end to end. The dense route equals the eigenvalue
+route for the learned models, and logm agrees with eigh to 5e-14.
+
+| stand-in | n | κ | learned error (4 seeds) | products to reach it: ISS-NS / Chebyshev / series | GPU float32: learned / Chebyshev / ISS-NS / eigh | CPU float64: learned / Chebyshev / ISS-NS / eigh / logm |
+|---|---|---|---|---|---|---|
+| Laplacian 30 x 30 | 900 | 389 | 1.9e-3 to 2.9e-3 | 30 / 9 / 80 | 37 / 14 / 18 / 30 ms | 0.28 / 0.15 / 0.37 / 0.78 / 3.3 s |
+| Laplacian 60 x 60 | 3600 | 1.5e3 | 3.0e-3 to 4.1e-3 | 50 / 11 / 120 | 0.53 / 0.37 / 1.69 / 0.69 s | 8.8 / 8.0 / 33 / 10.6 / 51 s |
+
+A first hint for hypothesis 1, not a test of it: at κ = 389 the learned error is 2.5 to 5 times that of built matrices of
+the same band (median 5.1e-4 to 8.3e-4). A grid Laplacian has many more eigenvalues near λmin than the generator's
+spectra, and the error is a sum over all of them. The real matrices will tell whether this holds beyond grids.
+
+### Results (run by Thomas, finished 10 November 23:40; written by Code, autospec-2-0-log-function-5d, 11 November)
+
+Table: `job_summary/2026-11-10/step2_real_matrices.md`.
+
+**Matrices.** 8 of the 11 were fetched, from NIST's Matrix Market. gr_30_30, bcsstk27 and nasa2146 were not. κ is
+measured by the tool:
+
+| matrix | n | kind | κ |
+|---|---|---|---|
+| nos5 | 468 | structural | 1.1e4 |
+| 685_bus | 685 | power network | 4.2e5 |
+| nos3 | 960 | structural | 3.8e4 |
+| bcsstk09 | 1083 | stiffness | 9.5e3 |
+| bcsstk10 | 1086 | stiffness | 5.2e5 |
+| 1138_bus | 1138 | power network | 8.6e6 |
+| bcsstk21 | 3600 | stiffness | 1.8e7 |
+| bcsstk15 | 3948 | stiffness | 6.5e9 |
+
+Three of the 8 lie above κ = 1e6. scipy's logm agrees with eigh to 2e-14 to 2e-12 on every matrix except bcsstk15
+(8e-10). The learned models' dense route equals their eigenvalue route on every matrix, so the inference path works on
+real matrices.
+
+**The learned models' relative error** (seeds 8000, 8100, 8200, 8300), against built matrices of about the same κ.
+"Built" is the band median from part 1, or the training-sizes set above 1e5.
+
+| matrix | κ | learned, 4 seeds | built, same κ | ratio |
+|---|---|---|---|---|
+| bcsstk09 | 9.5e3 | 1.3e-2, 1.1e-2, 6.3e-3, 1.6e-2 | 5.4e-3 (1e3 to 1e4), 1.8e-2 (1e4 to 3e4) | about 1 to 2 |
+| nos5 | 1.1e4 | 1.2e-2, 9.9e-3, 1.0e-2, 1.3e-2 | 1.6e-2 to 2.0e-2 (1e4 to 3e4) | 0.5 to 0.8 |
+| nos3 | 3.8e4 | 3.7e-2, 3.8e-2, 4.7e-2, 7.1e-2 | 2.6e-2 to 3.4e-2 (3e4 to 1e5) | 1.1 to 2.7 |
+| bcsstk10 | 5.2e5 | 6.2e-2, 5.7e-2, 5.5e-2, 6.6e-2 | 4.9e-2 to 6.1e-2 (above 1e5) | about 1 |
+| 685_bus | 4.2e5 | 9.1e-2, 8.4e-2, 5.6e-2, **3.7** | 4.9e-2 to 6.1e-2 (above 1e5) | 1 to 1.5, one seed diverged |
+| 1138_bus | 8.6e6 | 0.54, 0.18, 0.28, **2.8** | (beyond training) | |
+| bcsstk21 | 1.8e7 | **2.1, 320, 2.2, 160** | (beyond training) | |
+| bcsstk15 | 6.5e9 | **8e38, 5e53, 1e8, 9e16** | (beyond training) | |
+
+A relative error above 1 is worse than returning zero.
+
+**685_bus sits on an edge.** Rerun on its own (scratch), its simulated norm-estimate factor u changed, because the tool
+draws u from a generator seeded by the matrix's position in the folder. Seed 8100 then diverged too (49, against
+8.4e-2), and 8300 stayed diverged (4.1); 8000 and 8200 gave 8.0e-2 and 6.5e-2. At κ = 4e5 and n = 685, a size and κ
+pair that training rarely shows, whether a model diverges depends on the norm estimate's random factor.
+
+**Products to reach a target** (ISS-NS / Chebyshev with the true extremes / series):
+
+| matrix | κ | at the learned error (median of seeds) | 1e-2 | 1e-3 | 1e-4 |
+|---|---|---|---|---|---|
+| bcsstk09 | 9.5e3 | 1.2e-2: 35 / 12 / 120 | 40 / 13 / 120 | 55 / 21 / 300 | 80 / 28 / 400 |
+| nos5 | 1.1e4 | 1.1e-2: 50 / 16 / 200 | 50 / 16 / 200 | 80 / 24 / 400 | 80 / 31 / 500 |
+| nos3 | 3.8e4 | 4.2e-2: 35 / 11 / 120 | 50 / 20 / 400 | 80 / 32 / 800 | 100 / 42 / 1000 |
+| 685_bus | 4.2e5 | 8.8e-2: 35 / 9 / 90 | 70 / 28 / 800 | > 160 / 52 / 2500 | > 160 / 71 / 4000 |
+| bcsstk10 | 5.2e5 | 6.0e-2: 45 / 17 / 250 | 100 / 37 / 1000 | > 160 / 59 / 2500 | > 160 / 79 / 3000 |
+| 1138_bus | 8.6e6 | 0.41: 15 / 3 / 20 | > 160 / 48 / 2500 | > 160 / 103 / 1e4 | > 160 / 145 / > 1e4 |
+| bcsstk21 | 1.8e7 | 79: 10 / 2 / 2 | > 160 / 53 / 2500 | > 160 / 115 / 1e4 | > 160 / 167 / > 1e4 |
+| bcsstk15 | 6.5e9 | 4e38: 10 / 2 / 2 | > 160 / 300 / > 1e4 | all > 160 / > 300 / > 1e4 | |
+
+**Wall time** (GPU float32, the timed model q 8200, at the seeds' median error):
+
+| matrix | n | learned | Chebyshev | ISS-NS | eigh (torch) |
+|---|---|---|---|---|---|
+| nos5 | 468 | 24.4 ms (1.0e-2) | 14.6 ms (9.2e-3) | 8.6 ms (3.9e-3) | 20.9 ms (1.3e-4) |
+| nos3 | 960 | 29.5 ms (4.7e-2) | 17.3 ms (3.8e-2) | 21.9 ms (4.0e-2) | 31.5 ms (2.6e-5) |
+| bcsstk09 | 1083 | 45.2 ms (6.3e-3) | 34.1 ms (1.1e-2) | 31.4 ms (1.1e-2) | 46 ms (5.9e-6) |
+| bcsstk10 | 1086 | 39.2 ms (5.5e-2) | 42.8 ms (5.8e-2) | 46.3 ms (5.5e-2) | 41.8 ms (3.4e-3) |
+
+The relative error against logm is in brackets. The CPU float64 rows are in the table file and keep the same order
+within each matrix.
+
+### Reading and hypotheses (part 3)
+
+1. **Hypothesis 1 holds** (within a factor of 3 of built matrices where κ is within the training range).
+   - The ratios are 0.5 to 2.7. nos5 is better than built matrices of its band, nos3 up to 2.7 times worse. bcsstk10
+     (5.2e5) matches the training-sizes set above 1e5.
+   - So on these structural spectra the models generalise as far as κ goes. The grid stand-in's 2.5 to 5 times was not
+     reproduced by real matrices.
+2. **Hypothesis 2 holds, more sharply than predicted.**
+   - Above κ ≈ 1e6 every model fails: 18% or more on 1138_bus, and divergence (error above 1) on bcsstk21 and bcsstk15.
+   - At 4 to 5e5 the models are on an edge. bcsstk10 is fine. On 685_bus one seed diverges, two with another draw of the
+     norm estimate.
+   - Even 2 products of Chebyshev (error 0.49 to 0.52) do better on bcsstk21 and bcsstk15.
+3. **Hypothesis 3 holds.**
+   - At the learned error where κ ≤ 1e5, Chebyshev with the true extremes needs 11 to 16 products, ISS-NS 35 to 50 and
+     the series 120 to 200.
+   - For 1e-2, Chebyshev needs 13 to 53 up to κ = 2e7 and 300 at 6.5e9. ISS-NS needs 40 to 100, and more than 160 from
+     κ = 1e6.
+4. **Hypothesis 4 holds where measured.**
+   - On the GPU Chebyshev is faster than the learned recurrence on nos5, nos3 and bcsstk09 (1.3 to 1.7 times), and
+     about level on bcsstk10 (the learned 1.1 times faster).
+   - eigh is as fast as the learned recurrence on these sizes (21 to 46 ms) and 16 to 1800 times more accurate.
+
+**Caveats.**
+- **Target and timed model differ.** The target is the median of the 4 seeds, and the timed model is 8200. On bcsstk09,
+  8200 (6.3e-3) is more accurate than the target (1.2e-2), so the Chebyshev and ISS-NS rows there are at a looser
+  accuracy than 8200's.
+- **685_bus's timing rows are not used.** Rerun on their own, the learned recurrence takes 18 ms on the GPU and 93 ms on
+  the CPU, against 64 ms and 306 ms in the full run. In this tool each matrix's GPU group follows the previous matrix's
+  CPU group, which ends with logm. The warm-up absorbs that for most matrices, but apparently not for this one. The
+  other rows agree with nos3's rerun within 15% on the GPU.
+- **torch's float32 eigh returns NaN on bcsstk15** (κ 6.5e9). numpy's float64 eigh is fine (8.7e-10).
+- **The tool's norm-estimate draw depends on the matrix's position** in the folder. Seeding it by the matrix's name, and
+  running one matrix per process for the timing, would remove both issues. These are edits to an existing file, to be
+  given to Thomas after the pending one is applied.
+
+**Reading.**
+- On real structural and network matrices the learned models generalise within their κ range, and fail beyond about
+  κ = 1e6, which 3 of these 8 matrices exceed.
+- Chebyshev with the same spectral information is as fast or faster, and never diverges.
+- So training on high κ at every size (decision 1's step 4; Thomas's reply to Oleg, 9 November) is a prerequisite for
+  real use.

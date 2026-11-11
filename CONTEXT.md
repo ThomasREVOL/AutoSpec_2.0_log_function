@@ -16,7 +16,7 @@ Shenghao Yang and Michael Mahoney (supervisors), Zihang Liu (AutoSpec's author).
 
 - The plan and the decisions: https://claude.ai/artifact/6KmoHibPSvY2QXYSN6gZcH (Claude Docs).
 - The Phase 1 worklist (to-do items, questions, findings, done, meeting notes):
-  https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T94, Q23, F36, D151, A32.
+  https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T95, Q23, F38, D152, A32.
 - The Phase 0 record (everything up to 26 October): https://claude.ai/artifact/FDWSX7CJSGStZjFeczjrFx.
   Labels are never reused across the two pages.
 - Meeting transcripts and papers live outside the repository, in `../autospec_dev/Docs/`.
@@ -1195,8 +1195,90 @@ Michael's deck instructions at its end. The step 1 changes were not presented, a
        0.042 s at n = 1000, 0.404 against 0.137 s at n = 2000), while ISS-NS agrees. The new Code session is asked to
        find the cause and rerun before part 2 is reported.
      - Either way, "2 to 3 times faster" holds against ISS-NS only. Records holds the speed claims too.
-   - The float32 Chebyshev check is running. First bands (κ below 1e2): float32 needs the same products as float64.
-   - Code `-ab` closed after part 1. A new session `-1f` (role unconfirmed) has the task.
+   - **Resolved (Code `-1f`, `step2_fixed_accuracy.md`): the GPU inconsistency was a timing artifact.** Any GPU case
+     timed right after scipy's logm runs 4 to 13 times slower, likely MKL threads spinning or the GPU clocking down.
+     Rerun with the GPU cases on their own, the learned times reproduce the first run (25, 34, 136 and 719 ms at
+     n = 500 to 4000). CPU rows were unaffected.
+   - **After the rerun, time to reach the learned accuracy:**
+     - GPU float32: Chebyshev with true extremes is faster at n = 500, 1000 and 2000 (1.6, 1.25 and 1.05 times); the
+       learned recurrence is 1.4 times faster at n = 4000 (κ = 1.9e5). ISS-NS is the fastest at n = 500.
+     - CPU float64: Chebyshev is faster at n = 500 and 1000 (1.4 and 1.1 times), level at 2000, and the learned one is
+       1.8 times faster at 4000.
+     - Against ISS-NS the learned recurrence is 2 to 4 times faster from n = 1000 (GPU from 2000).
+   - **Float32 Chebyshev holds** (Paterson-Stockmeyer in the Chebyshev basis, n = 1000, 14 matrices). Float32 needs
+     the same products as float64 for the learned accuracy and for 1e-3, and at most 1 more for 1e-4. So "1.2 to 2
+     times fewer products than Chebyshev, from κ = 3e2" stands.
+   - **Net reading.**
+     - The 10 learned products replace 35 to 55 of ISS-NS and 40 to 400 of the series.
+     - Against Chebyshev with the same spectral information, the advantage is 1.2 to 2 times in products from
+       κ = 3e2, and none in wall time up to n = 2000, because a learned step costs more than a plain product.
+     - The models stop at about 1e-3 (small κ) to a few percent (large κ); the classical methods reach 1e-5.
+   - Part 3 (real matrices) is next with Code.
+   - **Weekly deck v135 (Records):**
+     - new slide 24b, "Step 2: time to reach the same accuracy", whose headline says Chebyshev with true extremes is
+       as fast as the learned recurrence up to n = 2000;
+     - amber "Correction, 10 November" lines on slides 23 and 24; the headlines stay as presented.
+     - Caveat: Thomas saved the deck 3 s before this publish, so his edits to deck.json, the cover and slides 23 and
+       24 may be lost. Thomas to check. He also removed backups B1 and B2 from the order.
+   - **Part 3, real matrices (Code, new tool `real_matrices.py`; hypotheses in `step2_fixed_accuracy.md`, "Part 3").**
+     - It needs Thomas to download 11 SuiteSparse SPD matrices (n ≤ 4000) into `job_summary/real_matrices/`. This
+       machine gets HTTP 403 from sparse.tamu.edu, and Code rightly stopped short of bypassing it.
+     - Smoke test on 2D Laplacian stand-ins (not real matrices): the learned error is 2.5 to 5 times that of built
+       matrices of the same κ. A first sign of sensitivity to spectral structure (many eigenvalues near λmin), which
+       bears on Oleg's "training must cover the structures seen at test time".
+   - **Part 3 result (run by Thomas, finished 10 November 23:40; `job_summary/2026-11-10/step2_real_matrices.md`;
+     head's reading, since Code's session closed before writing it).** 8 NIST Harwell-Boeing matrices: 1138_bus,
+     685_bus, bcsstk09, bcsstk10, bcsstk15, bcsstk21, nos3, nos5. gr_30_30, bcsstk27 and nasa2146 were not fetched.
+     - The dense route equals the eigenvalue route on every matrix, so the inference path works on real matrices.
+     - Hypothesis 1 holds. Within the training range, the learned error is 0.6 to 3 times that of built matrices of
+       the same κ: bcsstk09 (κ 9.5e3) 6e-3 to 1.6e-2, nos5 (1.1e4) 1.0e-2 to 1.3e-2, nos3 (3.8e4) 3.7e-2 to 7.1e-2.
+       Records' correction: nos5 is better than the built median of its band (1.8e-2), about 0.6 times.
+     - Hypothesis 2 holds, more sharply than predicted. Beyond the range:
+       - 685_bus (κ 4.2e5) and bcsstk10 (5.2e5): 5.5e-2 to 9.1e-2 on three seeds, but seed 8300 reaches 3.7 on 685_bus;
+       - 1138_bus (8.6e6): 0.18 to 0.54, and 2.8 for 8300;
+       - bcsstk21 (1.8e7): 2.1 to 320;
+       - bcsstk15 (6.5e9): 1e8 to 1e53.
+       So above about κ = 1e6 every model fails (relative error 18% or more, mostly divergence).
+     - Hypothesis 3 holds. At the learned error, Chebyshev with true extremes needs 9 to 17 products for κ ≤ 5e5. For
+       1e-2, Chebyshev needs 13 to 48 and ISS-NS 40 to more than 160.
+     - Hypothesis 4 holds. On GPU float32, Chebyshev is faster than the learned recurrence on nos5, nos3, bcsstk09 and
+       685_bus (15 against 24 ms up to 20 against 64 ms), and level on bcsstk10. ISS-NS is also faster on those four at
+       these sizes (nos5 8.6 against 24.4 ms, 685_bus 13.8 against 64.2; Records). eigh is about as fast (21 to 46 ms)
+       and far more accurate.
+     - Worklist v39: F36 (this result), with T88's progress. Next free labels: T94, Q23, F37, D151, A32. Code is `-5d`,
+       Records `-20`.
+     - torch's float32 eigh returns NaN on bcsstk15 (κ 6.5e9).
+     - Reading: on real spectra the models generalize within their κ range, but real matrices often lie far beyond it.
+       That makes training on high κ at every size (Thomas's reply to Oleg, 9 November; decision 1, step 4) a
+       prerequisite for real use and for T93.
+     - **Code `-5d` wrote Part 3 into `step2_fixed_accuracy.md`.** All 4 hypotheses hold. Corrections to the reading
+       above:
+       - the ratio to built matrices of the same κ is 0.5 to 2.7; bcsstk10 matches the training-sizes set above 1e5.
+         So the grid stand-in's 2.5 to 5 times did not recur;
+       - **685_bus (κ 4.2e5) is on an edge.** Rerun alone, with a different simulated norm-estimate factor u (the
+         tool seeds u by the matrix's position in the folder), seed 8100 also diverges (49, against 8.4e-2), and 8300
+         stays diverged. So near the top of the κ range, divergence depends on the norm estimate's random factor;
+       - 685_bus's timing rows are not usable (logm residue; alone, the learned recurrence takes 18 ms on GPU). On
+         GPU, Chebyshev is faster on nos5, nos3 and bcsstk09 (1.3 to 1.7 times), and the learned recurrence 1.1 times
+         faster on bcsstk10;
+       - for 1e-2, Chebyshev needs 13 to 53 products up to κ = 2e7, and ISS-NS 40 to 100 (more than 160 from 1e6);
+       - torch float32 eigh is as fast as the learned recurrence and 16 to 1800 times more accurate.
+     - Code holds two edits to `real_matrices.py` (seed u by matrix name; time one matrix per process) until the
+       pending docstring edit is applied.
+   - **Tonight's runs, evaluation ready (Code):** a new tool, `phase1_logm/tools/step2/t_curve.py`, tags models by T,
+     w and seed. `kappa_bands.load_models` names by seed alone, so runs of the same seed would collide. It gives:
+     - the learned error per band at T products, with the Chebyshev-PS and ISS-NS products for that error;
+     - failures by band.
+     Run it after copying the runs to `job_summary/2026-11-11/`.
+   - One before/after edit is pending with Thomas: `sessions/tasks/2026-11-10_time_logm_note.md` (docstring only).
+   - Observed at epoch 45 of the T = 20 runs: the training penalty is about 1.4e6 (T = 10: 9.9 at the same epoch).
+     So some training matrices diverge, likely the large-κ ones of size 2000, while the held-out score is normal
+     (−0.49). Only 2 of the 8 jobs are running (the cluster's GPUs are busy). To check: whether the penalty falls.
+   - At epoch about 105 (cluster clock 08:09 CET on 11 November, which is 23:09 in Berkeley, about 40 minutes after
+     launch, so about 23 s per epoch as expected):
+     - T = 20, seed 8000: training penalty back to 7.3, held-out −0.50;
+     - seed 8100: penalty still 1252 but held-out +0.25, ahead of the T = 10 run at the same epoch.
+     - Note: the cluster prints Paris time, and Thomas works in Berkeley time (9 hours behind).
 6. **Future objective (Thomas, missing from his recap): AutoSpec as a black box inside an ML framework.**
    - The idea (Michael's, as Thomas recalls it): show that a trained AutoSpec engine works as a drop-in component of a
      machine learning framework, for example a PyTorch layer or optimizer step that needs a matrix function.
@@ -1215,6 +1297,123 @@ Michael's deck instructions at its end. The step 1 changes were not presented, a
      1e2, where the penalty already dominates.
    - It needs one small edit, which makes T an option of the step 2 launcher and job script (before/after in the task
      file). No edit is unapplied before it.
+   - Applied by Thomas. The head caught a broken TAG line, merged with the echo line by the brief's partial "after", and
+     Thomas fixed it. 65 of 65 tests pass. Committed as 0548850 (with the day's results, tools and task files) and pulled
+     on the cluster; the TAG and echo lines were checked there.
+   - Launched 10 November evening, all quadratic, at 0548850:
+     - T = 20: jobs 1100948 and 1100949 (seeds 8000 and 8100, `--time=24:00:00`);
+     - T = 15: 1100950 and 1100951 (24 h);
+     - penalty weight 1: 1100952 and 1100953 (12 h);
+     - T = 6: 1100954 and 1100955 (12 h).
+     No `git pull` on the cluster until all 8 finish (expected by midday on 11 November).
+   - **First 5 runs (11 November; copied to `job_summary/2026-11-11/s2_T20_w0.3`, `s2_T15_w0.3`, `s2_T10_w1`).** All
+     usable, took off, 0 collapses. States' range at most 3.8, none above 12, so deeper recurrences do not
+     degenerate.
+     - Held-out digits over s_1024 at epoch 1299 (T = 10, w = 0.3 from `s2_first`: 1.92 and 2.09 for seeds 8000 and
+       8100):
+       - T = 20: 3.49 and 3.66 (plateau medians 3.45 and 3.61), that is +1.5 digits, about 5 times smaller
+         Frobenius error;
+       - T = 15, seed 8000: 3.14 (+1.2);
+       - T = 10 with w = 1, seed 8000: 1.77 (−0.15).
+     - Worse than s_1024: 9 to 11 of 640 in every run, as at T = 10. So depth raises the mean but does not remove
+       the small-κ failures, and w = 1 does not reduce them on seed 8000.
+     - Head's expectation, to be checked by `t_curve.py` (Code): hypothesis A1 is likely refuted, since Chebyshev by
+       Paterson-Stockmeyer gains degree at about 2√d products and should need only about 20 to 25 products for the
+       T = 20 accuracy. A2 looks refuted on the counts; B looks weak.
+     - Still running: T = 15 seed 8100, w = 1 seed 8100, and both T = 6 runs.
+   - **Code's evaluation of the 5 (Code `-a3`, `phase1_logm/results/step2_depth_and_penalty.md`; tables
+     `job_summary/2026-11-11/step2_t_curve_partial.md`).**
+     - Training: deeper runs diverge on some training matrices early (training penalty peaks 3.7e4 at T = 15, and
+       1.8e8 and 2.8e9 at T = 20), then settle to a final penalty of 1.4, below T = 10's 1.6.
+     - **A1 refuted.** Learned error (band median) at T = 10, 15 and 20, with the Chebyshev-PS products for it:
+       - from κ = 1e3 to 1e4: 5.4e-3, 1.0e-3, 5.8e-4 (16, 20, 20);
+       - 1e4 to 3e4: 1.8e-2, 5.9e-3, 3.7e-3 (16, 23, 23);
+       - 3e4 to 1e5: 3.2e-2, 1.2e-2, 8.7e-3 (18, 23, 26);
+       - below 1e3: 1.8e-4 to 7.6e-4 at every T (7 to 14).
+       So Chebyshev's products per learned product fall from 1.6 to 1.8 at T = 10 to 1.0 to 1.3 at T = 20. ISS-NS's
+       ratio falls from 3.5 to 5 to 2 to 4.
+     - Depth does buy accuracy: the error falls 4 to 9 times from κ = 1e3 up between T = 10 and 20. But each extra
+       learned step buys about 0.1 decade of error, against about 0.24 per extra Chebyshev product. **Training does not
+       exploit the step's degree doubling.**
+     - **A2 holds marginally.** Worse than s_1024 goes from 1.8% to 1.5% (seed 8000) and from 1.8% to 1.7% (8100) at
+       T = 20, all of it from κ = 1e2 to 1e3. It stays at 100% below 1e2, far from Oleg's 0.1%.
+     - **B refuted (seed 8000).** w = 1 has 75 failures from κ = 1e2 to 1e3, against 74 at w = 0.3. It costs 0.2 to
+       0.33 digits from 1e2 to 1e4, not at large κ as predicted.
+     - Reading (Code, head agrees): neither depth nor the penalty's weight fixes small κ. That is step 1's limit again:
+       how precisely the network sets the coefficients where the best polynomial depends sharply on λmin and λmax
+       (F31).
+     - **Head's strategic reading for Thomas.** With the true extremes as input, the learned recurrence is at best
+       on par with Chebyshev-PS given the same information, and the gap closes with T. Two directions would play to
+       learning's strengths:
+       - (a) **inexact spectral information.** Q22, Oleg's "without the true spectrum", and AutoSpec's own pitch:
+         classical filters "rely on exact spectral knowledge". Compare the learned recurrence (trained on probe-like
+         noisy extremes) with Chebyshev given the same noisy estimates. Chebyshev extrapolates badly outside its
+         interval;
+       - (b) **a structured step** whose every point is a composition (T77, F31's needle), to exploit the degree
+         doubling that plain training does not find.
+
+8. **Oleg's reply to the meeting recap (11 November):** "The summary looks right."
+   - Point 4 (fixed accuracy): good, but not the main priority for now.
+   - **5b (real matrices) is important for Michael's presentation: prioritize it, with realistic DENSE matrices, not
+     sparse ones.** "Let's see the results on realistic matrices, and see what can be improved."
+   - Point 7: Thomas prepares only the slides on current results, not the whole AutoSpec and PRISM deck.
+   - Acted on (head):
+     - Code `-a3` has `sessions/tasks/2026-11-11_realistic_dense.md`: covariance, kernel and optimizer-statistic
+       matrices with a ridge, n ≤ 4000, κ from 1e2 to 1e6, in a new tool, results by Thursday evening;
+     - Records `-62` drops the 12-slide outline and prepares 2 to 3 results slides, due Friday noon.
+   - Worklist v41 (Records):
+     - D151, Oleg's reply;
+     - T94, step 2 on realistic dense matrices;
+     - F37, more steps and a heavier penalty (partial, 5 of 8 runs).
+     - A 3-slide outline for Michael is with Thomas: Phase 0 in one line or slide; step 1 against the best
+       composition by κ; step 2 with the head's headline marked "to confirm" and a panel for T94's results.
+   - **Realistic dense matrices, interim (Code `-a3`, `phase1_logm/results/step2_realistic_dense.md`, new tool
+     `realistic_dense.py`).** 20 matrices: MNIST pixel covariance (784), an RBF kernel on 2000 MNIST images, and
+     Shampoo L (1000) and R (784) from an MLP on MNIST, each with ridges for κ = 1e2 to 1e6. The data are plain
+     downloads into the git-ignored `data/datasets/`.
+     - **As trained, the models diverge on realistic matrices, even inside the training range:**
+       - RBF kernel at κ = 1e2: all 6 models (T = 10 and 20) diverge;
+       - Shampoo R at 1e2: seed 8100 diverges;
+       - MNIST covariance at 1e4: seed 8000 diverges;
+       - from 1e5 up, most models diverge on 3 of the 4 families.
+     - **The cause is the network's input.** It reads the 5 largest and 5 smallest eigenvalues. In the generator's
+       spectra the 5th largest is about 0.94 λmax; in these matrices it is 0.03 to 0.56, since kernels, covariances and
+       Shampoo factors have isolated top eigenvalues, an input never seen in training. Setting the 5 largest inputs
+       to λmax brings every model back (RBF at 1e2 goes from 1e23 to 5e-5 to 4.5e-4).
+     - **Post-hoc "interval input"** (λmax five times and λmin five times, what Chebyshev uses and what a probe
+       estimates, Q22):
+       - no divergence on any of the 20 matrices up to κ = 1e6;
+       - on built spectra the median error by band changes by at most 16%. So the network uses essentially only λmin
+         and λmax, which fits its parity with Chebyshev given the same two numbers;
+       - against built matrices of the same κ (up to 1e5): 0.3 to 2.2 times;
+       - Chebyshev with true extremes needs 9 to 22 products for the T = 10 error, 9 to 29 for T = 20; ISS-NS 45 to 80.
+     - The spectra put 26 to 99% of eigenvalues within 2 λmin at κ ≤ 1e4 (generator: 2 to 7%).
+     - Caution (head): the interval input was chosen after seeing these failures. CIFAR-10 covariance (3072) and any
+       further family are its held-out check, with the hypothesis written first and both inputs reported. Until
+       then it is a post-hoc inference variant, not a trained configuration.
+     - Decisions for Thomas: the interval input as the standard inference input; whether to retrain with it (and
+       then with noisy probe-like extremes, Q22).
+   - **Thomas, 11 November:**
+     - first, better results for Michael's slides. The slides go to Oleg on Thursday evening, and the title comes last;
+     - the head applied the time_logm.py docstring edit, at Thomas's request, this once. No edit is pending;
+     - Records builds a first version of the 3 slides (outline approved for now);
+     - **interval input: Thomas does not want it as the method.** AutoSpec's point is to use more than λmin and λmax.
+       The head's view: the goal is right, but the current 5-and-5 input does not embody it. On built spectra the
+       network already ignores the 8 inner values (≤16% change), and they are what breaks it on realistic matrices.
+       The way forward is training spectra with realistic shapes, and an input that describes the bulk (the
+       least-squares optimum, which uses the whole spectrum, beats Chebyshev by 0.35 to 0.55 digits at degree 36).
+       The interval input stays as a control and a fallback.
+     - Code reloaded as `-43`, Records as `-98`.
+   - **Michael's results slides, first version (Records, https://claude.ai/artifact/4MYfK267XzHEPX1Lskxjgj, v3):**
+     - placeholder cover;
+     - Phase 0 in three cards (F1, F18, F2), whose headline says the advantage is the probe's information;
+     - step 1 with a new simplified figure (`phase1_logm/tools/step1/plot_kappa_talk.py`, y axis in series terms
+       for the same accuracy): 12,000 to 18,000 terms on average, 8 times the best composition at κ = 1e6;
+     - step 2 with the "on par" headline marked "to confirm", a table at T = 10 and 20, and a placeholder for T94.
+     - Head's note: step 1 is compared only with compositions, not with Chebyshev-PS given the true extremes.
+       From its Chebyshev-equivalent degrees (152 to 194 above κ = 1e4), Chebyshev-PS would need about 24 to 27
+       products, so about 2.5 times. It should be measured (Code, after T94) before the talk, for consistency with
+       step 2.
 
 New sessions: Code `-ab`, Records `-14`. The head drafted Thomas's recap message to Oleg.
 - Worklist v37 (Records):

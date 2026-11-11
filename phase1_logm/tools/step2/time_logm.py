@@ -17,6 +17,9 @@ Methods, on CPU (torch / numpy / scipy) and on the GPU (torch) where they apply,
   - ISS-NS: configuration (i) at --iss_budget products (iss_ns.py's selection), A / (2 est) then log(2 est) I added.
 Accuracy: ||L - logm(A)||_F / ||logm(A)||_F. A method whose single run takes more than 20 s is repeated 3 times instead
 of --repeats (noted in the table).
+Caveat (10 November): a GPU case timed right after scipy's logm runs 4 to 13 times slower (MKL threads spinning, or the
+GPU clocking down while logm runs alone). Here logm is followed by CPU cases, so the GPU rows are not affected; keep it
+that way, or time the GPU cases as their own group (time_fixed_accuracy.py --devices gpu, real_matrices.py).
 
     python phase1_logm/tools/step2/time_logm.py [--sizes 500 1000 2000 4000] [--repeats 7] [--iss_budget B] [--out MD]
 """
