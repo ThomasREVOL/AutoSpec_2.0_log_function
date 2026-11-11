@@ -108,6 +108,91 @@ check, reported with both inputs side by side.
 - With the input as trained, CIFAR's top eigenvalues decay like MNIST's (λ5 / λmax about 0.5), so some seeds diverge
   from κ = 1e4 up, as on MNIST's covariance.
 
-## Results
+## Results (11 November; full tables in `job_summary/2026-11-11/step2_realistic_dense.md`)
 
-(To come.)
+25 matrices: 5 families × κ = 1e2, 1e3, 1e4, 1e5, 1e6 (MNIST covariance 784, CIFAR-10 covariance 3072, RBF kernel 2000,
+Shampoo L 1000 and R 784). Models: the 4 T = 10 seeds (s2_first) and the 2 T = 20 seeds. Checks: the dense route equals the
+eigenvalue route; scipy logm agrees with eigh to 1e-14 to 1e-12.
+
+### Headline: as trained, the step 2 models are not safe on realistic dense matrices
+
+Models that diverge (relative error above 1) out of 6, input as trained (5 largest + 5 smallest eigenvalues):
+
+| family | κ = 1e2 | 1e3 | 1e4 | 1e5 | 1e6 |
+|---|---|---|---|---|---|
+| MNIST covariance | 0 | 0 | 1 | 2 | 3 |
+| CIFAR-10 covariance (held out) | 1 | 1 | 1 | 4 | 2 |
+| RBF kernel (MNIST) | **6** | 1 | 5 | 5 | 6 |
+| Shampoo L | 0 | 0 | 0 | 2 | 0 |
+| Shampoo R | 1 | 1 | 2 | 5 | 3 |
+
+52 of 150 model-matrix pairs diverge, 38 of the 120 at κ ≤ 1e5, inside the training range.
+
+**Cause: the network's input** (diagnosed above). These matrices have an isolated top: λ5/λmax is 0.03 to 0.56, and
+0.124 for CIFAR, against about 0.94 in every training spectrum. Their bulk sits at the ridge: 26 to 99% of eigenvalues lie
+within 2 λmin at κ ≤ 1e4, and 1 to 53% beyond, against 2 to 7% in training.
+
+### Diagnostic variant (post hoc, not a trained configuration): interval input
+
+The network reads λmax five times and λmin five times.
+- **No divergence on any of the 150 pairs**, κ = 1e6 included, and on the held-out CIFAR-10 too.
+- On built spectra it changes the median error by band by at most 16% (T = 10) and 12% (T = 20). **So the trained
+  network uses essentially only λmin and λmax**, which fits its parity with Chebyshev given the same two numbers. The
+  extra eigenvalues add little where training saw them, and break the model where it did not.
+- Its error against built matrices, interpolated at the same κ (up to 1e5):
+
+  | | T = 10 | T = 20 |
+  |---|---|---|
+  | MNIST-based families | 0.36 to 3.0 times | 0.75 to 4.0 times |
+  | CIFAR-10 | 0.82 to 3.1 times | 0.68 to 4.1 times |
+
+  The worst point is κ = 1e4 on CIFAR and Shampoo R. The earlier "0.3 to 2.2" was a band-edge artifact, corrected by
+  interpolating the built reference in log κ.
+
+Slide-ready: median T = 10 error with the interval input, and the products Chebyshev with true extremes (PS) / ISS-NS
+need to reach it:
+
+| family | κ = 1e2 | κ = 1e4 | κ = 1e6 |
+|---|---|---|---|
+| MNIST covariance | 2.6e-4 (9 / 45) | 1.8e-2 (17 / 50) | 0.12 (25 / 60) |
+| CIFAR-10 covariance | 2.3e-4 (9 / 45) | 3.8e-2 (15 / 45) | 0.12 (25 / 70) |
+| RBF kernel | 1.0e-4 (10 / 45) | 1.7e-2 (17 / 50) | 0.10 (18 / 50) |
+| Shampoo L | 2.0e-4 (9 / 45) | 1.8e-2 (15 / 50) | 0.087 (14 / 45) |
+| Shampoo R | 1.6e-4 (10 / 45) | 3.6e-2 (15 / 45) | 0.13 (25 / 70) |
+
+Chebyshev needs 9 to 25 products for the 10-product learned accuracy, and ISS-NS 45 to 70, as on built matrices.
+
+### Wall time (GPU float32; one matrix per process, GPU group first after a warm-up)
+
+- At the learned accuracy, Chebyshev with true extremes is faster than the learned recurrence on most matrices up to
+  n = 2000: 1.7 to 2.1 times at κ = 1e2, and about level (0.9 to 1.2 times) at 1e3 to 1e4.
+- The learned recurrence is faster at κ ≥ 1e5 on the larger matrices (CIFAR 1e5: 0.34 against 0.56 s; RBF 1e5: 0.12
+  against 0.18 s).
+- ISS-NS is slower than both from n = 1000.
+- torch's eigh is about as fast as the learned recurrence (21 ms to 0.41 s) and 10 to 1000 times more accurate.
+- logm takes 0.9 to 30 s on the CPU.
+
+### Hypotheses
+
+- **Head's "learned error 2 to 5 times worse at the same κ":** not testable as stated as trained, since a third of the
+  pairs diverge. With the interval variant, refuted: 0.4 to 4 times, often better.
+- **Head's "no divergence inside the training range": refuted** (38 divergent pairs at κ ≤ 1e5).
+- **Code's 1 (shape):** holds at κ ≤ 1e4 (26 to 99% at the ridge). At 1e5 to 1e6 the share falls to 1 to 53%.
+- **Code's 2 (within 3 times, possibly better):** holds for the interval variant, not as trained.
+- **Code's 3 (no divergence at κ ≤ 1e5): refuted**, as above.
+- **Code's 4 (Chebyshev 1.2 to 2 times the T = 10 products):** holds (0.9 to 2.5 times). ISS-NS needs 4.5 to 7 times.
+- **Code's 5 (wall time as on built matrices):** holds.
+- **Held-out CIFAR-10:**
+  - the interval variant does not diverge: holds;
+  - its error ratio stays within 0.3 to 2.2: fails at κ = 1e4 (3.1 and 4.1);
+  - as trained, divergence from 1e4 up: refuted in the bad direction (from 1e2; λ5/λmax was 0.124, not the predicted 0.5).
+
+### Reading
+
+- As trained, the models diverge on realistic dense matrices at every κ, because their input sees isolated top
+  eigenvalues that training never showed.
+- Fed only λmin and λmax, they work on all 25 matrices, including the held-out CIFAR-10, at the same cost as Chebyshev
+  given the same two numbers.
+- So training must show realistic shapes, which is the retraining launched tonight
+  (`step2_realistic_training.md`: arms A, B, C1, C2). Whether the extra eigenvalues or the bulk's moments can then carry
+  information is what arms A against B and C2 against A test.
