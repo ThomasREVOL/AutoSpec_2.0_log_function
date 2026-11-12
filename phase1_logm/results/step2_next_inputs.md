@@ -1,0 +1,158 @@
+# Step 2: moments with a wider network (arm WM) and per-step Ritz values (arm P)
+
+Code (autospec-2-0-log-function-3d), 12 November. Task `sessions/tasks/2026-11-12_next_inputs.md`, from the head and
+approved by Thomas, after Oleg's reply. Written before the launch.
+
+The head's brief calls the first arm "W". It is **WM** here, because arm W of `step2_mix_and_width.md` (width 64,
+interval input, jobs 1103435 and 1103437) is already running.
+
+## Arm WM: moments on the realistic mix with a 64-wide coefficient network
+
+**Configuration:**
+- As C2 (realistic share 0.5, the 5 + 5 input, 4 moments log tr(Aᵏ)/n), with `relu_mlp_norm_hid` 64 wide.
+- C2's coefficient blocks were 15 wide: `relu_mlp_norm` takes the input's width (11 + 4) and ignores `hid_dim`.
+- Existing code: `train_logm_step2k.py` passes `--hid_dim`, `--mlp_block` and `--moments` through to
+  `train_logm_step2r.py`'s MomentBackbone. No new file is needed.
+- Not paired with C2: another network.
+
+**Hypotheses (Code's, before the launch).** The head's hypothesis is that WM beats C2 and A on the realistic matrices
+and stays within 1.3 times of C1 on built spectra. Code's prior is lower:
+- in step 1, width 64 changed nothing;
+- the realistic mix's κ distribution is the first suspect for every mix arm's loss (`step2_mix_and_width.md`).
+
+1. **Training:** both runs are usable and take off.
+2. **On T94's matrices at κ ≤ 1e4, WM / C2 is between 0.8 and 1.2** (median per-matrix ratio): width does not fix the
+   mix. A ratio below 0.8 would mean width matters on the mix, and the head's hypothesis would hold.
+3. **On the built set, WM is 1.5 times C1's error or more from κ = 1e3 up**, as C2 is (C2 / C1: 1.7 to 4.1 there). The
+   head's 1.3 would need width to recover what the mix cost.
+4. **No divergence at κ ≤ 1e5**, as C2.
+
+Arm W (width 64, interval input, the same mix; running) tests width without moments. Together, W / B and WM / C2 say
+whether width helps with either input.
+
+## Arm P: Oleg's per-step Ritz values
+
+**Idea (Oleg, 12 November):** "at each iteration you could enrich the spectral probe with few additional Ritz values of
+the state matrix at that iteration". The coefficients of step t then depend on what the recurrence has done so far, as
+PRISM refits its coefficient to the evolving spectrum, instead of all coming from one look at A.
+
+**Which state matrix: the main block p1**, the current approximation X_t = q_t(A) of the exact state (stored as
+q1 exp(l1)).
+- It is what the recurrence returns at the end, so its spectrum shows directly how the current polynomial maps A's
+  eigenvalues: where it is flat, and how far its extremes are from where log A's should be.
+- The other blocks (p2, the previous p1; p3, a running combination) are intermediate. The gap X_t − log A, the ideal
+  feedback, is not available at inference.
+
+**Input of step t** (state width 28):
+- the interval (λmax ×5, λmin ×5, logs; B's input, the safer on realistic matrices);
+- the 8 log Ritz values of A (arm R's input);
+- the 8 Ritz values of q1 after step t − 1, divided by its rms. They are fed as they are, not as logs, since X_t can
+  have either sign. At step 0, q1 = A.
+- its log scale l1;
+- a 1.
+
+**Why this design:**
+- P contains everything R reads, so **P against R isolates the per-step refresh**: same mix, same interval input, same 8
+  Ritz values of A.
+- The Ritz values come from 8 Lanczos steps from one Gaussian vector, the same for A and every step of a pass.
+- The features are computed without gradient (`src/model/logm_perstep.py` explains why). The network learns to react to
+  the state, but not how its coefficients change later features.
+
+**Cost at inference:**
+- 8 matrix-vector products with A and 8 with each step's X: 88 n² operations for T = 10, against 10 n³ for the
+  products, so 0.9% at n = 1000.
+- These products are sequential. To count in the cost table: 10 products plus 88 matrix-vector products.
+
+**Training spectra:** the realistic mix, as A, B, C2 and R. T = 10, w = 0.3, 1300 epochs, seeds 8000 and 8100.
+
+**New files only:**
+- `src/model/logm_perstep.py`: PerStepRitzBackbone, a subclass of QuadraticBackbone with MomentBackbone's constructor
+  arguments;
+- `src/train_logm_step2p.py`: imports `train_logm_step2k.py` (so `--kappa_match` works) and puts PerStepRitzBackbone in
+  MomentBackbone's place. The run folder's segment is `_psritz8`.
+- The job script is `phase1_logm/slurm/step2p.sbatch`.
+
+**Hypotheses (before the launch):**
+1. **Training:** both runs are usable and take off. The held-out score on the generator's spectra is within 0.3 digits
+   of R's (1.19 and 1.29).
+2. **No divergence at κ ≤ 1e5** on T94's matrices.
+3. **P against R, T94's matrices at κ ≤ 1e4:** median per-matrix P / R between 0.6 and 0.9.
+   - Step 1's lesson is that the network sets its coefficients imprecisely. Seeing the result of the earlier steps lets
+     a step correct that, as PRISM does. But the realistic mix still costs accuracy, so the gain is moderate.
+   - Refuted if P / R is above 0.9: the per-step Ritz values add nothing the network uses. A gain beyond 0.6 would mean
+     the feedback does more than correct coefficient errors.
+4. **P against s2int** (the slides' method 1) on T94's matrices: P does not beat it (median P / s2int of 1 or more). No
+   mix arm has so far.
+5. **Built set:** P / R below 0.9 in every band from κ = 1e3 up.
+
+## Smoke tests (local, full training size, 2 epochs, seed 8000)
+
+- **Unit check (P):** the coefficients are finite on padded realistic spectra, gradients reach every step's network, and
+  evaluation is deterministic.
+- **P:** the state is 28 wide (Linear 28 → 28 → 13), and the log carries "features": "perstep_ritz". Held-out −8.77 then
+  −5.06 at epochs 0 and 1. The real runs at epoch 1: B −8.46, R −10.17.
+- **WM:** 64 wide (Linear 15 → 64 → 13). Held-out −11.37 then −10.52 (C2's real run: −8.86 at epoch 1).
+- Both trainings' penalties rise over the first epochs, as in the real runs (C2: 251 to 802, R: 221 to 789).
+- The launcher builds the expected command for P: `train_logm_step2p.py --hid_dim 16 --mlp_block relu_mlp_norm
+  --input_mode interval --moments 8`.
+
+## GPU budget and launch (Thomas)
+
+**Budget:** 2 GPUs once the 4 jobs now running (1103432 to 1103435) finish, one arm of 2 seeds at a time.
+- Two jobs of `step2_mix_and_width.md` are still queued: 1103436 (WK, seed 8100) and 1103437 (W, seed 8100). They will
+  take the 2 GPUs first unless they are cancelled.
+- Your call:
+  - keep them, so W and WK have both seeds, and WM then P follow;
+  - or cancel them (`scancel 1103436 1103437`), so WM starts first and W and WK rest on seed 8000.
+
+**Mix:**
+- The κ-matched K runs finish about when the GPUs free up.
+- If K recovers B's loss (hypotheses 1 to 3 of `step2_mix_and_width.md`), WM and P are better run on the κ-matched mix:
+  add `KAPPA_MATCH=1` to both commands. The evaluation names them WMk and Pk, and the hypotheses above then compare them
+  with C2 and R all the same.
+- Code says which before the launch.
+
+**Steps:**
+1. Commit and push the new files:
+   - `src/model/logm_perstep.py`, `src/train_logm_step2p.py`, `src/scripts/train_logm_step2p.sh`;
+   - `phase1_logm/slurm/step2p.sbatch`, `phase1_logm/tools/step2/step2n_eval.py`;
+   - this file.
+   Then `git pull` on the cluster. No running job uses a changed file.
+2. WM first, then P once WM's 2 jobs have ended (`--dependency`, so only 2 run at a time):
+   ```bash
+   cd ~/autospec_project/AutoSpec_2.0_log_function
+   W1=$(sbatch --parsable --time=24:00:00 --partition=3090,P100 --export=ALL,STEP2_SEED=8000,HID_DIM=64,MOMENTS=4,INPUT_MODE=extremes phase1_logm/slurm/step2k.sbatch)
+   W2=$(sbatch --parsable --time=24:00:00 --partition=3090,P100 --export=ALL,STEP2_SEED=8100,HID_DIM=64,MOMENTS=4,INPUT_MODE=extremes phase1_logm/slurm/step2k.sbatch)
+   for S in 8000 8100; do
+     sbatch --time=24:00:00 --partition=3090,P100 --dependency=afterany:$W1:$W2 --export=ALL,STEP2_SEED=$S phase1_logm/slurm/step2p.sbatch
+   done
+   echo WM: $W1 $W2
+   ```
+3. Check, 15 minutes after each arm starts:
+   ```bash
+   tail -n 5 "$(find checkpoints/randnla/logm_step2 -path '*hid_64*' -path '*real_0.5_in_extremes_mom4/*' -path '*seed_8000*' -name stdout.log)"
+   tail -n 5 "$(find checkpoints/randnla/logm_step2 -path '*real_0.5_in_interval_psritz8/*' -path '*seed_8000*' -name stdout.log)"
+   ```
+
+## Copy (when the 4 runs have finished)
+
+```bash
+cd ~/autospec_project/AutoSpec_2.0_log_function
+OUT=~/autospec_project/step2n_copy; rm -rf $OUT
+for ARM in "WM relu_mlp_norm_hid_hid_64 real_0.5_in_extremes_mom4" "P relu_mlp_norm_hid_16 real_0.5_in_interval_psritz8"; do
+  set -- $ARM; mkdir -p $OUT/s2n_$1
+  for D in $(find checkpoints/randnla/logm_step2/quadratic_T10_exact_input_log/$2 -path "*/$3*/*" -name plateau_model.pth -printf '%h\n'); do
+    STEM=step2n_$1_$(basename $D)$(echo $D | grep -q kmatch && echo _kmatch)
+    cp $D/plateau_model.pth $OUT/s2n_$1/${STEM}_plateau_model.pth
+    cp $D/stdout.log $OUT/s2n_$1/${STEM}_stdout.log
+    echo "${STEM}_plateau_model.pth $D/plateau_model.pth" >> $OUT/s2n_$1/index.txt
+  done
+done
+find $OUT -name '*.pth' | wc -l
+```
+Expected: `4`. Locally: `scp -r "revol-24@gpu-gw.enst.fr:~/autospec_project/step2n_copy/*" job_summary/2026-11-12/`, then
+Code runs `phase1_logm/tools/step2/step2n_eval.py --models job_summary/2026-11-12/s2n_WM job_summary/2026-11-12/s2n_P`.
+
+## Results
+
+(To come.)

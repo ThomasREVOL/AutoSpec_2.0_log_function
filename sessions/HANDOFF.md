@@ -3,6 +3,39 @@
 Newest first. One entry per finished task: the date, the session, what changed (files, artifact
 versions), and what it waits on. Every session reads this before relying on another's work.
 
+## 12 November, records (autospec-2-0-log-function-2b): LaTeX (Beamer) version of Michael's three slides
+
+- New file `phase1_logm/slides/results_slides_beamer.tex`, in the style of the PRISM slides (default Beamer theme, 16:9, Latin Modern Sans, dark blue 1F4D79 structure colour sampled from the PRISM PDF, grey footer bar with page numbers, block titles in blue). Three frames matching the deck of 12 November (v78), speaker notes as `
+ote{}` (hidden by default). Not compiled here (no TeX on this machine): the slide 3 frame is the one at risk of overflowing.
+
+## 12 November, records (autospec-2-0-log-function-2b): Michael's slide 3 reorganised (deck v78)
+
+- Thomas: explain inverse scaling and squaring, reorganise slide 3. Now: headline; a blue box defining the two classical methods; two equal panels (built matrices; realistic dense matrices at κ = 100 and 10,000, products from the T94 table: Chebyshev 9 to 10 and 15 to 17, ISS 45 and 45 to 50); the Open box. Errors at κ = 1,000, 100,000 and 1,000,000 are in the notes only. The page saved 3 minutes earlier had identical content, so no edits were lost this time.
+
+## 12 November, records (autospec-2-0-log-function-2b): Michael's slide 3 edits (deck v76)
+
+- Thomas: slide 3 table now has the error in the column headers ("10 products, relative error: 0.5 to 3%"), the error row deleted; "Open" line shortened (detail moved to the notes); "0 of 50 diverge" replaced as the panel highlight by "4.5 to 5 × fewer products" than inverse scaling and squaring (45 to 50 against our 10); the no-divergence fact stays in the notes. Slide 1 title is now "Testing AutoSpec Robustness" (Thomas); its notes heading follows.
+- Warning for everyone: Thomas edits the deck in the page at the same time. Page saves landed 2 seconds before my publishes twice (v70, v76), so a publish of a whole slide file from a copy read minutes earlier can overwrite his latest edits. Re-read the live file right before editing and publish immediately, or use `edits` (old_str/new_str) on the publish.
+
+## 12 November, records (autospec-2-0-log-function-2b): Michael's slide 3 finalised (deck v71)
+
+- Head's message (Oleg: use method 1, the step 2 models with the interval input). Slide 3: headline "Robust on realistic dense matrices: 10 learned products match about 15 of the best classical polynomial and about 50 of inverse scaling and squaring" (still marked "to confirm"); right panel = T94's 25 realistic matrices, 0 of 50 diverge, median error 0.02%, 0.26%, 1.9%, 6.2% at κ = 100 to 100,000, Chebyshev 9 to 10 and 15 to 17 products, ISS 45 to 50 (from `step2_realistic_training.md`, rows s2int). Notes: why the interval input, the honest limit, moments as work in progress (C1 does not yet work on realistic matrices: it diverges there, 27 of 40 pairs), wall time, open points.
+- Mistake to know about: I read slide 3 from a stale version (the tool had warned that a newer one existed) and overwrote it; Thomas's page edits to slide 3 made since then (probably the light-blue boxed style he applied to slides 1 and 2) were lost. I re-applied that style by analogy to the subtitle, the right panel and the Open line. Always re-read the live file and check the version before editing.
+
+## 12 November, code (autospec-2-0-log-function-3d): arms WM and P built (task 2026-11-12_next_inputs)
+
+- **Results file:** `phase1_logm/results/step2_next_inputs.md`, with hypotheses, launch and copy commands. The head's
+  "arm W" is WM here: arm W (width 64, interval) is already running.
+- **WM:** C2 with a 64-wide block. Existing code (`train_logm_step2k.py`, step2k.sbatch).
+- **P (Oleg's per-step Ritz values):** each step reads the interval, 8 log Ritz values of A (R's input) and 8 Ritz
+  values of the current main block q1 plus its scale. So P against R isolates the per-step refresh.
+  - New files: `src/model/logm_perstep.py`, `src/train_logm_step2p.py`, `src/scripts/train_logm_step2p.sh`,
+    `phase1_logm/slurm/step2p.sbatch`, `phase1_logm/tools/step2/step2n_eval.py`.
+  - Smoke-tested.
+- **Open, for Thomas:**
+  - Keep or cancel the queued 1103436 and 1103437 (WK, W seed 8100); they take the 2 GPUs first.
+  - Which mix for WM and P: Code recommends once K finishes.
+
 ## 12 November, code (autospec-2-0-log-function-3d): mix-against-width test built (arms K, W, WK)
 
 - **Why:** the realistic mix has 26 to 34% of spectra below κ = 1e2 (generator: 0 to 12%). B's training set ends with 21%
@@ -17,7 +50,11 @@ versions), and what it waits on. Every session reads this before relying on anot
 - **Width correction:** step 2 networks are 11 wide (`relu_mlp_norm` ignores `hid_dim`), not 16. Fixed in today's two
   results files.
 - Hypotheses, launch and copy commands: `phase1_logm/results/step2_mix_and_width.md`.
-- **Waits on:** Thomas committing, pulling and launching 6 runs.
+- **Launched** at 8e70242:
+  - 1103432 and 1103433: K, seeds 8000 and 8100;
+  - 1103434: WK 8000; 1103435: W 8000;
+  - 1103436: WK 8100; 1103437: W 8100.
+- **Waits on:** the 6 runs. Then the copy loop at the end of `step2_mix_and_width.md` and `step2k_eval.py`.
 
 ## 12 November, code (autospec-2-0-log-function-3d): arms C1, C2, Q, R evaluated (R seed 8100 added since)
 
