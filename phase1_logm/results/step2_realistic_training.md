@@ -92,6 +92,90 @@ First check, about 15 minutes after the start: each run's `stdout.log`, under
 `checkpoints/randnla/logm_step2/quadratic_T10_exact_input_log/*/w_0.3_eps_0.5/real_*/`, should show "Training set:
 (200, 500, 2003)", a take-off line of about −1.8 to −1.9, and an epoch 0 objective of about −10 to −11, rising after.
 
-## Results
+## Results: arms A and B (C1 and C2 still training)
 
-(To come.)
+- **Tools:** `phase1_logm/tools/step2/step2r_eval.py` and `report_backbones.py`. Models copied to
+  `job_summary/2026-11-12/s2r_A` and `s2r_B`. Tables: `job_summary/2026-11-12/step2r_eval_AB.md`.
+- **Comparisons:** s2_first at the same seeds (8000, 8100), as trained ("s2") and with the interval input ("s2int",
+  T94's post-hoc variant).
+- **Check:** s2 and s2int reproduce T94's errors per seed to 2e-11.
+
+### Training
+
+| run | plateau median, digits over s_1024 | take-off epoch | plateau range, max (decades) | evaluations above τ = 12 | largest training penalty |
+|---|---|---|---|---|---|
+| A, seed 8000 | 1.07 | 9 | 3.2 | 12 (the last at epoch 79) | 326 (epoch 1) |
+| A, seed 8100 | 1.46 | 11 | 3.2 | 9 (up to epoch 9) | 2.6e3 (epoch 6) |
+| B, seed 8000 | 1.64 | 14 | 4.1 | 0 | 266 (epoch 7) |
+| B, seed 8100 | 1.28 | 8 | 3.8 | 6 (up to epoch 6) | 3.4e3 (epoch 4) |
+| s2_first, 8000 / 8100 | 1.92 / 2.09 | 8 / 14 | 3.6 / 3.3 | | |
+
+All 4 runs are usable and took off; none collapsed.
+
+### T94's 25 realistic dense matrices
+
+Divergences (error above 1), model-matrix pairs:
+
+| | κ ≤ 1e5 | κ = 1e6 |
+|---|---|---|
+| s2 (as trained) | 22 of 40 | 6 of 10 |
+| s2int | 0 of 40 | 0 of 10 |
+| A | 0 of 40 | 0 of 10 |
+| B | 0 of 40 | 0 of 10 |
+
+Median error over the 5 families, per κ (each family: the median over seeds):
+
+| κ | s2int | A | B |
+|---|---|---|---|
+| 1e2 | 2.0e-4 | 1.8e-4 | 2.3e-4 |
+| 1e3 | 2.6e-3 | 7.0e-3 | 4.1e-3 |
+| 1e4 | 1.9e-2 | 3.1e-2 | 2.0e-2 |
+| 1e5 | 6.2e-2 | 9.5e-2 | 6.5e-2 |
+| 1e6 | 0.12 | 0.16 | 0.16 |
+
+Per matrix at κ ≤ 1e5 (20 matrices):
+- A / s2int: median 1.47 (0.13 to 6.25); above 2 on 9 matrices, below 1 on 3.
+- A / B: median 1.56 (0.13 to 3.48); above 2 on 2 matrices, below 1 on 4.
+- B / s2int: median 1.59 (0.60 to 2.47); above 2 on 3 matrices, below 1 on 8.
+
+### Built set (10,240 spectra, dimension 1000), median error per band (median over seeds)
+
+| κ band | s2 | A | B | A / s2 | B / s2 |
+|---|---|---|---|---|---|
+| below 1e2 | 2.4e-4 | 3.2e-4 | 1.9e-4 | 1.3 | 0.8 |
+| 1e2 to 3e2 | 3.3e-4 | 1.2e-3 | 5.8e-4 | 3.6 | 1.8 |
+| 3e2 to 1e3 | 7.9e-4 | 3.4e-3 | 1.5e-3 | 4.3 | 1.9 |
+| 1e3 to 1e4 | 5.4e-3 | 1.5e-2 | 1.1e-2 | 2.8 | 2.0 |
+| 1e4 to 3e4 | 1.8e-2 | 3.4e-2 | 3.5e-2 | 1.9 | 1.9 |
+| 3e4 to 1e5 | 3.0e-2 | 4.9e-2 | 5.7e-2 | 1.6 | 1.9 |
+
+Worse than s_1024 overall: A 2.9% and 2.3%, B 1.9% and 2.1%, s2 1.8%. The excess is all from κ = 1e2 to 1e3 (A seed 8000:
+78.8% of the 1e2 to 3e2 band, against 33%).
+
+### Hypotheses
+
+1. **Training (within 0.3 digits of s2_first): refuted.** A is 0.86 and 0.64 digits lower, B 0.29 and 0.81. The
+   generator's half of the training data is not enough to keep s2_first's accuracy on the generator's spectra.
+2. **A on the realistic matrices: holds.**
+   - There is no divergence, even at κ = 1e6.
+   - The median error is 1.47 times s2int's (the line was 2). But it is above 2 on 9 of 20 matrices.
+3. **A against B (within 1.3 times): refuted, in the opposite direction.** B, the interval input, is 1.56 times *more*
+   accurate than A, the 5 + 5 input. Training on realistic shapes does not teach the network to use the extra
+   eigenvalues; they cost accuracy.
+4. **κ = 1e6 (0.07 or less): refuted.** A and B are at 0.16, worse than s2int's 0.12.
+5. **Built set (within 1.5 times of s2_first in every band): refuted.** A is 1.6 to 4.3 times worse from κ = 1e2 up, B
+   1.8 to 2.0 times.
+
+### Reading (A and B)
+
+- **Training on realistic shapes does remove the divergences**, which was the aim.
+- **But it removes them no better than the post-hoc interval input on s2_first, and costs accuracy:**
+  - s2int has no divergence either;
+  - s2int is as accurate as or more accurate than A and B on the realistic matrices, and as accurate as s2 on the built
+    set.
+- **The extra eigenvalues do not help even when training shows shapes where they differ.** B beats A on both test sets.
+  So with this input and this training, the 4 extra extremes carry nothing the network can use. They are only a way to
+  meet an input it has not seen.
+- For the slides: the method as it stands should be presented with the interval input, which does not diverge. Whether
+  spectral information beyond λmin and λmax helps is the question for C1 and C2 (moments), and later for quantiles or
+  Ritz values.

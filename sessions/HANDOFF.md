@@ -1,7 +1,69 @@
-﻿# Handoff between sessions
+# Handoff between sessions
 
 Newest first. One entry per finished task: the date, the session, what changed (files, artifact
 versions), and what it waits on. Every session reads this before relying on another's work.
+
+## 11 November, code (autospec-2-0-log-function-3d): arms Q and R (quantile and Ritz inputs) built for overnight
+
+- **New files only:** `src/model/logm_features.py`, `src/train_logm_step2f.py` (imports `train_logm_step2r.py`
+  unchanged), `src/scripts/train_logm_step2f.sh`, `phase1_logm/slurm/step2f.sbatch`. Smoke-tested locally.
+- As arm B (realistic mix, interval input) plus 8 features: log-spectrum quantiles (Q) or Lanczos Ritz values (R).
+- Hypotheses and launch commands: `phase1_logm/results/step2_feature_inputs.md`. `step2r_eval.py` and the copy task file
+  cover Q and R.
+- **Waits on:** Thomas committing, pulling (only after checking no file the running C jobs use changes) and launching.
+
+## 11 November, code (autospec-2-0-log-function-3d): realistic training, arms A and B evaluated
+
+- Results in `phase1_logm/results/step2_realistic_training.md` ("Results"); tables
+  `job_summary/2026-11-12/step2r_eval_AB.md`. All 4 runs usable.
+- **No divergence** for A or B on T94's 25 matrices, even at κ = 1e6. But the post-hoc interval input on s2_first
+  (s2int) also has none, and it is as accurate or more: by κ 1e2 to 1e6, s2int 2.0e-4 to 0.12, A 1.8e-4 to 0.16, B
+  2.3e-4 to 0.16.
+- **B beats A** (A/B median 1.56): the extra extremes do not help even after training on realistic shapes.
+- **Built set:** A is 1.6 to 4.3 times s2_first's error from κ = 1e2 up, B 1.8 to 2.0 times. Hypotheses 1, 3, 4 and 5
+  are refuted; 2 holds.
+- **Waits on:** C1 and C2 (jobs 1101659 to 1101662, running). Then the full copy loop of
+  `sessions/tasks/2026-11-11_step2r_copy.md` and `step2r_eval.py` on all four arms.
+
+## 11 November, records (autospec-2-0-log-function-98): Michael's deck v13, PRISM font, no cover
+
+- Thomas's requests: card 2 of slide 1 reframed as "1.7 to 3 times less work than the classical method" (not "58% to 32%"); slide 2 subtitle explains why the quadratic step exists (the inverse is an introduction, the goal is harder problems paid in matrix-matrix products); the PRISM slides' font; no title slide.
+- Font: the PRISM deck is Latin Modern Sans (Beamer default). Not on Google Fonts, so the deck uses CMU Sans Serif (Computer Modern Unicode, the same design, OFL), woff2 from the npm package `computer-modern` 0.1.3 via jsDelivr, uploaded as assets (regular and bold families). Superscript digits and some symbols are missing from it, so visible numbers on the slides are written plainly (10,000 rather than 10⁴); notes are unchanged. Cover slide deleted; deck.json has order phase0, step1, step2. Version 13.
+
+## 11 November, records (autospec-2-0-log-function-98): Michael's deck v12, card 2 and two more classical methods
+
+- Slide 1 (released by the other session): closing line now "Classical methods are sensitive to the scan; the learned one is far less so"; card 2 is now the family result of Phase 0 D80 (diffusion problems with 4, 16, 64 isolated small eigenvalues: AutoSpec needs 58%, 37%, 32% of Chebyshev's work at a 200-step scan), the 412-against-6,000 case moved to the notes as one problem.
+- Slide 2: bars now include Newton-Schulz (26, 28, 30) and the Neumann series by Paterson-Stockmeyer (184, 295, 411, cut with "…"). New tool `phase1_logm/tools/step1/classical_products_at_learned_accuracy.py`, result `phase1_logm/results/step1_classical_products.md` (derived from the learned residual by arithmetic, same models and matrices as `step1_cheb_fixed_accuracy.md`). Version 12.
+
+## 11 November, records (autospec-2-0-log-function-98): Michael's deck v11, no "step" names, inverse slide redone
+
+- Thomas's instructions: no "Step 1 / Step 2" in the slides (people do not know them), do not undervalue AutoSpec, and avoid "series terms" as a metric. Slide 2 is now "Learning to invert a matrix": bars of matrix products needed for the same accuracy (learned 10 against Chebyshev with the true λmin and λmax: 20, 24, 28 for κ 1e3 to 1e4, 1e4 to 3e4, 3e4 to 1e5; from `step1_cheb_fixed_accuracy.md`), "2 to 3 ×", and "10 vs 18" against Newton-Schulz (the 1024-term iteration costs 18 products; the learned recurrence is above it from κ of a few hundred, from the weekly deck's kappa figure). The κ curve is gone from the slide (file `phase1_logm/results/step1_kappa_talk.png` kept as a possible backup). Slide 3 is "Learning the matrix logarithm", columns "10 products" and "20 products". deck.json section text updated. Slide 1 (phase0.html) untouched. Version 11 (1794443584-5e16 was the page save before it).
+
+## 11 November, slide-1 session (Claude, at Thomas's request): results deck, slide 1 rewritten
+
+- **Deck** https://claude.ai/artifact/4MYfK267XzHEPX1Lskxjgj, version 7 (1794442880-8d2a). Only
+  `project/slides/phase0.html` was published; the other slides are untouched.
+- **New slide:** "AutoSpec holds up when its view of the matrix is rough". No "Phase 0" label. Subtitle:
+  retrained from scratch, within 0.3% of the published model. Two cards: a five times longer scan (AutoSpec
+  under 3.4%, Chebyshev up to 2.7 times slower) and a misleading scan (AutoSpec 412 steps, Chebyshev unsolved
+  after 6,000). Closing line: classical methods get the same exact eigenvalue range as the network in the next
+  slides.
+- **Cut:** the 2.2% and 10-of-11 reproduction, and the "advantage is the information" headline and 6-of-6 card
+  (D103 now in the speaker notes, under "If asked", framed as AutoSpec finding the strategy automatically).
+- **Sources:** Phase 0 record F1, F18, D73, D90, D103, F4. Nothing outside the record or the repository.
+
+## 11 November, code (autospec-2-0-log-function-43): depth and penalty runs complete (8 of 8)
+
+- `phase1_logm/results/step2_depth_and_penalty.md` rewritten with all 8 runs; tables in
+  `job_summary/2026-11-11/step2_t_curve.md`. All usable, 0 collapses.
+- **A1 refuted** (Chebyshev / T falls from 1.7 to 2.3 at T = 6 to 1.0 to 1.3 at T = 20, κ ≥ 1e3). **A2 holds
+  marginally** (1.8% to 1.5 to 1.7%). **A3 holds** (T = 6: 1.9 to 9.7 times T = 10's error, 3.4 and 5.1% failures).
+  **B refuted on both seeds** (seed 8100: 0.63 digits worse, 96 failures against 73 from κ = 1e2 to 1e3).
+- **Evaluation of the 8 realistic-training runs is ready:** new tool `phase1_logm/tools/step2/step2r_eval.py` (built set
+  and T94's 25 matrices, with Chebyshev-PS products, against s2_first as trained and with the interval input). It was
+  checked on the smoke models: s2_first matches T94 per seed to 2e-11. Copy and run commands:
+  `sessions/tasks/2026-11-11_step2r_copy.md`.
+- **Waits on:** the 8 jobs finishing, then Thomas's copy into `job_summary/2026-11-12/`.
 
 ## 11 November, code (autospec-2-0-log-function-43): realistic-shape training built (arms A, B, C1, C2)
 
