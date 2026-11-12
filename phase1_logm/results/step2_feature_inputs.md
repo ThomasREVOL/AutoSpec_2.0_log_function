@@ -87,6 +87,68 @@ ask it with two other summaries.
 The copy commands for the morning are in `sessions/tasks/2026-11-11_step2r_copy.md`, which now covers the arms Q and R
 too.
 
-## Results
+## Results, 12 November
 
-(To come.)
+- **Jobs:** 1101926 to 1101929, all 4 seeds. Tables: `job_summary/2026-11-12/step2r_eval.md`, with all arms.
+
+### Training
+
+| run | plateau median, digits over s_1024 | take-off epoch | plateau range, max | evaluations above τ = 12 | largest training penalty |
+|---|---|---|---|---|---|
+| Q, seed 8000 | 1.58 | 5 | 3.5 | 5 (the last at epoch 33) | 906 (epoch 34) |
+| Q, seed 8100 | 1.58 | 8 | 2.6 | 6 (the last at epoch 50) | 360 (epoch 17) |
+| R, seed 8000 | 1.19 | 6 | 3.4 | 18 (the last at epoch 27) | 1.3e3 (epoch 3) |
+| R, seed 8100 | 1.29 | 11 | 3.0 | 14 (the last at epoch 17) | 600 (epoch 7) |
+| B, 8000 / 8100 | 1.64 / 1.28 | 14 / 8 | 4.1 / 3.8 | | |
+
+All usable, none collapsed.
+
+### T94's 25 realistic matrices
+
+| | divergences, κ ≤ 1e5 | κ = 1e6 | median error, κ = 1e2 / 1e3 / 1e4 / 1e5 / 1e6 |
+|---|---|---|---|
+| s2int | 0 of 40 | 0 of 10 | 2.0e-4 / 2.6e-3 / 1.9e-2 / 6.2e-2 / 0.12 |
+| B | 0 of 40 | 0 of 10 | 2.3e-4 / 4.1e-3 / 2.0e-2 / 6.5e-2 / 0.16 |
+| Q | 0 of 40 | 1 of 10 | 1.8e-4 / 5.9e-3 / 3.4e-2 / 6.5e-2 / 0.15 |
+| R | 0 of 40 | 0 of 10 | 1.3e-4 / 8.8e-3 / 3.6e-2 / 8.1e-2 / 0.18 |
+
+The divergence of Q is seed 8100 on mnist_cov at κ = 1e6.
+
+Per matrix at κ ≤ 1e5 (20 matrices):
+- Q / B: median 1.32 (0.66 to 3.41); above 1 on 14.
+- R / B: median 1.68 (0.37 to 4.89); above 1 on 14.
+
+### Built set: median error per band (median over seeds)
+
+| κ band | B | Q | Q / B | R | R / B |
+|---|---|---|---|---|---|
+| below 1e2 | 1.9e-4 | 4.7e-4 | 2.5 | 3.0e-4 | 1.6 |
+| 1e2 to 3e2 | 5.8e-4 | 5.9e-4 | 1.0 | 9.2e-4 | 1.6 |
+| 3e2 to 1e3 | 1.5e-3 | 1.7e-3 | 1.1 | 3.6e-3 | 2.4 |
+| 1e3 to 1e4 | 1.1e-2 | 9.4e-3 | 0.85 | 1.5e-2 | 1.4 |
+| 1e4 to 3e4 | 3.5e-2 | 2.6e-2 | 0.74 | 3.3e-2 | 0.94 |
+| 3e4 to 1e5 | 5.7e-2 | 3.9e-2 | 0.68 | 4.8e-2 | 0.84 |
+
+### Hypotheses
+
+1. **Training (within 0.3 digits of B): holds for Q; for R, on one seed of two.**
+   - Q scores 1.58 and 1.58, against B's 1.64 and 1.28.
+   - R scores 1.19 and 1.29. Seed 8100 is level with B's, seed 8000 is 0.45 below. The runs are not paired.
+2. **No divergence at κ ≤ 1e5: holds.** Q has 1 divergence at κ = 1e6.
+3. **Q and R against B on the realistic matrices (0.67 to 1): refuted, both worse.** Q / B is 1.32 and R / B is 1.68.
+   This repeats A's lesson: on the realistic mix, the network does not turn the extra information into accuracy.
+4. **Q at least as accurate as R: holds.**
+5. **Built set (within 1.2 times of B in every band):**
+   - Q: refuted below κ = 1e2 (2.5 times worse). Within 1.2 from 1e2 to 1e3, and 1.2 to 1.5 times *better* from 1e3 up.
+   - R: refuted. It is 1.4 to 2.4 times worse below κ = 1e4, and 0.84 to 0.94 times B's error above.
+
+### Reading
+
+- **Neither the quantiles nor the Ritz values help on the realistic matrices.** Both arms are trained on the realistic
+  mix, like A, B and C2, and every one of these is worse there than s2_first with the interval input.
+- **The only gains are on the generator's spectra:** Q from κ = 1e3 up (against B), and C1's moments (against
+  s2_first, `step2_realistic_training.md`).
+- **So the limit is the realistic training mix with this network, not the inputs.** It is also possible that the extra
+  inputs would need a wider network to be used.
+- **Next test:** `step2_mix_and_width.md`. It separates the mix's κ distribution from the network's width. The
+  coefficient blocks are 11 wide, not 16: `relu_mlp_norm` ignores `hid_dim`.

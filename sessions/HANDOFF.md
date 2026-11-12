@@ -3,6 +3,34 @@
 Newest first. One entry per finished task: the date, the session, what changed (files, artifact
 versions), and what it waits on. Every session reads this before relying on another's work.
 
+## 12 November, code (autospec-2-0-log-function-3d): mix-against-width test built (arms K, W, WK)
+
+- **Why:** the realistic mix has 26 to 34% of spectra below κ = 1e2 (generator: 0 to 12%). B's training set ends with 21%
+  worse than s_1024 (s2_first: 7.5%).
+- **New files only:** `src/utils/realistic_spectra_matched.py`, `src/train_logm_step2k.py`,
+  `src/scripts/train_logm_step2k.sh`, `phase1_logm/slurm/step2k.sbatch`, `phase1_logm/tools/step2/step2k_eval.py`.
+  Smoke-tested; K is paired with B.
+- **The arms:**
+  - K: the same shapes at the generator's κ;
+  - W: width 64;
+  - WK: both.
+- **Width correction:** step 2 networks are 11 wide (`relu_mlp_norm` ignores `hid_dim`), not 16. Fixed in today's two
+  results files.
+- Hypotheses, launch and copy commands: `phase1_logm/results/step2_mix_and_width.md`.
+- **Waits on:** Thomas committing, pulling and launching 6 runs.
+
+## 12 November, code (autospec-2-0-log-function-3d): arms C1, C2, Q, R evaluated (R seed 8100 added since)
+
+- **Results:** `step2_realistic_training.md` (C1, C2) and `step2_feature_inputs.md` (Q, R); tables in
+  `job_summary/2026-11-12/step2r_eval.md`. All 11 copied runs are usable.
+- **C1 (moments, usual spectra)** is the best T = 10 model on built spectra: 1.25 to 1.7 times lower error than
+  s2_first from κ = 3e2 up (not paired). But it diverges on 37 of 50 realistic pairs.
+- **Every arm trained on the realistic mix (A, B, C2, Q, R)** is worse than s2_first with the interval input (s2int), both
+  on T94's matrices and on the built set. Q / B 1.32, R / B 1.68, C2 / A 1.07.
+- For the slides, step 2 on realistic matrices = s2int.
+- **Proposed next:** a wider network on the mix (hypothesis to be written).
+- **All 12 runs are in and evaluated** (R seed 8100 included; usable, 1.29). Nothing waits on the cluster.
+
 ## 11 November, code (autospec-2-0-log-function-3d): arms Q and R (quantile and Ritz inputs) built for overnight
 
 - **New files only:** `src/model/logm_features.py`, `src/train_logm_step2f.py` (imports `train_logm_step2r.py`
@@ -10,7 +38,10 @@ versions), and what it waits on. Every session reads this before relying on anot
 - As arm B (realistic mix, interval input) plus 8 features: log-spectrum quantiles (Q) or Lanczos Ritz values (R).
 - Hypotheses and launch commands: `phase1_logm/results/step2_feature_inputs.md`. `step2r_eval.py` and the copy task file
   cover Q and R.
-- **Waits on:** Thomas committing, pulling (only after checking no file the running C jobs use changes) and launching.
+- **Launched** at 1f1aa09 (the pull changed no file the C jobs use): jobs 1101926 (Q 8000), 1101927 (R 8000), 1101928
+  (Q 8100), 1101929 (R 8100).
+- **Waits on:** all 8 remaining runs (C1 8100, C2 8000 and 8100, Q, R), then the copy loop of
+  `sessions/tasks/2026-11-11_step2r_copy.md` (12 models) and `step2r_eval.py` on all six arms.
 
 ## 11 November, code (autospec-2-0-log-function-3d): realistic training, arms A and B evaluated
 

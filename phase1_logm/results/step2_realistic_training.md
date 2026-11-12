@@ -92,7 +92,82 @@ First check, about 15 minutes after the start: each run's `stdout.log`, under
 `checkpoints/randnla/logm_step2/quadratic_T10_exact_input_log/*/w_0.3_eps_0.5/real_*/`, should show "Training set:
 (200, 500, 2003)", a take-off line of about −1.8 to −1.9, and an epoch 0 objective of about −10 to −11, rising after.
 
-## Results: arms A and B (C1 and C2 still training)
+## Results: arms C1 and C2 (moments), 12 November
+
+- **Tables:** `job_summary/2026-11-12/step2r_eval.md`, with all arms. The A and B numbers below are unchanged.
+- **Pairing:** C1 and C2 are not paired with s2_first or A (see above). Comparisons are between arms, over 2 seeds.
+
+### Training
+
+| run | plateau median, digits over s_1024 | take-off epoch | plateau range, max | evaluations above τ = 12 | largest training penalty |
+|---|---|---|---|---|---|
+| C1, seed 8000 | 2.29 | 16 | 3.5 | 17 (the last at epoch 458) | 947 (epoch 3) |
+| C1, seed 8100 | 2.41 | 14 | 3.0 | 12 (up to epoch 13) | 1.2e3 (epoch 7) |
+| C2, seed 8000 | 1.26 | 10 | 3.0 | 15 (the last at epoch 65) | 993 (epoch 2) |
+| C2, seed 8100 | 1.35 | 12 | 4.5 | 22 (the last at epoch 30) | 1.1e3 (epoch 37) |
+
+All usable, none collapsed. C1 scores higher on the generator's held-out half than any step 2 model at T = 10 so far
+(s2_first: 1.92 and 2.09).
+
+### Built set: median error per band (median over seeds)
+
+| κ band | s2 | C1 | s2 / C1 | Chebyshev products for C1's error | C2 | A |
+|---|---|---|---|---|---|---|
+| below 1e2 | 2.4e-4 | 2.6e-4 | 0.9 | 7 | 4.7e-4 | 3.2e-4 |
+| 1e2 to 3e2 | 3.3e-4 | 3.3e-4 | 1.0 | 10 | 9.8e-4 | 1.2e-3 |
+| 3e2 to 1e3 | 7.9e-4 | 5.7e-4 | 1.4 | 14 | 3.1e-3 | 3.4e-3 |
+| 1e3 to 1e4 | 5.4e-3 | 3.2e-3 | 1.7 | 16 | 1.3e-2 | 1.5e-2 |
+| 1e4 to 3e4 | 1.8e-2 | 1.3e-2 | 1.4 | 18 | 3.2e-2 | 3.4e-2 |
+| 3e4 to 1e5 | 3.0e-2 | 2.4e-2 | 1.25 | 20 | 4.7e-2 | 4.9e-2 |
+| above 1e5 (6) | 4.2e-2 | 3.5e-2 | 1.2 | 20 | 5.8e-2 | 6.1e-2 |
+
+- **C1 is the most accurate T = 10 model on the generator's spectra:**
+  - 1.25 to 1.7 times lower error than s2_first from κ = 3e2 up;
+  - 1.7% of matrices worse than s_1024 on both seeds, against 1.8%;
+  - Chebyshev with the true extremes needs 16 to 20 products for its error from κ = 1e3 up (s2_first: 16 to 18).
+- **C2 is no better than A**, and like A it is worse than s2_first from κ = 1e2 up.
+
+### T94's 25 realistic matrices
+
+| | divergences, κ ≤ 1e5 | κ = 1e6 | median error, κ = 1e2 / 1e3 / 1e4 / 1e5 / 1e6 |
+|---|---|---|---|
+| s2int | 0 of 40 | 0 of 10 | 2.0e-4 / 2.6e-3 / 1.9e-2 / 6.2e-2 / 0.12 |
+| A | 0 of 40 | 0 of 10 | 1.8e-4 / 7.0e-3 / 3.1e-2 / 9.5e-2 / 0.16 |
+| B | 0 of 40 | 0 of 10 | 2.3e-4 / 4.1e-3 / 2.0e-2 / 6.5e-2 / 0.16 |
+| C1 | 27 of 40 | 10 of 10 | diverges |
+| C2 | 0 of 40 | 0 of 10 | 1.9e-4 / 7.8e-3 / 3.2e-2 / 0.10 / 0.22 |
+
+Per matrix at κ ≤ 1e5: C2 / A median 1.07 (0.66 to 3.74; above 1 on 13 of 20); C2 / B median 1.60 (above 1 on 17 of
+20).
+
+### Hypotheses 6 and 7
+
+6. **C1 against s2_first on built spectra (within 20% in every band): refuted, in C1's favour.**
+   - C1 is 1.25 to 1.7 times more accurate from κ = 3e2 up, and level below.
+   - The second half holds, more strongly than predicted: C1 diverges on 37 of the 50 model-matrix pairs, more than s2_first
+     as trained (28). Its moments, like the 5 + 5 extremes, meet values training never showed.
+7. **C2 against A on the realistic matrices (1 to 1.5 times lower error): refuted.** The median ratio is 1.07 the wrong way.
+   C2 is also 1.6 times worse than B.
+
+### Reading, all four arms
+
+- **The moments carry information the network can use, on the spectra it was trained on.** C1 is the first input that
+  beats λmin and λmax on the generator's spectra: up to 1.7 times lower error at the same 10 products. Caveat: C1 is not
+  paired with s2_first, so part of the gap could be the different starting network. The 2 seeds agree, both above
+  s2_first's best seed.
+- **On the realistic mix, nothing beats the interval input.** Every arm trained on the mix (A, B, C2, and Q, R in
+  `step2_feature_inputs.md`) is worse than s2_first with the interval input, on the realistic matrices and on the built
+  set.
+  - Two candidate causes, tested in `step2_mix_and_width.md`:
+    - the mix's κ distribution: 26 to 34% of its realistic spectra have κ below 1e2, where no model beats s_1024 (the
+      generator: 0 to 12%);
+    - the network's capacity. Its coefficient blocks are 11 wide (`relu_mlp_norm` ignores `hid_dim`; found 5 November).
+- **For the slides:**
+  - The method on realistic matrices is s2_first with the interval input: no divergence, and the best accuracy there.
+  - If one line on richer inputs is wanted: moments of the spectrum cut the error up to 1.7 times on in-distribution
+    matrices, but do not yet transfer to realistic shapes.
+
+## Results: arms A and B
 
 - **Tools:** `phase1_logm/tools/step2/step2r_eval.py` and `report_backbones.py`. Models copied to
   `job_summary/2026-11-12/s2r_A` and `s2r_B`. Tables: `job_summary/2026-11-12/step2r_eval_AB.md`.
