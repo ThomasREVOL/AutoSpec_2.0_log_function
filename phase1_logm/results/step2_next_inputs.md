@@ -153,6 +153,28 @@ find $OUT -name '*.pth' | wc -l
 Expected: `4`. Locally: `scp -r "revol-24@gpu-gw.enst.fr:~/autospec_project/step2n_copy/*" job_summary/2026-11-12/`, then
 Code runs `phase1_logm/tools/step2/step2n_eval.py --models job_summary/2026-11-12/s2n_WM job_summary/2026-11-12/s2n_P`.
 
-## Results
+## Results: arm WM, 13 November (P running: jobs 1103619 and 1103620)
 
-(To come.)
+- **Jobs:** 1103617 and 1103618. Models in `job_summary/2026-11-12/s2k_WM`. Tables:
+  `job_summary/2026-11-12/step2n_eval_WM.md`.
+- **Training:** both usable. Held-out 1.97 and 1.56 (C2: 1.26 and 1.35).
+- **T94's matrices:**
+  - no divergence;
+  - median error by κ, 1e2 to 1e6: WM 2.0e-4, 3.5e-3, 1.9e-2, 6.8e-2, 0.15 (C2: 1.9e-4, 7.8e-3, 3.2e-2, 0.10, 0.22);
+  - median per-matrix WM / C2: 0.61 at κ ≤ 1e4 (12 of 15 below 1), and 0.73 at κ 1e5 and 1e6 (10 of 10).
+- **Built set:** WM / C2 is 0.52 to 0.73 by band. WM / C1 is 1.2 to 2.8.
+
+**Hypotheses:**
+1. **Training: holds.**
+2. **WM / C2 between 0.8 and 1.2: refuted.** It is 0.61: width helps the moment input on the mix. The head's hypothesis
+   holds instead: WM beats C2 and A (WM / A 0.66) on the realistic matrices.
+3. **WM 1.5 times C1's error or more from κ = 1e3 up: holds only to κ = 3e4** (2.45 and 1.56). Above, it is 1.33 and
+   1.21. The head's "within 1.3 times of C1" fails from 1e2 to 3e4.
+4. **No divergence: holds.**
+
+**Reading:**
+- As for arm W (`step2_mix_and_width.md`), width was a limit on the mix.
+- WM is still trained on the original mix, and stays behind WK (wide, κ-matched, interval input):
+  - built set, from κ = 3e2 to 1e5: 1.3 to 3 times WK's error;
+  - T94's matrices: 3.5e-3 against 4.6e-4 at κ = 1e3, and 1.9e-2 against 1.1e-2 at 1e4.
+- The natural next arm is moments on WK's configuration (κ-matched and wide).

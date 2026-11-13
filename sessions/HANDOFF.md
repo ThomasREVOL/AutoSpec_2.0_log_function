@@ -22,6 +22,48 @@ ote{}` (hidden by default). Not compiled here (no TeX on this machine): the slid
 - Head's message (Oleg: use method 1, the step 2 models with the interval input). Slide 3: headline "Robust on realistic dense matrices: 10 learned products match about 15 of the best classical polynomial and about 50 of inverse scaling and squaring" (still marked "to confirm"); right panel = T94's 25 realistic matrices, 0 of 50 diverge, median error 0.02%, 0.26%, 1.9%, 6.2% at κ = 100 to 100,000, Chebyshev 9 to 10 and 15 to 17 products, ISS 45 to 50 (from `step2_realistic_training.md`, rows s2int). Notes: why the interval input, the honest limit, moments as work in progress (C1 does not yet work on realistic matrices: it diverges there, 27 of 40 pairs), wall time, open points.
 - Mistake to know about: I read slide 3 from a stale version (the tool had warned that a newer one existed) and overwrote it; Thomas's page edits to slide 3 made since then (probably the light-blue boxed style he applied to slides 1 and 2) were lost. I re-applied that style by analogy to the subtitle, the right panel and the Open line. Always re-read the live file and check the version before editing.
 
+## 13 November, code (autospec-2-0-log-function-3d): richer inputs on WK's configuration set up (arms WKM, WKP)
+
+- `phase1_logm/results/step2_wk_inputs.md`: hypotheses, smoke tests, launch and copy commands.
+- **The arms:** WK plus 4 moments (WKM), and WK plus Oleg's per-step Ritz values (WKP). 2 seeds each, one arm after the
+  other, after P.
+- **Code:** no new training code. New evaluation tool `phase1_logm/tools/step2/step2w_eval.py` (built set, T94, held-out
+  families).
+- **Smoke test:** WKP starts at −2.5 digits over s_1024 at epoch 0, against about −10 for every other arm.
+- **Waits on:** Thomas committing, pulling and submitting.
+
+## 13 November, code (autospec-2-0-log-function-3d): WK confirmed on fresh held-out families
+
+- `phase1_logm/results/step2_heldout_wk.md`; tool `phase1_logm/tools/step2/heldout_dense.py`; tables
+  `job_summary/2026-11-13/heldout_dense.md`.
+- **New families, built from local data:** an RBF kernel on CIFAR-10, and Shampoo factors of a CNN on MNIST. 13 matrices.
+- **All 4 hypotheses hold:**
+  - no divergence (WK, K, W, B, s2int);
+  - WK beats s2int on all 9 matrices up to κ = 1e4 (median 0.33 to 0.36, as on T94);
+  - level from 1e5 up (0.91, 0.98).
+- **Slide numbers** (both test sets): WK's 10 products match 16 Chebyshev (true extremes, PS) and 60 ISS-NS products at
+  κ = 1e3, and 20 and 50 at 1e4. Method 1 matches 14 to 16 and 45 to 50.
+- **Next:** richer inputs on WK's configuration.
+
+## 13 November, code (autospec-2-0-log-function-3d): K, W, WK and WM evaluated; WK is the best step 2 model
+
+- Results in `step2_mix_and_width.md` and `step2_next_inputs.md`; tables in `job_summary/2026-11-12/step2k_eval.md` and
+  `step2n_eval_WM.md`. All 8 runs are usable, with no divergence on T94's matrices.
+- **Both causes of the mix's loss are real, and their fixes add up:**
+  - κ matching cuts training failures from 21% to 6.5%, and gains about 2.5 times on T94 (K / B 0.39);
+  - width 64 gains about 2 times (W / B 0.48, WK / K 0.47).
+- **WK (64 wide, κ-matched mix, interval input):**
+  - T94's matrices: 3.2 times more accurate than method 1 (s2int) at κ ≤ 1e4, on all 15 matrices; by κ, 6.2e-5,
+    4.6e-4, 1.1e-2, 3.8e-2, 0.11;
+  - built set: 1.2 to 1.8 times better than s2_first from κ = 3e2 to 1e5.
+- **WM / C2:** 0.61 on T94. Width helps the moments too; the head's hypothesis holds, Code's is refuted.
+- **For the head and records:** whether WK changes slide 3 (method 1 is s2int). It needs a fresh held-out family first.
+- **Next:**
+  - P (running, original mix) against R;
+  - richer inputs retried on WK's configuration. They all trained normally; on the old mix and width they were not more
+    accurate on realistic matrices than the interval input (C2 / A 1.07, Q / B 1.32, R / B 1.68), though C1 and Q gain
+    on built spectra.
+
 ## 12 November, code (autospec-2-0-log-function-3d): arms WM and P built (task 2026-11-12_next_inputs)
 
 - **Results file:** `phase1_logm/results/step2_next_inputs.md`, with hypotheses, launch and copy commands. The head's
@@ -32,9 +74,12 @@ ote{}` (hidden by default). Not compiled here (no TeX on this machine): the slid
   - New files: `src/model/logm_perstep.py`, `src/train_logm_step2p.py`, `src/scripts/train_logm_step2p.sh`,
     `phase1_logm/slurm/step2p.sbatch`, `phase1_logm/tools/step2/step2n_eval.py`.
   - Smoke-tested.
-- **Open, for Thomas:**
-  - Keep or cancel the queued 1103436 and 1103437 (WK, W seed 8100); they take the 2 GPUs first.
-  - Which mix for WM and P: Code recommends once K finishes.
+- **Launched** (original mix, as the brief):
+  - WM: 1103617 and 1103618;
+  - P: 1103619 and 1103620, `--dependency=afterany` on WM;
+  - 1103613 and 1103614 were WM duplicates, to be cancelled.
+  - 1103436 and 1103437 (WK, W seed 8100) were kept and run first.
+- **Open:** if K recovers B's loss, P's mix can still change before it starts (cancel, relaunch with KAPPA_MATCH=1).
 
 ## 12 November, code (autospec-2-0-log-function-3d): mix-against-width test built (arms K, W, WK)
 
