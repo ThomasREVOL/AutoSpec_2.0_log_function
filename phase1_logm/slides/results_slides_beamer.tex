@@ -1,0 +1,268 @@
+% AutoSpec 2.0: results slides for Michael's talk (Beamer, in the style of the PRISM slides).
+% Compile with pdfLaTeX on Overleaf. Speaker notes are in \note{...}; to see them on a second screen,
+% comment out the "hide notes" line below and uncomment the "show notes on second screen" line.
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}          % Latin Modern Sans, as in the PRISM slides
+\usepackage{amsmath,amssymb}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tikz}
+
+% ---------- style of the PRISM slides: default theme, dark blue structure, grey footer ----------
+\definecolor{prismblue}{RGB}{31,77,121}
+\definecolor{prismgrey}{RGB}{242,243,246}
+\definecolor{accentorange}{RGB}{200,97,31}
+\definecolor{barblue}{RGB}{31,111,139}
+\definecolor{bargrey}{RGB}{184,190,198}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{structure}{fg=prismblue}
+\setbeamercolor{frametitle}{fg=prismblue}
+\setbeamercolor{block title}{fg=white,bg=prismblue}
+\setbeamercolor{block body}{fg=black,bg=prismgrey}
+\setbeamerfont{frametitle}{series=\bfseries,size=\large}
+\setbeamerfont{block title}{series=\bfseries,size=\normalsize}
+\setbeamertemplate{frametitle}[default][left]
+
+\setbeamercolor{footline}{fg=prismblue,bg=prismgrey}
+\setbeamertemplate{footline}{%
+  \leavevmode%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.6ex,dp=1.2ex,leftskip=1em,rightskip=1em]{footline}%
+    \usebeamerfont{footline}\scriptsize AutoSpec 2.0\hfill\insertframenumber/\inserttotalframenumber
+  \end{beamercolorbox}%
+}
+
+% a grey box without a title bar (an empty \begin{block}{} would still draw the blue bar)
+\setbeamercolor{plainbox}{fg=black,bg=prismgrey}
+\newenvironment{plainbox}{\begin{beamercolorbox}[wd=\linewidth,sep=0.5em]{plainbox}}{\end{beamercolorbox}}
+\setbeamercolor{amberbox}{fg=black,bg=yellow!15!white}
+\newenvironment{amberbox}{\begin{beamercolorbox}[wd=\linewidth,sep=0.4em]{amberbox}}{\end{beamercolorbox}}
+
+\setbeameroption{hide notes}
+%\setbeameroption{show notes on second screen=right}
+
+\newcommand{\hl}[1]{{\color{prismblue}\bfseries #1}}
+\newcommand{\warn}[1]{{\color{accentorange}#1}}
+\newcommand{\bignum}[1]{{\color{prismblue}\bfseries\Large #1}}
+\newcommand{\source}[1]{\vfill{\tiny #1\par}}
+
+\begin{document}
+
+% =====================================================================================
+% Slide 1: Phase 0
+% =====================================================================================
+\begin{frame}{Testing AutoSpec's Robustness}
+  \begin{plainbox}
+    \small AutoSpec starts from a quick scan that estimates the range of the matrix's eigenvalues, then builds its solver.
+    We first rebuilt it: retrained from scratch, it matches the published model within $0.3\%$. Then we changed the scan.
+  \end{plainbox}
+
+  \vspace{0.8em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{A five times longer scan}
+        \bignum{$<3.4\%$}\\[0.2em]
+        \small change in AutoSpec's solve time, in steps\\[0.3em]
+        \warn{The classical method (Chebyshev): up to 2.7 times slower}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Isolated small eigenvalues}
+        \bignum{1.7 to 3\,$\times$}\\[0.2em]
+        \small less work than the classical method on heat-diffusion problems with 4, 16 and 64 isolated small
+        eigenvalues: the more there are, the bigger the lead\\[0.3em]
+        \warn{Chebyshev slows down as the scan finds them}
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \vspace{1em}
+  \hl{Classical methods are sensitive to the scan; the learned one is far less so.}
+
+  \source{Conjugate gradient with a polynomial preconditioner, 10-layer model. Scan: Lanczos, 200 to 1{,}000 steps, on
+  thermal1, G2\_circuit, parabolic\_fem. Diffusion problems with coefficient jumps (contrast 1{,}000), 200-step scan.}
+\end{frame}
+
+\note{
+\textbf{The process in three stages (intro to these three slides)}
+\begin{itemize}
+  \item We are extending AutoSpec from solving linear systems to computing matrix functions with matrix products only. We did it in three stages, one slide each.
+  \item Stage 1, this slide: before building on AutoSpec, we checked it. Does it reproduce, and does it hold up when the spectral information it receives is rough or misleading?
+  \item Stage 2, next slide: give AutoSpec's engine a quadratic step, the ingredient that dense problems need, and test it on the inverse, an easy problem where the best polynomials are known.
+  \item Stage 3, last slide: use the same engine on the matrix logarithm, a harder problem where classical methods are built from several pieces.
+  \item At each stage we compare with the best classical method that gets the same spectral information, and say where AutoSpec does not yet win.
+\end{itemize}
+\textbf{Testing AutoSpec's robustness: it holds up when its view of the matrix is rough}
+\begin{itemize}
+  \item AutoSpec never sees the matrix's eigenvalues exactly. It runs a short scan, a Lanczos probe, which estimates their range, and the network builds the solver from that estimate. Classical polynomial methods like Chebyshev are built from the same kind of estimate, so the question is what happens when the estimate changes.
+  \item First, a check: we rebuilt the training pipeline and retrained from scratch with the paper's loss. The new model matches the published one within 0.3\% in iterations, on four test matrices.
+  \item A five times longer scan, 1{,}000 steps instead of 200, gives a more accurate smallest eigenvalue. Chebyshev, which is tuned to the estimated range, gets 1.3 to 2.7 times slower on three matrices; AutoSpec changes by less than 3.4\%. More accurate information should not hurt, and for AutoSpec it does not.
+  \item Isolated small eigenvalues: we built three heat-diffusion problems with coefficient jumps, with 4, 16 and 64 isolated small eigenvalues that the usual diagonal scaling does not remove. With a 200-step scan AutoSpec does 1.7, 2.7 and 3.1 times less work than Chebyshev (112, 160 and 200 iterations against 213, 470 and 694; work counts the extra matrix-vector product per iteration). The more such eigenvalues, the bigger its lead. With a 50-step scan the two are level, because a short scan does not reach the isolated eigenvalues and Chebyshev keeps a tight range: this is the same sensitivity to the scan.
+  \item This is the motivation slide's point, measured: classical filters are sensitive to misspecified spectral bounds, the learned one much less so.
+\end{itemize}
+\textbf{If asked}
+\begin{itemize}
+  \item Where does AutoSpec's advantage come from? It leaves a few small eigenvalues for CG to remove cheaply instead of spreading effort over all of them. A Chebyshev whose range is chosen from the same scan by a rule built for CG, doing the same on purpose, matches AutoSpec's work on six matrices, within 1 to 8\%. That rule was designed by hand after the analysis, and reads more of the scan than the network does: AutoSpec found the same strategy automatically.
+  \item Exceptions: on Dubcova2 the 200-step scan already finds the smallest eigenvalue, so Chebyshev does not change while AutoSpec slows 24\%. With a very short scan, 25 steps, AutoSpec loses about half its performance.
+  \item The extreme case: at contrast $10^6$ with 64 isolated eigenvalues, one problem, Chebyshev with a 200-step scan has not converged after 6{,}000 iterations where AutoSpec stops at 412. At that contrast double precision itself limits the accuracy, so no method reaches the tolerance and the methods are compared where they stop.
+\end{itemize}
+}
+
+% =====================================================================================
+% Slide 2: the inverse
+% =====================================================================================
+\begin{frame}{Learning to invert a matrix}
+  \begin{plainbox}
+    \footnotesize The inverse is an introduction so we can test a new quadratic step. The goal is harder problems, like
+    the logarithm, that need matrix-matrix products. Each product doubles the polynomial's degree: 10 products reach
+    degree 1024, against 10 for the linear recurrence.
+  \end{plainbox}
+
+  \vspace{0.4em}
+  \begin{columns}[T]
+    \begin{column}{0.60\textwidth}
+      {\small\hl{Matrix products needed for the same accuracy}}\\[0.1em]
+      \begin{tikzpicture}[x=0.125cm, y=1cm, font=\scriptsize]
+        % one group per condition-number band; bar length = number of products (the Neumann bars are cut)
+        \newcommand{\bars}[5]{% y offset, Chebyshev, Newton-Schulz, Neumann, band label
+          \node[anchor=west,font=\scriptsize\bfseries,text=black!70] at (0,#1+0.30) {#5};
+          \fill[barblue,rounded corners=1pt] (0,#1-0.07) rectangle (10,#1+0.07);
+          \node[anchor=west,text=barblue,font=\scriptsize\bfseries] at (11,#1) {10 AutoSpec};
+          \fill[bargrey,rounded corners=1pt] (0,#1-0.33) rectangle (#2,#1-0.19);
+          \node[anchor=west,text=black!70] at (#2+1,#1-0.26) {#2 Chebyshev};
+          \fill[bargrey,rounded corners=1pt] (0,#1-0.59) rectangle (#3,#1-0.45);
+          \node[anchor=west,text=black!70] at (#3+1,#1-0.52) {#3 Newton--Schulz};
+          \fill[bargrey,rounded corners=1pt] (0,#1-0.85) rectangle (35,#1-0.71);
+          \node[anchor=west,text=black!70] at (36,#1-0.78) {\ldots\ #4 Neumann series};
+        }
+        \bars{0}{20}{26}{184}{Condition number $\kappa$ from 1{,}000 to 10{,}000}
+        \bars{-1.35}{24}{28}{295}{$\kappa$ from 10{,}000 to 30{,}000}
+        \bars{-2.7}{28}{30}{411}{$\kappa$ from 30{,}000 to 100{,}000}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \begin{plainbox}
+        \bignum{2 to 3\,$\times$}\\[0.1em]
+        \footnotesize fewer products than Chebyshev, given the same two eigenvalues as AutoSpec
+      \end{plainbox}
+
+      \vspace{0.3em}
+      \begin{plainbox}
+        \bignum{2.6 to 3\,$\times$}\\[0.1em]
+        \footnotesize fewer than Newton--Schulz
+      \end{plainbox}
+
+      \vspace{0.3em}
+      \begin{amberbox}
+        \footnotesize \textbf{Open:} $\kappa$ below 100, where Chebyshev is cheaper.
+      \end{amberbox}
+    \end{column}
+  \end{columns}
+
+  \source{Condition number $\kappa$: how hard the matrix is to invert. 10{,}240 SPD matrices of dimension 1000, median per
+  $\kappa$ band; AutoSpec: 10 trained models. Chebyshev (given the smallest and largest eigenvalue) and the Neumann series by
+  Paterson--Stockmeyer. Newton--Schulz is the standard iteration for the inverse.}
+\end{frame}
+
+\note{
+\textbf{Learning to invert a matrix}
+\begin{itemize}
+  \item Why this slide exists: AutoSpec's linear recurrence uses matrix-vector products, which is right for big sparse problems like CG. Dense problems such as the matrix logarithm are paid for in matrix-matrix products, and a linear recurrence builds a polynomial of degree 10 from 10 of them. So we gave the engine a quadratic step: the state is multiplied by itself, each product doubles the polynomial's degree, and 10 products reach degree 1024.
+  \item The inverse is the introduction, not the goal. It is an easy problem where the best polynomials are known, so we can tell how good the learned one is before moving to the logarithm.
+  \item How to read the bars: for matrices of a given condition number, how many matrix products each classical method needs to reach the accuracy that AutoSpec reaches with 10. Shorter is cheaper.
+  \item Chebyshev is given the same information as the network, the smallest and largest eigenvalue, and is evaluated by Paterson--Stockmeyer, the cheapest way to compute a polynomial of matrix products. It needs 20 products from $\kappa=10^3$ to $10^4$, 24 up to $3\cdot10^4$, 28 up to $10^5$ and 32 above (6 matrices).
+  \item Newton--Schulz is the standard quadratic iteration for the inverse. Each iteration doubles the degree but costs two products, so it needs 26, 28, 30 and 32 products for the same accuracy. AutoSpec's step costs one product, since its state already contains the matrix. Run for 10 iterations (18 products) Newton--Schulz is less accurate than AutoSpec's 10 products from $\kappa$ of a few hundred up.
+  \item The Neumann series, the plain expansion of the inverse, is the oldest method and takes the most: 184, 295 and 411 products even with Paterson--Stockmeyer, a bar cut off on the slide. The comparison is also against the best fixed composition of Chebyshev steps with 10 products (three steps of degree 5, the best of 637), which AutoSpec beats from $\kappa$ of about $6\cdot10^3$ up.
+  \item It got here in about a week through three changes to training: dropping a penalty on cond(P) inherited from the preconditioner task, rescaling the state exactly, and feeding the network the logarithms of the extreme eigenvalues.
+  \item Open: for well-conditioned matrices ($\kappa$ below $10^2$) Chebyshev needs 8 products and Newton--Schulz 16, so Chebyshev is cheaper there. Precision matters more than degree in that range, and training does not yet find coefficients precise enough.
+\end{itemize}
+\textbf{If asked}
+\begin{itemize}
+  \item The network reads the true smallest and largest eigenvalues; in use it would read estimates from the probe.
+  \item With 10 products every method leaves much of the error at the highest condition numbers: the best fixed composition leaves 86\% at $\kappa=10^5$ and 98\% at $\kappa=10^6$.
+  \item About 1 training run in 20 never takes off; such runs are rejected by the usability rule.
+  \item Newton--Schulz and Neumann counts are computed from the learned residual: the Neumann series needs $m$ terms for the residual $r$, $m=\log r/\log(1-1/\kappa)$; Newton--Schulz doubles the terms per iteration at 2 products each.
+\end{itemize}
+}
+
+% =====================================================================================
+% Slide 3: the logarithm
+% =====================================================================================
+\begin{frame}{Learning the matrix logarithm \enspace {\normalsize\color{barblue}(first results)}}
+  \vspace{0.2em}
+  \hl{Robust on realistic dense matrices: 10 learned products match about 15 of the best classical polynomial and
+  about 50 of inverse scaling and squaring}
+
+  \vspace{0.5em}
+  \begin{plainbox}
+    \scriptsize We count the matrix products each classical method needs to match the accuracy of our learned
+    products. \textbf{Inverse scaling and squaring} is the standard product-only method for $\log(A)$: it takes repeated
+    square roots of $A$ until it is close to the identity, approximates the logarithm there with a short series, and
+    scales back. \textbf{Chebyshev} is the best polynomial for the range $[\lambda_{\min},\lambda_{\max}]$ of the
+    eigenvalues.
+  \end{plainbox}
+
+  \vspace{0.6em}
+  \setlength{\tabcolsep}{3pt}
+  \begin{columns}[T]
+    \begin{column}{0.485\textwidth}
+      \begin{block}{Built matrices}
+        \scriptsize Dimension 1000, $\kappa$ from 1{,}000 to 100{,}000\\[0.4em]
+        \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.9cm}@{}}
+          \toprule
+           & \textbf{10 products} (error 0.5 to 3\%) & \textbf{20 products} (error 0.06 to 0.9\%) \\
+          \midrule
+          Chebyshev needs & 16 to 18 & 20 to 26 \\[0.3em]
+          Inverse scaling and squaring needs & about 50 & 70 to 80 \\
+          \bottomrule
+        \end{tabular}
+      \end{block}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{block}{Realistic dense matrices}
+        \scriptsize 25 covariance, kernel and Shampoo matrices, $n$ up to 3072\\[0.4em]
+        \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.9cm}@{}}
+          \toprule
+           & $\boldsymbol{\kappa=100}$ (10 products, error 0.02\%) & $\boldsymbol{\kappa=10{,}000}$ (10 products, error 1.9\%) \\
+          \midrule
+          Chebyshev needs & 9 to 10 & 15 to 17 \\[0.3em]
+          Inverse scaling and squaring needs & 45 & 45 to 50 \\
+          \bottomrule
+        \end{tabular}
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.6em}
+  \begin{amberbox}
+    \footnotesize \textbf{Open:} small condition numbers, and inference from the probe's estimates of $\lambda_{\min}$ and $\lambda_{\max}$.
+  \end{amberbox}
+
+  \source{Error relative to scipy's \texttt{logm}, median per $\kappa$ band. 4 trained models at 10 products, 2 at 20. The
+  network reads the smallest and largest eigenvalue. Chebyshev by Paterson--Stockmeyer.}
+\end{frame}
+
+\note{
+\textbf{Learning the matrix logarithm, first results}
+\begin{itemize}
+  \item Same engine as for the inverse, now trained to output $\log(A)$, with matrix products only. The classical product-only method is inverse scaling and squaring: repeated square roots by Newton--Schulz until the matrix is close to the identity, then a short series for the logarithm, then scaling back. Chebyshev is the best polynomial for the range of the eigenvalues, given their smallest and largest values.
+  \item How to read: we take the accuracy the learned recurrence reaches and ask how many matrix products each classical method needs to match it.
+  \item Built matrices, left panel: against inverse scaling and squaring, which ignores the spectrum, 10 learned products replace about 50. Against Chebyshev given the same two numbers the network reads, the smallest and largest eigenvalue, it is on par: Chebyshev needs 16 to 18 products for the 10-product accuracy and 20 to 26 for the 20-product one. Doubling the products buys accuracy, 4 to 9 times smaller errors above $\kappa=1{,}000$, but the lead over Chebyshev shrinks.
+  \item Realistic dense matrices, right panel: covariance of MNIST and CIFAR-10 pixels, an RBF kernel and Shampoo factors from a small network, with a ridge so that $\kappa$ runs from 100 to 1{,}000{,}000. The panel shows $\kappa=100$ and $10{,}000$. Median error over all $\kappa$: 0.02\% at 100, 0.26\% at 1{,}000, 1.9\% at 10{,}000, 6.2\% at 100{,}000 and 12\% at 1{,}000{,}000. No model diverges (0 of 50 model-matrix pairs). To match our 10 products, inverse scaling and squaring needs 45 to 50, 4.5 to 5 times more.
+  \item Why the network reads only the smallest and largest eigenvalue: its original input, the 5 largest and 5 smallest, diverged on these matrices (22 of 40 pairs up to $\kappa=100{,}000$), because their top eigenvalues are isolated, a shape never seen in training. Giving it $\lambda_{\min}$ and $\lambda_{\max}$ alone removes the problem, and on built matrices changes the errors by at most 16\%.
+  \item The honest limit: with only those two numbers the learned method has the same information as Chebyshev, so its gain over it is small, 1 to 2 times in products, and comes from cheap high degree rather than from using more of the spectrum.
+  \item Wall time on a laptop GPU: Chebyshev is as fast up to $n=2000$; the learned recurrence is 2 to 4 times faster than inverse scaling and squaring from $n=1000$ (on the GPU from $n=2000$).
+  \item Work in progress: giving the network spectral moments, the traces of powers of $A$, cuts its error by up to 1.7 times on built spectra; it does not yet work on realistic matrices, where that model diverges.
+  \item Open: small condition numbers: on built matrices about 2\% are less accurate than a classical 1024-term series, all with $\kappa$ below 1{,}000, and below $\kappa=100$ Chebyshev needs fewer products; the target is to beat that series in every $\kappa$ band with fewer than 0.1\% of matrices worse. Also inference from the probe's estimates instead of the true extremes; higher condition numbers in training.
+\end{itemize}
+\textbf{If asked}
+\begin{itemize}
+  \item On sparse real matrices made dense (8 from the Matrix Market), the models generalize within their training range of $\kappa$ and fail beyond about 1{,}000{,}000.
+\end{itemize}
+}
+
+\end{document}

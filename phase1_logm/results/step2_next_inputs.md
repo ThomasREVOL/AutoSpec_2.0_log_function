@@ -178,3 +178,40 @@ Code runs `phase1_logm/tools/step2/step2n_eval.py --models job_summary/2026-11-1
   - built set, from κ = 3e2 to 1e5: 1.3 to 3 times WK's error;
   - T94's matrices: 3.5e-3 against 4.6e-4 at κ = 1e3, and 1.9e-2 against 1.1e-2 at 1e4.
 - The natural next arm is moments on WK's configuration (κ-matched and wide).
+
+## Results: arm P, 16 November (both seeds)
+
+- **Jobs:**
+  - 1103619 (seed 8000);
+  - 1105532 (seed 8100), a rerun from scratch after the shutdown cancelled 1103620.
+- **Files:**
+  - models in `job_summary/2026-11-12/s2n_P`;
+  - tables in `job_summary/2026-11-12/step2n_eval_P2.md`, both seeds (`step2n_eval_P.md` is the head's seed-8000
+    evaluation of 15 November).
+- **Training:** both runs usable, with no collapse, and both took off. Held-out 2.05 and 1.73 (R: 1.19 and 1.29).
+- **T94's matrices:**
+  - no divergence (0 of 50);
+  - median per-matrix ratios at κ ≤ 1e4: P / R 0.78 (9 of 15 below 1), P / B 1.41, P / s2int 2.18 (2 of 15 below 1);
+  - at κ = 1e5 and 1e6: 0.74, 1.01 and 1.06.
+- **Seed 8100 is worse on realistic matrices than seed 8000.** With seed 8000 alone, the ratios at κ ≤ 1e4 were P / R
+  0.62, P / B 1.24 and P / s2int 1.26.
+- **Built set:**
+  - P / R is 0.42 to 0.71 from κ = 1e2 up, and 1.27 below 1e2;
+  - P / s2int is 0.98 to 1.11 from κ = 1e3 up, and 1.4 to 1.9 below.
+
+**Hypotheses:**
+1. **Usable and took off: holds.** "Held-out within 0.3 digits of R" is refuted on the good side: P is 0.4 to 0.9
+   digits better.
+2. **No divergence at κ ≤ 1e5: holds.**
+3. **P / R between 0.6 and 0.9 on T94 at κ ≤ 1e4: holds** (0.78).
+4. **P does not beat s2int on T94: holds** (2.18 at κ ≤ 1e4, 1.06 at 1e5 and 1e6).
+5. **Built set, P / R below 0.9 in every band from κ = 1e3 up: holds** (0.42 to 0.71).
+
+**Reading:**
+- The per-step refresh helps the narrow network on the old mix: P / R is 0.78 on realistic matrices and 0.42 to 0.71 on
+  built spectra.
+- But P stays behind method 1 on realistic matrices, and far behind WK (WK / s2int 0.33).
+- On WK's configuration, the same input made things worse on realistic matrices: WKP / WK is 4.14 on T94 and 2.94
+  held-out (`step2_wk_inputs.md`).
+- So per-step Ritz values have not paid on realistic matrices in either configuration. The oracle check
+  (`step2_oracle.md`) points to the precision of the coefficient map instead.

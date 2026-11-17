@@ -3,6 +3,171 @@
 Newest first. One entry per finished task: the date, the session, what changed (files, artifact
 versions), and what it waits on. Every session reads this before relying on another's work.
 
+## 16 November, code (autospec-2-0-log-function-fb): Plan B stage 2 ready to launch; stage 1 table fitting
+
+- Task `sessions/tasks/2026-11-16_plan_b.md`; results `phase1_logm/results/step2_plan_b.md` (stage 1 and 2 hypotheses,
+  stage 3 design note).
+- **Stage 2 (for Thomas, after the meeting):** new `src/train_logm_step2ft.py` and `phase1_logm/slurm/step2ft.sbatch`.
+  - Fine-tunes WK's plateau model on WK's own spectra: warm-up to 1e-5 over 20 epochs, cosine to 1e-7 at epoch 400,
+    batches of 2000, no weight decay, then a full-batch L-BFGS finish.
+  - Smoke-tested locally (the rebuild reproduces WK's held-out 2.773056 exactly; usability check passes).
+  - Commit these two files, `git pull` on the cluster, then the 4 sbatch lines in the results file: FT and FTX (exact
+    scaling), seeds 8000 and 8100. About 3 hours each.
+- **Stage 1:** `phase1_logm/tools/step2/coeff_table.py` is fitting 123 rows locally (both seed families, Part 3's
+  budget), the realistic range first; finished about 21:40. Evaluation `coeff_table_eval.py` next, then
+  `table_reach.py` and the depth side check `oracle_depth.py`.
+- **Caveat found:** Part 1's built-sample oracle used one L-BFGS on 64 spectra at once. On the table, that stopped 4 to
+  5 times short of separate L-BFGS runs, so Part 1's built numbers (headroom about 3 times in distribution; 56 of 60
+  worse than s_1024 below κ = 1e2) may be pessimistic. The side check refits T = 10 with separate L-BFGS to measure
+  this.
+
+## 16 November (night), records (autospec-2-0-log-function-17): "out of reach below 1e2" becomes "unresolved" (weekly deck v152, worklist v47)
+
+- The head's correction: Part 1's built-sample oracle used one joint L-BFGS over 64 spectra, which Code found stops 4 to 5 times short of separate runs per spectrum, so the 56 of 60 below 1e2 and the "about 3 times" in-distribution headroom may be pessimistic. A stronger fit (separate runs, at 10, 15 and 20 steps) runs tonight.
+- **Deck v152:** slide 45 (card "56 of 60" now "Below κ = 10²: unresolved. Our first fit ... stops short; a stronger fit runs tonight", headroom "at least about 3 times", notes), slide 46 (headline, column "oracle (first fit)", footnote, notes), slide 48 (side-check line and notes), slide 49 (question 1 conditional: "if the stronger fit confirms that 10 steps cannot beat the series below 1e2, which do you prefer"; notes). Slide 28, the cover and the table did not contain the claim, so are unchanged. Numbers kept, labelled "first fit".
+- **Worklist v47:** F43 (below 1e2 bullet rewritten as unresolved, Open banner added, "at least about 3 times", column header "first fit"), Q23 (conditional), T99 (renamed "a stronger oracle fit at 10, 15 and 20 steps below 1e2"), status bullet. The realistic-matrix oracle (about 10 times) was fitted matrix by matrix and the interval-only fit is separate, so I left both as they are and said so in the F43 banner; confirm with Code.
+- Waits on: Code's stronger fit (then slides 45, 46, 49 and F43, Q23, T99 say it either way).
+
+## 16 November (evening), records (autospec-2-0-log-function-17): Plan B, the classical comparison and the questions (weekly deck v149, worklist v46)
+
+- Brief: `sessions/tasks/2026-11-16_slides_plan_b.md`. Each slide was read right before the change; no edit of Thomas's was overwritten (the live deck had newer versions from others, merged by working on the live copies).
+- **Deck, slides 27 to 49:**
+  - 28 highlight: WK against method 1 (smaller graph) and a new graph of the Chebyshev products needed to match method 1, WK and the oracle (dashed, diagnostic), reference line at 10; the inverse scaling and squaring numbers as a table; notes corrected (interval-only fit about 5 times on realistic matrices, 2.5 times only the grid's lower bound) and the line "a 3 times gain is worth 2 to 4 Chebyshev products" added.
+  - 45 oracle: one line with the Chebyshev products to match the oracle (13, 19, 27, 36, 38 against WK's 10, 16, 20, 25, 26).
+  - 46 (new): Oleg's target, band by band (WK and oracle failures against s_1024, from oracle.md).
+  - 47 table (was 46, page number only); 48 Plan B (was the draft slide 47; three stages with expected result and status; no "draft"); 49 (new) questions for Oleg and Shenghao (question 3 on Michael's slide 3 tagged "Thomas to confirm before asking").
+  - Cover notes rewritten for the new order; slide references in the notes updated.
+- **Worklist v46:** T96 (stage 1, the table; in progress), T97 (stage 2, fine-tune WK), T98 (stage 3, the shape), T99 (side check: the oracle at 15 and 20 steps below 1e2), Q23 (below 1e2: what target), Q24 (may a table be part of the method). Plan file linked. F43 and the status bullets now point to Plan B. Next free: T100, Q25, F44, D155, A32.
+- **Disagreement with a source, left as is:** the brief says the larger built set's WK failures (1.7 to 1.8% overall) are "all below κ = 1e2". I first used the s2 runs of `step2_depth_and_penalty.md` (100% below 1e2, 33 to 34% from 1e2 to 3e2, 0.3 to 0.7% from 3e2 to 1e3); the head corrected that to WK's own figures from `job_summary/2026-11-12/step2k_eval.md` (WK s8000 / s8100: 100% / 98.1%; 34.6% / 33.2%; 0.3% / 0.3%; none from 1e3 up; overall 1.8% / 1.7%), now in the notes of slide 46 (deck v150).
+- Waits on: Thomas (question 3 on slide 49); Code's stage 1 results, the side check, and the stage 2 launch commands (slide 48 statuses to update).
+
+## 16 November, code (autospec-2-0-log-function-fb): oracle check final (Part 3 on all 38, seed 8100 grid check)
+
+- `phase1_logm/results/step2_oracle.md` is final. Tables `job_summary/2026-11-15/oracle/oracle.md` (regenerated);
+  data `interval_opt.json` (38 matrices), `interval_grid_s8100.json`. methods_by_kappa is unchanged.
+- **Part 3, all 38 matrices:** the best coefficients given only λmin and λmax (fitted on WK's training mix, never on the
+  matrix) beat WK on all 38 and method 1 on all 38.
+  - WK / interval optimum: 14, 4.9, 4.3, 3.0 and 2.1 at κ = 1e2 to 1e6; 5.1 at κ ≤ 1e4 (T94 4.6, held-out 7.5).
+  - Interval optimum / method 1: 0.053 at κ ≤ 1e4.
+  - It closes 55 to 72% of WK's gap to the per-matrix oracle (in digits); the shape is worth the remaining 1.7 to 3.7 times.
+  - The same gain in distribution (on-matrix gain / in-distribution gain 1.12). float32 holds (1.08 at most).
+- **Seed 8100 grid check (κ = 100 to 251):** continuous, interpolation loses 6% at the median. But from κ = 112 to 200
+  seed 8100's family is 1.5 to 1.9 times worse than seed 8000's (still 2.0 to 3.3 times better than WK).
+- **Reading:** WK's loss is the precision of its interval-to-coefficients map; the next lever is the network and its
+  training (table on log κ, distillation, longer training), for Thomas to decide. Not yet a method for the slides: no
+  table has been built and evaluated.
+- **For Records (slide 45 placeholder):** the realistic interval-only line is the "WK / interval optimum" or
+  "interval optimum / oracle" columns of `step2_oracle.md` Part 3 (pooled T94 and held-out; per-set tables in
+  `oracle.md`).
+
+## 16 November, records (autospec-2-0-log-function-17): slides for 17 November finished (weekly deck v143)
+
+- Brief: `sessions/tasks/2026-11-16_slides_update.md`. Michael's results deck untouched. Page numbers now run 27 to 47.
+- **Changed:** 28 highlight (4 seeds and the oracle finding added; graph smaller to fit); 29, cover and the slide references in the notes of C2, R, WK, WM (renumbered); 38 WK (pointer to the 4 seeds); 40 WM (page number); 41 P (both seeds, redrawn, verdict did not help); 42 WKM (did not help) and 43 WKP (mixed: helped only on built spectra above 1e4), placeholders replaced, against WK; 46 table (WKM, WKP, WK20 and the oracle row greyed as a diagnostic; P row updated; headline changed because WK20 is also below 1 at all five κ).
+- **New:** 39 WK's reliability (4 seeds); 44 WK20 (with the Chebyshev products per learned product); 45 the oracle check (labelled diagnostic; 56 of 60 below 1e2 on the slide; realistic interval-only fit is a labelled placeholder, to draw when Code's Part 3 on all 38 is final); 47 Plans, labelled a draft (Thomas has not confirmed).
+- **Numbers disagreeing with the write-ups, left as they are:** (1) `step2_next_inputs.md` says P / method 1 on built spectra is 0.98 to 1.11 from 1e3 up; the csv bands from 1e3 up give 0.94 to 1.11 (notes of slide 41 give both). (2) The csv "oracle" rows hold the ratio to method 1 (0.0093 to 0.23 on T94); the oracle / WK ratios on slide 45 (0.04 to 0.25) come from `step2_oracle.md`, typed in the figure script. (3) The 4-seed file says 27 Chebyshev products at κ = 1e6 for WK, the 2-seed slides 26 (slide 28 keeps 26).
+- Checked: WK20 and WK products per learned product match the brief; the WK seeds table matches `step2_wk_seeds_depth.md`.
+- Scripts (scratchpad `w18`, not in the repository): `figs2.py`, `update.py`; figures are PNGs uploaded as assets of the deck.
+- Slide 28 notes now say the products are for the 2-seed WK (26 at κ = 1e6; 27 with 4 seeds), deck v144 (head's request).
+- **Worklist v44** (https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS). Labels used: **F41** (WKM, WKP on WK's configuration, P on both seeds), **F42** (WK's 4 seeds and WK20), **F43** (oracle check; Open banner: Part 3 on all 38 still running, seed-8100 table check pending), **D154** (T95 done, "was T95", all links to T95 now point to D154). Status heading is now 16 November: the blocker line is replaced by "cluster back, no job running", and a "15 to 16 November" bullet is added. Next free labels: T96, Q23, F44, D155, A32. No to-do was created for the plans (slide 47) until Thomas confirms them.
+- **Later the same day (Code's final `step2_oracle.md`):** slide 45 now draws the realistic interval-only fit (T94 line 0.080, 0.22, 0.25, 0.34, 0.47; held-out diamonds 0.065, 0.13, 0.21, 0.34, 0.45; exact values from Code), labelled "what a coefficient table on the interval could reach, fitted on training spectra only, no table built yet"; headline now says about 5 times better on realistic matrices; notes updated (deck v146). Footers of slides 41 to 45 now link F41 to F43 and D154 instead of T95 (v147). Worklist v45: F43's Open banner removed, Part 3 on all 38 added (5.1 times WK up to 1e4, 19 times method 1, closes 55 to 72% of the gap to the oracle), the seed-8100 family check added, status bullet updated.
+- Waits on: Thomas confirming slide 47 (the head will send the list); then T96 onward for the plans.
+
+## 16 November, code (autospec-2-0-log-function-fb): evaluations of WK's 4 seeds, WK20 and P (2 seeds)
+
+- **Results:**
+  - `phase1_logm/results/step2_wk_seeds_depth.md` (Results);
+  - `step2_next_inputs.md` ("Results: arm P").
+- **Tables:**
+  - `job_summary/2026-11-16/step2s_eval.md`;
+  - `job_summary/2026-11-12/step2n_eval_P2.md`.
+- **Slide tables:** `job_summary/2026-11-15/methods_by_kappa.{md,csv}` rebuilt, with WK20 added and P on both seeds.
+  - WK stays the 2-seed arm. The other arms' rows are unchanged, and the 17 oracle rows are kept.
+  - Backups: scratchpad `methods_by_kappa_before_v3.*`.
+- **WK, 4 seeds:**
+  - 4 of 4 usable, and no divergence on any realistic matrix.
+  - Every seed beats method 1 on all 15 T94 matrices at κ ≤ 1e4.
+  - Quality varies 2 to 3.5 times between seeds: seeds 8100 and 8300 are better than 8000 and 8200.
+  - WK / method 1 is 0.33 on T94 and 0.37 held-out (2 seeds: 0.31 and 0.36), so the slide numbers stand.
+- **WK20 (20 products):**
+  - about 2 times better than WK (0.54 on T94, 0.51 held-out; built 0.42 to 0.52); WK20 / method 1 is 0.18 to 0.19;
+  - Chebyshev keeps pace: it needs 0.85, 1.10, 1.45 and 1.60 products per WK20 product at κ = 1e3 to 1e6;
+  - no gain at κ = 1e2.
+- **P, 2 seeds:**
+  - both usable;
+  - P / R 0.78 on T94 at κ ≤ 1e4, but P / method 1 is 2.18 (1.26 with seed 8000 alone);
+  - all 5 hypotheses hold, except "held-out within 0.3 digits of R" (P is better).
+
+## 16 November, code (autospec-2-0-log-function-fb): oracle check, Parts 1 and 2 done (task 2026-11-15_oracle)
+
+- `phase1_logm/results/step2_oracle.md`. Tables in `job_summary/2026-11-15/oracle/oracle.md`. Tools:
+  `phase1_logm/tools/step2/oracle_coeffs.py`, `oracle_features.py`, `oracle_interval.py`, `oracle_grid.py`,
+  `oracle_report.py`.
+- **Per-matrix oracle** (a diagnostic upper bound):
+  - oracle / WK on realistic matrices: 0.02 to 0.04 at κ = 1e2, 0.08 to 0.10 at 1e3 to 1e4, 0.15 to 0.42 at 1e5 and
+    1e6;
+  - on built spectra: 0.28 to 0.44;
+  - float32 and float64 agree.
+  So the recurrence is not the limit (case a refuted), except below κ = 1e2, where even the oracle is worse than
+  s_1024 on 93% of built spectra.
+- **Part 2:** features are near the edge of the training range, not outside it. Moments 16% and Ritz values 21% outside,
+  against 3% and 9% by chance; none jointly.
+- **Part 3 and the κ grid:** final, in the entry at the top ("oracle check final").
+- **Slide rows:** 17 oracle rows appended to `job_summary/2026-11-15/methods_by_kappa.csv`, and in
+  `oracle/oracle_by_kappa.csv`.
+
+## 15 November, code (autospec-2-0-log-function-fb): WK seeds 8200 and 8300, and WK at T = 20, set up
+
+- Thomas's request, for tonight's GPUs. No new code.
+- Hypotheses, launch and copy commands: `phase1_logm/results/step2_wk_seeds_depth.md`.
+- **The runs:** WK at seeds 8200 and 8300; then WK20 at seeds 8000 and 8100, with `--dependency` on the first two.
+- **Evaluation wrapper:** to be written before the copy.
+- **Also running locally:** the oracle check (`step2_oracle.md`).
+
+## 15 November, code (autospec-2-0-log-function-fb, earlier -49): WKM and WKP evaluated; neither improves on WK
+
+- **For Records (slides 41 and 42) and the head:** the messages could not be delivered (no peer session was running), so
+  this entry is the notice. methods_by_kappa.csv and .md have the WKM and WKP rows.
+  - WKM: did not help against WK on realistic matrices.
+  - WKP: mixed (better than WK on built spectra above κ = 1e4, worse elsewhere).
+
+- **Results:** `phase1_logm/results/step2_wk_inputs.md` ("Results, 15 November"). Tables in
+  `job_summary/2026-11-13/step2w_eval.md` and `step2w_eval_heldout.md`. All 4 runs usable, no divergence on either
+  realistic test set.
+- **WKM (WK plus moments):** WKM / WK is 1.31 on T94 and 1.12 on the held-out families at κ ≤ 1e4, and level on the built
+  set (0.75 to 0.97 from 3e2 to 1e5). It still beats method 1 at κ ≤ 1e4 (0.45, 0.41).
+- **WKP (WK plus per-step Ritz values):** WKP / WK is 4.14 on T94 and 2.94 held-out at κ ≤ 1e4, worse than method 1
+  (1.69). On the built set it is better above κ = 1e4 (0.66 to 0.88) and worse below (1.2 to 2.6). Its error varies 1.3 to
+  1.4 times across random probes below κ = 1e3.
+- **Hypotheses:** 1, 2 and 6 hold; 3 partly; 4 and 5 refuted. WK stays the best model on realistic matrices.
+- **Per-κ table:** `job_summary/2026-11-15/methods_by_kappa.csv` and `.md` regenerated with WKM and WKP rows (34 added,
+  the 167 earlier rows unchanged), by a copy of the head's script with two extra sources
+  (`<Code scratchpad>/methods_by_kappa_v2.py`).
+- **Waits on:** 1105532 (P seed 8100), then P's copy and `step2n_eval.py` with both seeds.
+
+## 15 November, records (autospec-2-0-log-function-d7): slides for the meeting of 17 November (deck version 140)
+
+- Weekly deck (https://claude.ai/artifact/2TH14b979vfXoqkomUngnL), 17 new slides after slide 26 (page numbers 27 to 43); Michael's results deck untouched. New section s7 in deck.json.
+- Slides: 27 cover; 28 highlight (WK, held-out check, products Chebyshev and ISS need); 29 why method 1 is the reference (s2 diverges on 19 of 25, method 1 on none); round 1 (11-wide): 30 A, 31 B, 32 C1, 33 C2, 34 Q, 35 R; round 2: 36 K, 37 W, 38 WK, 39 WM; round 3: 40 P, 41 WKM, 42 WKP (placeholders, "running, results Monday"); 43 table of all methods plus the depth and penalty rows (built set only).
+- Each method slide: title, one-line headline with the formula, graph (method against method 1 on a log scale, realistic solid, built-set band medians dashed, control grey, diverged points at the top edge), a verdict tag (helped / did not help / mixed) with the answers against the control and against method 1. Notes: WHAT IT DOES, WHY WE TESTED IT (hypotheses written before the run), RESULT, If asked.
+- Numbers from `job_summary/2026-11-15/methods_by_kappa.md` and `.csv` (graphs drawn from the csv); hypotheses and outcomes from `phase1_logm/results/step2_*.md`. The T = 6, 15, 20 cells of slide 43 are band medians divided by T = 10's, computed from `step2_depth_and_penalty.md`'s table (not a stored number).
+- Version 141 (head's two fixes): slide 43's last four rows now say "built set; ratio to T = 10 (the s2 runs, within 0.89 to 1.05 of method 1 there)" in the row label, the cell text and the footnote; slide 32 now says "23 of 25 matrices (median over seeds, all κ)" and "27 of 40 model-matrix pairs at κ ≤ 10⁵".
+- Graph script and slide builder (scratchpad, not in the repository): `scratchpad/w17/figs.py`, `build.py`. Figures are PNGs uploaded as assets of the deck.
+- Waits on: Code fills slides 41 and 42 (graph for WKM and WKP: re-draw from the new csv rows, replace the two images, add the numbers to the notes and the table rows); P's seed 8100 (job 1105532) for slide 40; next-steps slide waits until Monday.
+- Checked against the files, noted in the notes: the head's brief says "failures 1.7 to 1.8%" for WK's built set; the file says 100% below 1e2 still, so the notes say that. C1's 23 of 25 divergence (matrices) differs from the 27 of 40 model-matrix pairs of `step2_realistic_training.md`; both are on slide 32's notes.
+
+## 14 November, records (autospec-2-0-log-function-d7): missing results added to the worklist (v43)
+
+- Worklist v43. Labels used: **F40** (realistic training arms A, B, C1, C2 and feature inputs Q, R, one row with a table), **D153** (T94 done: final table, CIFAR-10 held out; relabelled from T94 with a "was T94" line, banner removed, all links to T94 now point to D153). Next free: T96, Q23, F41, D154, A32.
+- Slides untouched.
+
+## 14 November, records (autospec-2-0-log-function-d7): worklist updated while the cluster is down (v42)
+
+- Worklist v42. Labels used: **D152** (Oleg, 12 Nov: moments "sound interesting", richer inputs, per-step Ritz values; method 1 for Michael's slides), **F38** (K, W, WK, WM: both fixes count, WK best, 11-wide correction), **F39** (WK on 13 fresh matrices), **T95** (richer inputs: P, WKM, WKP; blocked by the outage). Next free: T96, Q23, F40, D153, A32 (CONTEXT said F38 next; F39 was also used).
+- Banners added: T91 (Thomas: slide 3 method 1 or WK, tell Oleg first; recover slide 3 edits from v71 history; commit new files), T94 (progress; its own table in step2_realistic_dense.md is still not summarised on the page). Status heading is now 14 November, with a blocker line (cluster down 14 to 15 November) and a 12 to 13 November bullet.
+- Not on the page, for the head to decide: arms A, B, C1, C2, Q, R of the realistic training (step2_realistic_training.md, step2_feature_inputs.md) and T94's final table (step2_realistic_dense.md).
+- ACTIVE.md: records line now -d7. Slides untouched.
+
 ## 12 November, records (autospec-2-0-log-function-2b): LaTeX (Beamer) version of Michael's three slides
 
 - New file `phase1_logm/slides/results_slides_beamer.tex`, in the style of the PRISM slides (default Beamer theme, 16:9, Latin Modern Sans, dark blue 1F4D79 structure colour sampled from the PRISM PDF, grey footer bar with page numbers, block titles in blue). Three frames matching the deck of 12 November (v78), speaker notes as `
