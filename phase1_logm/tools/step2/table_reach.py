@@ -72,6 +72,8 @@ def main():
     ap.add_argument('--lk_hi', type=float, default=6.0)
     ap.add_argument('--rounds', type=int, default=10)
     ap.add_argument('--iters', type=int, default=50)
+    ap.add_argument('--start', default='wk', choices=['wk', 'regress'],
+                    help="WK's weights, or WK's weights first regressed onto the table's coefficients (head's hypothesis 2)")
     ap.add_argument('--table', default=os.path.join(T.OUT, 'table.json'))
     ap.add_argument('--out', default=T.OUT)
     a = ap.parse_args()
@@ -97,6 +99,31 @@ def main():
         p.requires_grad_(True)
     m.double()                                            # optimized in float64; scored in float32 below
     net = (m, F64) + tuple(net[2:])
+    regressed = None
+    if a.start == 'regress':
+        # distillation start (head's hypothesis 2): least squares onto the table's coefficients on a dense kappa grid,
+        # each (step, coefficient) in units of its spread over the grid; the network reads only the interval
+        lkg = np.linspace(a.lk_lo, a.lk_hi, 2000)
+        lam_g = torch.cat([torch.full((len(lkg), 5), 0.5, dtype=F64), torch.tensor(0.5 / 10 ** lkg)[:, None].repeat(1, 5)], 1).to(device)
+        target = tab(torch.tensor(10 ** lkg)).to(device)
+        sigma = target.std(0) + 1e-3 * target.abs().mean(0) + 1e-12
+        ropt = torch.optim.LBFGS(params, lr=1, max_iter=a.iters, history_size=50, line_search_fn='strong_wolfe',
+                                 tolerance_grad=1e-14, tolerance_change=1e-16)
+
+        def rclosure():
+            ropt.zero_grad()
+            v = (((coeffs(net, lam_g) - target) / sigma) ** 2).mean()
+            v.backward()
+            return v
+        for r in range(a.rounds):
+            ropt.step(rclosure)
+            with torch.no_grad():
+                d = ((coeffs(net, lam_g) - target) / sigma) ** 2
+            print('regression round %d: mean squared coefficient error %.3e (units of the spread), max %.3e' % (
+                r, d.mean().item(), d.max().item()), flush=True)
+        regressed = band_table(net, wk_frozen, tab, lam_r, kappa_r)
+        print('after the regression, per band: optimized / table: ' + ', '.join(
+            '%s %.2f' % (b, v['optimized_over_table']) for b, v in regressed.items()), flush=True)
     before = band_table(net, wk_frozen, tab, lam_r, kappa_r)
     opt = torch.optim.LBFGS(params, lr=1, max_iter=a.iters, history_size=50, line_search_fn='strong_wolfe',
                             tolerance_grad=1e-14, tolerance_change=1e-16)
@@ -129,8 +156,8 @@ def main():
     for b in after:
         print('  %-11s %3d | %.2f, %.2f, %.2f' % (b, after[b]['spectra'], after[b]['optimized_over_table'],
                                                   after[b]['WK_over_table'], after[b]['optimized_over_WK']))
-    json.dump(dict(args=vars(a), history=hist, table_objective=tab_obj, before=before, after=after),
-              open(os.path.join(a.out, 'table_reach_s%d.json' % a.seed), 'w'), indent=1)
+    json.dump(dict(args=vars(a), history=hist, table_objective=tab_obj, regressed=regressed, before=before, after=after),
+              open(os.path.join(a.out, 'table_reach_s%d_%s.json' % (a.seed, a.start)), 'w'), indent=1)
 
 
 if __name__ == '__main__':

@@ -78,9 +78,100 @@ pools only, and the evaluation is run once.
   Part 3's in-distribution ratios; the table worse than WK on fewer than 5% of spectra.
 - **C8 (families):** the choice keeps seed 8100 over most of the range, with a seed 8000 island near κ = 112 to 200.
 
-### Results
+### Results (17 November, 02:20)
 
-(to come)
+Tables: `job_summary/2026-11-16/plan_b/table_eval.md` (and `.json`, `table_by_kappa.csv`); the 17 "table" rows are
+appended to `methods_by_kappa.csv`. Fit log `fit.log`, rows `table_rows.json`, table `table.json`. The evaluation ran
+once, after the table was fixed.
+
+**The table.** 123 rows, both families fitted. The choice (on the choice pool) keeps seed 8000's family below κ = 28 and
+seed 8100's from 28 up: one switch, no island. Summed mean log error over the rows: chosen −2007, seed 8100 alone −1971,
+seed 8000 alone −1879.
+
+**Realistic matrices (float32 dense recurrence; median per-matrix ratio).**
+
+| κ | T94: table error | table / WK | table / method 1 | table / interval optimum | table / oracle | held-out: table / WK | table / interval optimum | table / oracle |
+|---|---|---|---|---|---|---|---|---|
+| 1e2 | 5.4e-6 | 0.12 | 0.03 | 1.62 | 2.53 | 0.04 | 0.85 | 2.49 |
+| 1e3 | 5.9e-5 | 0.10 | 0.03 | 0.56 | 1.21 | 0.10 | 0.77 | 1.05 |
+| 1e4 | 2.7e-3 | 0.24 | 0.10 | 1.06 | 3.27 | 0.27 | 1.18 | 3.72 |
+| 1e5 | 1.7e-2 | 0.46 | 0.27 | 1.35 | 2.85 | 0.35 | 1.05 | 1.74 |
+| 1e6 | 5.3e-2 | 0.47 | 0.43 | 1.04 | 1.86 | 0.44 | 0.98 | 1.05 |
+| κ ≤ 1e4 | 5.9e-5 | **0.13** | **0.04** | 0.96 | 2.53 | **0.10** | 1.02 | 3.46 |
+
+- **Reliability:** the table beats WK and method 1 on all 25 T94 matrices and all 13 held-out ones; nothing diverges;
+  the float32 dense error equals the float64 diagonal one (median 1.00, at most 1.01).
+- **Quality:** 8 to 10 times better than WK at κ ≤ 1e4 on realistic matrices (0.13 on T94, 0.10 held-out), 25 to 33
+  times better than method 1, and 2 to 3 times better than WK from 1e5 up. WK run on the same rescaled A as the table
+  is within 0.83 to 1.15 of WK as usual, so the gain is not the scaling.
+- The table realizes the interval optimum of Part 3 (fitted per matrix's interval): ratio 0.96 and 1.02 at κ ≤ 1e4. The
+  per-matrix oracle stays 1 to 3.7 times better: that is what the shape can still add.
+- **Products to match** (Chebyshev-PS with true extremes / ISS-NS, median per κ, T94): table 12 / 50, 19 / 80, 24 / 80,
+  30 / 60, 37 / 100 at κ = 1e2 to 1e6; WK 10 / 45, 16 / 60, 20 / 50, 25 / 60, 26 / 70. Held-out: 12, 19, 24, 27, 38
+  Chebyshev products. Per learned product, Chebyshev now needs 1.2 times at 1e2, 1.9 at 1e3, 2.4 at 1e4, 2.7 to 3.0 at
+  1e5 and 3.7 to 3.8 at 1e6.
+
+**Built set (10,240 spectra, float32 diagonal recurrence).**
+
+| κ band | spectra | table | table / WK | table / method 1 | Chebyshev for table (WK) | worse than s_1024: table (WK) |
+|---|---|---|---|---|---|---|
+| below 1e2 | 107 | 5.6e-5 | 0.31 | 0.21 | 8 (8) | 91.6% (100%) |
+| 1e2 to 3e2 | 208 | 1.1e-4 | 0.34 | 0.32 | 12 (10) | 17.8% (33.7%) |
+| 3e2 to 1e3 | 734 | 1.4e-4 | 0.26 | 0.16 | 16 (14) | 0.0% (0.3%) |
+| 1e3 to 1e4 | 5399 | 1.1e-3 | 0.36 | 0.20 | 20 (16) | 0.0% (0.0%) |
+| 1e4 to 3e4 | 2563 | 4.4e-3 | 0.37 | 0.25 | 23 (18) | 0.0% (0.0%) |
+| 3e4 to 1e5 | 1223 | 1.1e-2 | 0.45 | 0.37 | 23 (18) | 0.0% (0.0%) |
+| above 1e5 | 6 | 1.8e-2 | 0.43 | 0.46 | 26 (18) | 0.0% (0.0%) |
+
+- The worse-than-s_1024 shares are the same in float64 (91.6% and 17.8%): not float32 arithmetic.
+- **Oleg's target (D150):** met from κ = 3e2 up (0 of 9,925 spectra worse); not met from 1e2 to 3e2 (17.8%, WK 33.7%)
+  nor below 1e2 (91.6%).
+- ISS-NS on Part 1's 366-spectrum sample: 40, 45, 60, 70, 80, 70, 60 products to match the table per band (WK 40 to 55).
+
+**In distribution (256 fresh spectra of WK's mix, λmax = 0.5).** Table / WK rescaled, median (90th percentile): 0.16
+(0.60) below 1e2, 0.30 (0.43), 0.34 (0.47), 0.46 (0.85), 0.54 (1.03) from 1e5 to 1e6. Worse than WK on 13 of 256
+spectra, 6 of them among the 55 above 1e5.
+- These rows come from a second run of this set alone (02:20). The pool's generator half draws from a module-level
+  generator, so the first run, which drew it after the realistic and built sets, saw other spectra: 0.17, 0.31, 0.34,
+  0.47, 0.54, the same picture. The rerun's pool is the one `table_reach.py` uses (fresh process).
+
+**One family throughout (the yardstick of a network fine-tuned from one WK seed).** Table with seed 8100's family / WK
+s8100: 0.62 on built spectra at κ = 1e3 to 1e4, 0.53 in distribution, 0.25 to 0.35 on realistic matrices at 1e3 to
+1e4. Seed 8000's family is much weaker in the middle: 1.27 (worse than WK s8000) on built spectra at 1e3 to 1e4, 0.89
+in distribution, 0.29 to 0.51 on realistic matrices. So the fits started from seed 8000 settle in a poorer basin from
+κ ≈ 3e2 up, and seed 8000's fine-tuned networks have little to gain against their own family there.
+
+**Hypotheses.**
+- Head's 1 (table / WK below 0.3 at κ ≤ 1e4 on realistic matrices): **holds**, 0.13 and 0.10.
+- Head's 2 (within 1.3 times of the interval optimum at every κ): **holds on the held-out matrices** (0.77 to 1.18),
+  **not on T94 at κ = 1e2 (1.62) and 1e5 (1.35)**; 0.96 at κ ≤ 1e4. Single matrices reach 2.42.
+- Head's 3 (fewer failures than WK between 1e2 and 3e2; most still fail below 1e2): **holds**, 17.8% against 33.7%
+  (WK's 28% elsewhere was a per-seed count; here WK is the median of the two seeds' floored errors); 91.6% below 1e2.
+- Head's 4 (Chebyshev needs more products to match the table than WK): **holds**, 19, 24, 30 at κ = 1e3, 1e4, 1e5
+  against 16, 20, 25.
+- C1 (about 0.25 at κ ≤ 1e4): **refuted, in the table's favour** (0.13, 0.10). The interval optimum's 0.20 was itself
+  a Part 3 fit at a smaller budget per matrix; the table matches it on the median and beats it at 1e3.
+- C2 (medians 1.0 to 1.3 at every κ, single matrices above): **mostly holds**; T94 at 1e2 (1.62) is outside, and at 1e3
+  the table is better than the interval optimum (0.56).
+- C3 (15 to 25% between 1e2 and 3e2; more than 80% below 1e2): **holds** (17.8%, 91.6%).
+- C4 (Chebyshev about 19, 25, 28 at 1e3, 1e4, 1e5): **holds** (19, 24, 27 to 30).
+- C5 (WK rescaled within 1.2 times of WK): **holds** (0.83 to 1.15 on realistic matrices, 0.89 to 1.12 on built
+  spectra).
+- C6 (built table / WK 0.4 to 0.7 from 1e2 up; 0.5 to 1 below): **refuted, in the table's favour** (0.26 to 0.45;
+  0.31 below 1e2).
+- C7 (in distribution 0.15 to 0.4; worse than WK on fewer than 5%): **partly**. 0.16 to 0.34 up to 1e4 as predicted,
+  but 0.46 and 0.54 above, and worse than WK on 5.1% (11% above 1e5).
+- C8 (seed 8100 over most of the range, a seed 8000 island near κ = 112 to 200): **refuted**. One switch at κ = 28, no
+  island.
+
+**Reading.**
+- Stage 1 gives a method: the same 10 products and the same input as WK (λmin and λmax), 8 to 10 times more accurate
+  at κ ≤ 1e4 on realistic matrices, with no failure from κ = 3e2 up on the built set. The precision of the coefficient
+  map was worth almost an order of magnitude, as the oracle check predicted.
+- It uses a table of 123 × 130 numbers instead of a network. Whether that is allowed as "the method" is Q24 (open).
+- Below κ = 3e2 the target is still not met. The side check above shows that even per-spectrum coefficients fail on
+  about half the spectra below 1e2, where s_1024 sits at the float32 floor.
+- Next: `table_reach.py` (running, both seeds) tells whether WK's 64-wide network can carry the table's precision.
 
 ## Stage 2: fine-tuning the same network for precision (code ready; Thomas launches after the meeting)
 
@@ -134,7 +225,38 @@ run's plateau model (WK, seeds 8000 and 8100) and keeps everything else:
 - Copy back each run's `stdout.log`, `plateau_model.pth`, `lbfgs_model.pth` and `plateau.json` (under
   `checkpoints/randnla/logm_step2/finetune/`).
 
-**Proposed jobs (4, the cluster's limit):**
+**Launched by Thomas on 16 November (evening), the four jobs below.** The trainer, the job script and what they import
+are frozen until the runs are copied back.
+
+**Copy back (when the four jobs are done), on the cluster:**
+
+```bash
+cd ~/autospec_project/AutoSpec_2.0_log_function
+OUT=~/autospec_project/step2ft_copy; rm -rf $OUT
+for ARM in "FT 0.5" "FTX 0"; do
+  set -- $ARM; mkdir -p $OUT/s2ft_$1
+  for S in 8000 8100; do
+    D=$(find checkpoints/randnla/logm_step2/finetune -path "*_seed_$S/*" -path "*/eps_$2_dtype_single*" -name plateau.json -printf '%h\n' | head -1)
+    [ -z "$D" ] && { echo "missing: $1 seed $S"; continue; }
+    STEM=step2ft_$1_seed_$S
+    cp $D/stdout.log $OUT/s2ft_$1/${STEM}_stdout.log
+    cp $D/plateau.json $OUT/s2ft_$1/${STEM}_plateau.json
+    cp $D/plateau_model.pth $OUT/s2ft_$1/${STEM}_plateau_model.pth
+    echo "${STEM}_plateau_model.pth $D/plateau_model.pth" >> $OUT/s2ft_$1/index.txt
+    [ -f $D/lbfgs_model.pth ] && cp $D/lbfgs_model.pth $OUT/s2ft_$1/${STEM}_lbfgs_model.pth
+  done
+done
+find $OUT -name '*.pth' | wc -l
+grep -h "^Plateau\|^Fine-tuning gain\|^L-BFGS: " $OUT/*/*_stdout.log
+```
+
+Expected: `8` (4 plateau models and 4 L-BFGS models; fewer if an L-BFGS phase improved nothing). Then, locally:
+
+```powershell
+scp -r "revol-24@gpu-gw.enst.fr:~/autospec_project/step2ft_copy/*" job_summary/2026-11-17/
+```
+
+**The four jobs (4, the cluster's limit):**
 - **FT, seeds 8000 and 8100:** as above, WK's scaling (u uniform in [0.5, 1.5]).
 - **FTX, seeds 8000 and 8100:** the same with the exact scaling (`FT_EPS=0`): every spectrum divided by 2λmax, as the
   table.
@@ -173,6 +295,619 @@ scaling.
 - **Capacity check (planned, local, after the table):** regress WK's architecture on the table's coefficients
   (distillation by least squares) and score it on the choice pool. If even that stays far from the table (more than 1.5
   times), stage 2 cannot close the gap with this network, and the fallback should widen it rather than only distill.
+
+### Results from the training logs (17 November, 00:00; the full evaluation against the table follows stage 1)
+
+The four runs finished and were copied to `job_summary/2026-11-17/s2ft_FT` and `s2ft_FTX`.
+- **Reliability:** all four are usable: no collapse, took off, 0 of 640 held-out spectra worse than s_11.
+- **Quality:** on the trainer's own held-out half (640 generator spectra, dimension 1000; the mean digits over s_1024,
+  in squared error), with the error ratio 10^(−gain/2):
+
+| run | init (WK, the run's scaling) | plateau median model | error ratio | L-BFGS model | error ratio |
+|---|---|---|---|---|---|
+| FT s8000 | 2.122 | 2.137 | 0.98 | 2.139 | 0.98 |
+| FT s8100 | 2.773 | 2.790 | 0.98 | 2.791 | 0.98 |
+| FTX s8000 | 2.193 | 2.239 | 0.95 | not written (no gain) | |
+| FTX s8100 | 2.839 | 2.953 | 0.88 | 2.954 | 0.88 |
+
+- **Fine-tuning gains 2% (FT) and 5 to 12% (FTX), not the 2.5 to 5 times the table offers.**
+  - A lower learning rate, 4 times larger batches, no weight decay and 400 more epochs leave WK where it was.
+  - At the peak learning rate (1e-5, epoch 20) FT seed 8100 wandered down to 2.64, then came back to its start as the
+    rate fell. So WK's imprecision is not end-of-training gradient noise: WK sits near a minimum of its own training
+    loss.
+- **The L-BFGS phase did not test what it was meant to.** In all four runs it moved in its first round, then stopped:
+  the sample loss is identical from the second round on.
+  - In float32, a loss averaged over 20,000 spectra cannot resolve changes below about 1e-7 relative. The strong Wolfe
+    line search then fails, so the phase stalls.
+  - A float64 run (`--dtype double`) would be needed to test it.
+- **FTX gains more than FT on both seeds (D4 holds),** but the scale dimension explains only a small part of the gap.
+- **Hypotheses:**
+  - Head's 1 (fine-tuned / WK below 0.5 at κ = 1e3 to 1e4 on built spectra): refuted on the trainer's held-out half
+    (0.88 to 0.98 over all κ). The per-band built evaluation follows.
+  - Code's D1 (Adam alone 0.6 to 0.8): refuted.
+  - Head's 3 and Code's D3: both seeds usable. Divergence on realistic matrices is checked in the full evaluation.
+- **What it means:** the gap between WK and the table is structural. Either one hidden layer of 64 ReLU units per step
+  cannot represent the table's map precisely enough, or training ends in a local minimum away from it.
+  - The task's fallback, distillation from the table, only helps in the second case.
+  - `table_reach.py` tells the two apart: WK's network optimized in float64 by full-batch L-BFGS on the table's own
+    objective at λmax = 0.5. It runs once the table is done.
+- **Caveat:** the trainer's held-out half is generator spectra. The table's own gain there is measured by stage 1's
+  built-set evaluation (to come); if it is small on generator spectra, the comparison must be made per band and on
+  realistic matrices (`ft_eval.py`).
+
+### Full evaluation of FT, FTX, FT64L and W256 (17 November, 08:45)
+
+Tool `ft_eval.py`; tables `job_summary/2026-11-17/ft_eval.md` (and `.json`, `ft_by_kappa.csv`); 68 rows (arms FT, FTX,
+FT64L, W256) appended to `methods_by_kappa.csv`. Each arm's model per seed was fixed by its trainer's verdict before any
+test matrix was seen: the L-BFGS model where the log says usable (FT both seeds, FTX s8100, FT64L both), else the plateau
+model (FTX s8000, which has no L-BFGS model; W256). W256 (`step2k`, width 256) is included here because it answers the
+same question: can a network trained like WK get closer to the table?
+
+**Realistic matrices at κ ≤ 1e4 (float32 dense recurrence; median per-matrix ratio; T94 / held-out).**
+
+| model | / WK of the same seed | / chosen table | / method 1 |
+|---|---|---|---|
+| FT s8000 | 0.98 / 0.98 | 6.1 / 11.9 | 0.40 / 0.41 |
+| FT s8100 | 0.96 / 0.95 | 4.6 / 3.7 | 0.21 / 0.25 |
+| FTX s8000 | 0.79 / 0.89 | 7.5 / 11.3 | 0.33 / 0.37 |
+| FTX s8100 | 0.47 / 0.59 | 2.4 / 2.6 | 0.13 / 0.10 |
+| FT64L s8000 | 1.09 / 0.99 | 6.1 / 8.0 | 0.37 / 0.36 |
+| FT64L s8100 | 0.52 / 0.64 | 2.7 / 3.0 | 0.14 / 0.10 |
+| W256 s8000 | 0.73 / 0.66 | 6.9 / 5.8 | 0.31 / 0.26 |
+| W256 s8100 | 0.71 / 0.60 | 3.5 / 3.2 | 0.16 / 0.14 |
+| table (stage 1) | 0.13 / 0.10 (both seeds) | 1 | 0.04 / 0.03 |
+
+- No model diverges on any of the 38 matrices.
+- The gains of FTX s8100 and FT64L s8100 come from κ = 1e2 to 1e3 (T94: 0.31 to 0.50 of WK there; 0.71 to 0.80 at 1e4;
+  0.78 to 1.21 above). W256 gains at every κ from 1e4 up (0.53 to 0.73, both sets), unevenly at 1e3 (0.36 to 1.03), and
+  not at 1e2 (seed 8000 2.22 on T94, 1.88 held-out).
+- Every network stays 2.4 to 12 times above the table on realistic matrices at κ ≤ 1e4.
+
+**Built set (10,240 spectra; median over the two seeds of the band medians).**
+
+| κ band | FT / WK | FTX / WK | FT64L / WK | W256 / WK | W256 / table | worse than s_1024: FT, FTX, FT64L, W256 (WK, table) |
+|---|---|---|---|---|---|---|
+| below 1e2 | 0.95 | 0.66 | 0.76 | 1.04 | 3.31 | 100, 99.1, 98.1, 100% (100, 91.6%) |
+| 1e2 to 3e2 | 0.98 | 0.67 | 1.05 | 0.66 | 1.95 | 33.7, 27.9, 34.1, 30.8% (33.7, 17.8%) |
+| 3e2 to 1e3 | 0.96 | 0.71 | 0.88 | 0.56 | 2.13 | 0.3, 0.1, 0.1, 0.1% (0.3, 0%) |
+| 1e3 to 1e4 | 0.98 | 0.94 | 0.97 | 0.55 | 1.55 | 0 (0, 0) |
+| 1e4 to 3e4 | 0.99 | 0.94 | 0.93 | 0.55 | 1.51 | 0 |
+| 3e4 to 1e5 | 0.99 | 0.93 | 0.99 | 0.58 | 1.28 | 0 |
+| above 1e5 | 1.00 | 0.91 | 1.01 | 0.61 | 1.42 | 0 |
+
+- Against each seed's own family table on built spectra at κ = 1e3 to 1e4: FT 0.77 and 1.58, FTX 0.75 and 1.47, FT64L
+  0.77 and 1.55, W256 0.35 and 1.34 (seed 8000 and 8100). Seed 8000's family table is the weak one (stage 1), so only
+  seed 8100's ratios measure the distance to a good table.
+- In distribution (report pool, λmax = 0.5), against the same seed's WK at κ = 1e3 to 1e4: FT 0.97 and 0.99, FTX 0.95
+  and 0.91, FT64L 0.99 and 0.97, W256 0.43 and 0.74.
+- Chebyshev-PS products to match (T94, median over seeds): W256 10, 17, 21, 29, 32 at κ = 1e2 to 1e6; FT, FTX and FT64L
+  10 to 11, 16 to 17, 20, 25 to 26, 27 to 28 (WK 10, 16, 20, 25, 26; table 12, 19, 24, 30, 37).
+
+**Hypotheses.**
+- Head's 1 (fine-tuned / WK below 0.5 on built spectra at κ = 1e3 to 1e4): **refuted**, 0.94 to 0.98 for every
+  fine-tuning arm.
+- Head's 2 (the realistic ratio within 1.5 times of the built one): **holds for FT** (0.95 to 0.98 on both); **not for
+  FTX and FT64L seed 8100**, whose realistic gain (0.47 to 0.64) is about twice their built one at 1e3 to 1e4 (0.92 to
+  0.97), because it sits at κ = 1e2 to 1e3.
+- Head's 3 (no divergence, both seeds usable): **holds** for every arm.
+- D1 (Adam 0.6 to 0.8, L-BFGS 0.4 to 0.6 of WK on built spectra at 1e3 to 1e4): **refuted** (0.98).
+- D2 (the same gain on realistic matrices as in distribution): **holds for FT**; FTX and FT64L, see head's 2.
+- D3 (fine-tuning does not collapse): **holds.**
+- D4 (FTX gains more than FT, FT / FTX 1.2 to 1.5): **holds in direction**, 1.04 on built spectra at 1e3 to 1e4 and
+  1.1 to 2.0 on realistic matrices at κ ≤ 1e4.
+- W256 (both usable; W256 / WK 0.6 to 0.8 on built spectra at 1e3 to 1e4 and on T94 at κ ≤ 1e4; 1.5 times or more from
+  the table): **holds**, slightly better than predicted on built spectra (0.55; seeds 0.44 and 0.84), 0.71 to 0.73 on
+  T94, 1.55 times the table on built spectra and 3.5 to 6.9 times on T94.
+
+**Reading.**
+- Fine-tuning WK's network does not make it precise: Adam (FT), float64 L-BFGS (FT64L) and the exact scaling (FTX) leave
+  it at 0.91 to 1.0 of WK from κ = 1e3 up. This is what the capacity verdict predicts: the optimizer moves the few kinks
+  WK has.
+- The exact scaling (FTX) helps below κ = 1e3 (0.66 to 0.71 on built spectra, 0.47 to 0.59 on realistic matrices for
+  seed 8100). There the network no longer has to cover λmax as a second input.
+- Width is the only network change that pays across κ: W256 is 0.55 to 0.61 of WK from κ = 3e2 up on built spectra and
+  0.60 to 0.73 on realistic matrices at κ ≤ 1e4, with no divergence. It is still 1.3 to 1.6 times the table on built
+  spectra from κ = 1e3 up (2 to 3.3 below), and 3 to 7 times on realistic matrices at κ ≤ 1e4: the table gains most
+  where realistic matrices sit.
+- None of the networks reduces the failures against s_1024 from κ = 1e2 to 3e2 much (28 to 34%, table 18%).
+- The table remains the method of Plan B. Among networks, W256 is the best so far; the running W256 seeds 8200, 8300 and
+  W1024 test whether that holds and whether width keeps paying.
+
+## Side check: the per-spectrum oracle below κ = 1e2 (`oracle_depth.py`)
+
+**T = 10, 17 November 00:30** (`job_summary/2026-11-16/plan_b/oracle_depth_T10.json`). This uses Part 1's 60 built
+spectra below κ = 1e2 (κ 3.7 to 99.7), its 4 starts and its 2000 Adam steps; only the L-BFGS differs. Here it is 1000
+iterations with one history and one step per spectrum (`coeff_table.lbfgs_batched`), against one L-BFGS on the summed
+objective in Part 1.
+
+| κ | spectra | worse than s_1024: refit (Part 1) | median oracle error: refit (Part 1) |
+|---|---|---|---|
+| below 10 | 6 | 1 (6) | 6.9e-7 (2.5e-5) |
+| 10 to 30 | 8 | 2 (8) | 4.2e-7 (4.6e-5) |
+| 30 to 100 | 46 | 29 (42) | 4.3e-6 (7.6e-5) |
+| all | 60 | 32 (56) | 2.6e-6 (6.9e-5) |
+
+- float32 and float64 give the same counts (32 and 32); s_1024 sits at the float32 floor on 38 of the 60.
+- **Answer to the task's question:** with the right coefficients, 10 steps already beat s_1024 on about half the
+  spectra below κ = 1e2, and on 11 of 14 below κ = 30. Part 1's "56 of 60" was an under-converged fit (correction noted
+  in `step2_oracle.md`). The batched L-BFGS was about 10% worse than strong-Wolfe fits on the table test, so 32 is if
+  anything an overcount.
+- WK's median error on these spectra is 2.0e-4, so the headroom in distribution below κ = 1e2 is about 80 times.
+
+**T = 15 and 20, 17 November 01:47** (`job_summary/2026-11-16/plan_b/oracle_depth.json`). Same 60 spectra, same
+procedure (2000 Adam steps on every start, best start, 1000 separate L-BFGS iterations). Starts: T = 15, the two depth
+runs `s2_T15_w0.3` (5+5 input, built spectra); T = 20, `s2_T20_w0.3` and WK20 (4 starts). No hypothesis was written
+before this run; the task asked only whether depth lets the recurrence beat s_1024 below κ = 1e2.
+
+| κ | spectra | s_1024 at the float32 floor | worse than s_1024: T = 10, 15, 20 | median oracle error (float32): T = 10, 15, 20 |
+|---|---|---|---|---|
+| below 10 | 6 | 6 | 1, 0, 1 | 6.9e-7, 5.0e-7, 4.5e-7 |
+| 10 to 30 | 8 | 8 | 2, 4, 6 | 4.2e-7, 7.9e-7, 1.7e-6 |
+| 30 to 100 | 46 | 24 | 29, 29, 21 | 4.3e-6, 4.5e-6, 1.4e-6 |
+| all | 60 | 38 | 32, 33, 28 | 2.6e-6, 3.0e-6, 1.2e-6 |
+
+- float32 and float64 give the same counts at every depth.
+- **T = 20 against T = 10, per spectrum:** median ratio 0.32, better on 45 of 60 (0.25 at κ = 30 to 100, but 2.6 at
+  10 to 30). T = 15 against T = 10: median 1.06, better on 29 of 60.
+- **Where the failures are:** 27 of T = 20's 28 failures (25 of T = 10's 32) are spectra where s_1024 reaches the
+  float32 floor (relative error about 8e-7). There, "beating s_1024" means reaching float32 precision. The failing
+  oracles are a median 2.2 times s_1024's error at T = 20 (quartiles 1.6 and 3.6, at most 6.1); at T = 10, 3.6 times
+  (at most 35). 20 spectra fail at every depth, all at κ ≥ 22, 19 of them at the floor.
+- **Caution, the fits are local.** A 20-step recurrence can in principle do whatever a 10-step one does, yet T = 20 is
+  worse than T = 10 on 15 spectra (up to 8 times), and T = 15, with 2 starts trained on the old built spectra, is no
+  better than T = 10. The oracle's numbers depend on the starts: they are upper bounds on the error the recurrence can
+  reach, and lower bounds on the room.
+- **Answer:** depth helps the oracle about 3 times at the median (T = 20), but cuts failures only from 32 to 28 of 60.
+  Below κ = 1e2 the target asks for float32 precision on the spectra where s_1024 attains it, and even the per-spectrum
+  oracle at T = 20 stays about 2 times above it on about half of them. Beating s_1024 on every spectrum there is
+  therefore not a matter of depth. What remains is a better fit (more starts, the table as a start), or a target that
+  allows a small factor above the float32 floor where s_1024 sits on it (a decision for the head and Oleg, not a
+  result).
+
+### Next tests: capacity or local minimum (hypotheses written 17 November, before any run)
+
+**Local, `table_reach.py`:** WK's 64-wide network, from WK's weights, optimized in float64 by full-batch L-BFGS on the
+table's objective at λmax = 0.5. It is scored on fresh training spectra (the report pool, seed 33), not the fitted ones,
+per κ band, against the same seed's single-family table.
+- **Head's:**
+  1. Within 1.3 times of the table's error at every κ from 3e2 to 1e5. Then capacity is enough, the gap is
+     optimization, and the fix is distillation or float64 training.
+  2. If it stalls above 2 times from WK's weights: rerun from a start first regressed onto the table's coefficients.
+     Within 1.3 times from there means a local minimum (same fix, distillation); still above 2 times means capacity
+     (stage 3's table plus correction, or a wider network).
+  3. Below κ = 3e2 the network stays furthest from the table (the oracle check's precision loss was largest at small
+     κ, 7.2 times at 1e2 in distribution).
+- **Code's:**
+  - R1 (on 1): between the two, 1.3 to 2 times the table at κ = 1e3 to 1e5. Width 16 to 64 already halved the error
+    (W / B 0.48), so capacity still matters at 64; but the float64 smoke test shows L-BFGS keeps moving the network
+    where float32 stalled, so part of the gap is optimization.
+  - R2 (on 3): agree.
+
+**table_reach, first run (17 November 02:20; `table_reach_s<seed>_wk_k64.json` and `.log`): could not test the
+hypotheses.** It used the default pool, 64 values of κ × 32 spectra.
+- Training objective (mean log squared relative error over the 2,048 fit spectra), 10 rounds of 50 L-BFGS iterations:
+  - seed 8000: from WK's −13.22 to −13.93, against −14.28 for its family's table (68% of the gap closed);
+  - seed 8100: from −13.63 to −14.30, against −15.48 (36% closed);
+  - still falling at round 10 for both.
+- On the fresh report pool, optimized / WK per band was 0.87, 1.16, 1.06, 1.04, 1.01 (seed 8000) and 0.93, 1.13, 1.05,
+  1.02, 1.01 (seed 8100), from below 1e2 to 1e5 to 1e6: no gain.
+- Why: the network reads only κ (λmax is 0.5 throughout), so the pool gave it 64 distinct inputs. It fitted those 64
+  points and did not improve between them. The objective's progress measured that fit, not the network's reach.
+
+**table_reach from WK's weights (17 November 02:40; `table_reach_s<seed>_wk.json` and `.log`).** `--n_kappa 2048
+--per_kappa 1` (every spectrum at its own κ, same cost), 20 rounds of 50 iterations.
+- Training objective: seed 8000 from −12.87 to −13.42 (table −13.90; 53% of the gap closed), seed 8100 from −13.58 to
+  −14.08 (table −15.23; 30%). Both still falling, but slowly (seed 8100: −13.96 at round 10, −14.08 at round 19).
+- Report pool (fresh), per band:
+
+| κ band | spectra | seed 8100: optimized / table | WK / table | optimized / WK | seed 8000: optimized / table | WK / table | optimized / WK |
+|---|---|---|---|---|---|---|---|
+| below 1e2 | 72 | 2.21 | 3.05 | 0.69 | 3.65 | 5.63 | 0.64 |
+| 1e2 to 1e3 | 45 | 2.15 | 2.86 | 0.75 | 1.50 | 1.80 | 0.81 |
+| 1e3 to 1e4 | 48 | 1.72 | 1.90 | 1.00 | 1.13 | 1.04 | 1.05 |
+| 1e4 to 1e5 | 36 | 1.66 | 1.56 | 1.01 | 1.37 | 1.27 | 1.04 |
+| 1e5 to 1e6 | 55 | 1.52 | 1.54 | 0.97 | 1.03 | 1.05 | 0.97 |
+
+- Seed 8100 is the informative seed: seed 8000's own family table is weak from κ ≈ 3e2 up (WK s8000 / table 1.04 to
+  1.27 there), so "near the table" means little for it.
+- The optimization helps only below κ = 1e3 (0.64 to 0.81 against WK). From 1e3 up it does not move the network at all
+  (0.97 to 1.05), and seed 8100 stays 1.5 to 1.7 times above its table.
+- **Head's 1 (within 1.3 times from 3e2 to 1e5): fails** (seed 8100: 2.15, 1.72, 1.66). **Head's 3 (furthest below
+  3e2): holds.** **R1 (1.3 to 2 times at 1e3 to 1e5): holds for seed 8100.**
+- Following the head's 2, the regressed start runs next (`--start regress`, same pool and rounds).
+
+**Regressed start (head's hypothesis 2; 17 November 03:00).** Tools: `table_reach.py --start regress` (end to end,
+`table_reach_s<seed>_regress.json`), `table_reach_coeffs.py` (the regression alone, relative coefficient error,
+`table_reach_coeffs_s<seed>.json`), `table_knots.py` (WK's pieces and what K kinks can carry, `table_knots.json`).
+
+The regression alone (least squares onto the family table's coefficients, 20 rounds of 50 L-BFGS iterations, from WK's
+weights). Report pool, per band, relative coefficient error ‖C − C_table‖ / ‖C_table‖ (median) and error of log A /
+table:
+
+| κ band | seed 8100: WK coefficients | regressed | error: regressed / table (WK / table) | seed 8000: WK | regressed | error: regressed / table (WK / table) |
+|---|---|---|---|---|---|---|
+| below 1e2 | 6.1e-4 | 6.0e-3 | 574 (3.05) | 3.3e-4 | 4.3e-3 | 699 (5.63) |
+| 1e2 to 1e3 | 8.4e-4 | 7.2e-3 | 172 (2.86) | 1.2e-3 | 4.0e-3 | 386 (1.80) |
+| 1e3 to 1e4 | 7.6e-3 | 7.3e-3 | 30 (1.90) | 1.0e-2 | 4.9e-3 | 34 (1.04) |
+| 1e4 to 1e5 | 1.4e-2 | 7.4e-3 | 17 (1.56) | 1.1e-2 | 3.8e-3 | 1297 (1.27) |
+| 1e5 to 1e6 | 1.8e-2 | 8.4e-3 | 3.5e5 (1.54) | 9.4e-3 | 3.1e-3 | 33 (1.05) |
+
+- The regression gets every band to 0.3 to 0.8% of the table's coefficients, which is worse than WK below κ = 1e3 and
+  2 to 3 times better above. The error of log A then becomes 17 to 3.5e5 times the table's. Coefficient precision of
+  0.5% in this uniform norm is far from enough: the error is very sensitive to some directions in coefficient space
+  (0.1% costs 2 to 5 times, oracle check), and least squares does not weight them.
+- End to end from that start (seed 8100, 20 rounds): 13.2, 5.9, 3.0, 1.6, 1.3 times the table per band; training
+  objective −12.41, against −14.08 from WK's weights. Worse than WK below 1e4.
+- So the regressed start is a worse start than WK's, and the test as designed cannot separate a local minimum from a
+  capacity limit. Read literally, the head's rule 2 ("still above 2 times means capacity") would say capacity. The next
+  check shows that reading is wrong.
+
+**What separates them: the network's pieces along κ.** At λmax = 0.5 the interval input depends on log κ alone, so
+each step's network (Linear, ReLU, Linear) is a continuous piecewise-linear function of log κ with at most one kink per
+hidden unit. Conversely, any such function with K kinks is exactly a network with K units.
+- **WK's pieces:** per step, the hidden units with a kink inside log10 κ ∈ [0.3, 6]: seed 8000 9, 7, 11, 4, 2, 4, 6, 3,
+  7, 9; seed 8100 9, 3, 8, 11, 9, 7, 5, 4, 5, 4. Only 4 to 22 of the 64 units are active anywhere along that line. WK's
+  coefficient map has 1 to 2 pieces per decade.
+- **What K kinks can carry:** the family table resampled at K evenly spaced knots, linear in between (the knot values
+  are the table's, not refitted, so these are upper bounds), / full table, per band from below 1e2 to 1e5 to 1e6:
+
+| K (per decade) | seed 8100 | seed 8000 |
+|---|---|---|
+| 8 (1.1) | 35, 12.6, 5.9, 1.7, 1.2 | 98, 70, 7.5, 4.4, 3.2 |
+| 16 (2.5) | 9.7, 5.2, 3.2, 2.1, 0.97 | 12.5, 5.7, 1.5, 1.2, 8.8 |
+| 32 (5.1) | 4.6, 1.8, 1.9, 1.1, 1.1 | 7.3, 2.4, 0.92, 1.08, 1.7 |
+| 64 (10.3) | 1.94, 1.12, 1.02, 0.98, 1.11 | 1.77, 1.70, 1.24, 1.00, 1.49 |
+
+- **Verdict: the network can represent the table but cannot reach it.** 64 units with their kinks spread over the range
+  carry seed 8100's table within 1.12 times from κ = 1e2 up (1.94 below, an upper bound). WK uses 2 to 11 kinks per step,
+  about what 8 to 16 knots give, and its error against the table (3.05, 2.86, 1.90, 1.56, 1.54) is of that size.
+- Units inactive over the whole κ range (42 to 60 of 64 per step) get no gradient from spectra in that range.
+  - Units active over the whole range (active minus kinked: 2 to 14 per step) do get gradient and could in principle move
+    a kink inside (head's note).
+  - In practice no optimizer started from WK's weights has added pieces: they move the few kinks there are. This fits every result so far: FT × 0.98, FTX × 0.88 to
+  0.95, table_reach nothing from κ = 1e3 up, the regression no better.
+- **Implication for distillation against stage 3:** distillation into WK's weights cannot work. A fresh 64-unit network
+  with its kinks spread over log κ (about 10 per decade) should come within about 1.1 times of the table from 1e2 up,
+  but such a network is in effect a learnable table. Stage 3 with the table as base is the shorter path; distillation
+  would only buy "the method is a network" (Q24). W256 will show whether a wider network trained as WK keeps more units
+  alive (`table_knots.py` can count its pieces once it is copied back).
+- Seed 8000's regressed run is still running; it cannot change this verdict (its family table is the weak one).
+
+**Cluster, two arms (existing code, no change), launched by Thomas on 17 November about 00:00: jobs 1107896 and
+1107897 (W256, seeds 8000 and 8100), 1107898 and 1107899 (FT64L, seeds 8000 and 8100).** Their code (`step2k.sbatch`,
+`train_logm_step2k.py`, `train_logm_step2r.py`, `step2ft.sbatch`, `train_logm_step2ft.py` and their imports) is frozen
+until they are copied back.
+- **W256:** WK's configuration at width 256 (`step2k.sbatch`, HID_DIM=256), seeds 8000 and 8100, 1300 epochs (about 4
+  to 6 hours). It tests capacity directly.
+  - Code's hypotheses: both seeds usable; W256 / WK 0.6 to 0.8 on built spectra at κ = 1e3 to 1e4 and on T94 at
+    κ ≤ 1e4; still 1.5 times or more from the table.
+- **FT64L:** float64 L-BFGS on WK's own training loss (`step2ft.sbatch`, FT_DTYPE=double, exact scaling).
+  - The Adam phase is made inert (10 epochs at learning rate 1e-8), so the L-BFGS model starts from WK.
+  - Then 20 rounds of 50 iterations on 20,000 training spectra, seeds 8000 and 8100, about 3 hours.
+  - It tests whether tonight's L-BFGS stall was the float32 limit.
+  - Smoke test (local, 2,000 spectra, 3 rounds of 10): the sample loss fell every round (−5.225, −5.245, −5.283),
+    where float32 stopped after one.
+  - Code's hypotheses: the loss keeps falling over the 20 rounds; held-out gain 0.05 to 0.15 digits (error × 0.85 to
+    0.95); usable. A much larger gain would make float64 training the fix.
+
+**Copy back (when the four jobs are done; FT64L first, about 3 hours, W256 about 4 to 6), on the cluster.** First check
+that `squeue -u revol-24` no longer lists the jobs to copy: FT64L writes `plateau.json` before its L-BFGS phase, so a
+copy taken while it runs would miss the L-BFGS model. The script can run twice (FT64L as soon as it ends, then again for
+W256); each run copies everything finished.
+
+```bash
+cd ~/autospec_project/AutoSpec_2.0_log_function
+OUT=~/autospec_project/step2w_copy; rm -rf $OUT; mkdir -p $OUT/s2ft_FT64L $OUT/s2k_W256
+for S in 8000 8100; do
+  D=$(find checkpoints/randnla/logm_step2/finetune -path "*_seed_$S/*" -path "*/eps_0_dtype_double*" -name plateau.json -printf '%h\n' | head -1)
+  if [ -z "$D" ]; then echo "missing: FT64L seed $S"; else
+    STEM=step2ft_FT64L_seed_$S
+    cp $D/stdout.log $OUT/s2ft_FT64L/${STEM}_stdout.log
+    cp $D/plateau.json $OUT/s2ft_FT64L/${STEM}_plateau.json
+    cp $D/plateau_model.pth $OUT/s2ft_FT64L/${STEM}_plateau_model.pth
+    echo "${STEM}_plateau_model.pth $D/plateau_model.pth" >> $OUT/s2ft_FT64L/index.txt
+    [ -f $D/lbfgs_model.pth ] && cp $D/lbfgs_model.pth $OUT/s2ft_FT64L/${STEM}_lbfgs_model.pth
+  fi
+  D=$(find checkpoints/randnla/logm_step2/quadratic_T10_exact_input_log/relu_mlp_norm_hid_hid_256 -path "*/real_0.5_in_interval_kmatch/*" -path "*/seed_$S/*" -name plateau_model.pth -printf '%h\n' | head -1)
+  if [ -z "$D" ]; then echo "missing: W256 seed $S"; else
+    STEM=step2k_W256_seed_$S
+    cp $D/plateau_model.pth $OUT/s2k_W256/${STEM}_plateau_model.pth
+    cp $D/stdout.log $OUT/s2k_W256/${STEM}_stdout.log
+    echo "${STEM}_plateau_model.pth $D/plateau_model.pth" >> $OUT/s2k_W256/index.txt
+  fi
+done
+find $OUT -name '*.pth' | wc -l
+grep -h "^Plateau\|^L-BFGS: " $OUT/*/*_stdout.log
+```
+
+Expected: `6` (FT64L: 2 plateau and 2 L-BFGS models; W256: 2 plateau models). Then, locally:
+
+```powershell
+scp -r "revol-24@gpu-gw.enst.fr:~/autospec_project/step2w_copy/*" job_summary/2026-11-17/
+```
+
+Evaluation: `ft_eval.py` (arms FT, FTX, FT64L, W256; a missing arm is skipped).
+
+**From the training logs (copied back 17 November, 07:20; `job_summary/2026-11-17/s2ft_FT64L`, `s2k_W256`).** Digits over
+s_1024 on the trainer's held-out set (squared error, so the error ratio is 10^(−Δ/2)):
+
+| run | start | kept model | Δ digits | error ratio | usable |
+|---|---|---|---|---|---|
+| FT64L s8000 | 2.193 (WK, exact scaling) | L-BFGS round 0: 2.202 | +0.009 | 0.99 | yes |
+| FT64L s8100 | 2.839 | L-BFGS round 15: 2.888 | +0.049 | 0.95 | yes |
+| W256 s8000 | WK s8000: 2.122 | plateau median: 2.731 | +0.609 | 0.50 | yes, no collapse |
+| W256 s8100 | WK s8100: 2.773 | plateau median: 3.061 | +0.288 | 0.72 | yes, no collapse |
+
+- **FT64L:** in float64 the L-BFGS sample loss keeps falling over the 20 rounds (seed 8000 −4.27 to −4.65, seed 8100
+  −5.49 to −5.94; float32 stalled after one round), but the held-out digits do not follow: seed 8000's best round is the
+  first, and seed 8100 gains 0.05 digits. Code's hypotheses: the loss keeps falling, **holds**; held-out gain 0.05 to
+  0.15 digits, **fails** (0.009 and 0.049); usable, **holds**. So the float32 stall was a precision effect, but removing
+  it does not make WK more precise: float64 training is not the fix. This fits the kink count: the optimizer can only
+  move the few kinks the network has.
+- **W256:** both seeds usable, W256 / WK 0.50 and 0.72 on the held-out set (Code's 0.6 to 0.8: about right). Kinks
+  inside log10 κ ∈ [0.3, 6] per step (`table_knots.py --pieces_of`): seed 8000 25, 20, 18, 18, 8, 12, 13, 10, 10, 7;
+  seed 8100 24, 27, 15, 6, 12, 8, 15, 10, 6, 4 (WK: 2 to 11). Units active in the range: 16 to 90 of 256. Four times the
+  units give about twice the kinks; most units still never switch on along κ.
+- Full evaluation against the table (realistic matrices, built set, in distribution): `ft_eval.py`, after the built
+  refit.
+
+**Next cluster arms, launched by Thomas on 17 November about 07:45 (laptop clock; existing code, `step2k.sbatch`, no
+change; hypotheses written before the launch).** `step2k.sbatch`, `train_logm_step2k.py`, `train_logm_step2r.py` and
+their imports are frozen until these four are copied back. Does width keep paying, and is W256's gain robust across seeds? This matters if a table may not be part of the
+method (Q24): then the method needs a network that is precise along κ.
+- **W256, seeds 8200 and 8300**, paired with WK's own seeds 8200 and 8300 (held-out 2.12 and 3.02;
+  `job_summary/2026-11-16/s2s_WKs`).
+  - Hypotheses: both usable; W256 / WK of the same seed 0.5 to 0.8 on the held-out set, as seeds 8000 and 8100;
+    W256's spread across the four seeds smaller than WK's (2 to 3.5 times).
+- **W1024, seeds 8000 and 8100.**
+  - Hypotheses: both usable. Four times the units gave about twice the kinks (WK to W256), so again 1.5 to 2 times
+    W256's kinks, and W1024 / W256 0.7 to 0.9 on the held-out set. Still 1.5 times or more above the table on built
+    spectra at κ = 1e3 to 1e4.
+  - If W1024 / W256 is near 1, width has stopped paying, and a precise network needs its units spread along log κ (an
+    initialization or a fixed basis), not more of them.
+  - Added at the head's request after the launch, before any result:
+    - **Learning-rate caveat.** W1024 keeps learning rate 5e-4 (`STEP2_LR` unset, `train_logm_step2k.sh`'s default),
+      so it is a pure width test, as W256 was. With Adam in the standard parametrization the output can move up to about
+      width times faster per step, and 1024 is 16 times WK's width. If W1024 collapses or misses the take-off line, that
+      reads as the learning rate, not as a width verdict; the rerun is `STEP2_LR=0.000125`.
+    - **Kinks** (`table_knots.py --pieces_of`): about 1.5 to 2 times W256's per step (roughly 10 to 50), with the
+      share of active units staying low.
+- Launch, on the cluster (no `git pull` needed; the code W256 ran with):
+
+```bash
+cd ~/autospec_project/AutoSpec_2.0_log_function
+for S in 8200 8300; do sbatch --time=24:00:00 --partition=3090,P100 --export=ALL,STEP2_SEED=$S,HID_DIM=256,KAPPA_MATCH=1 phase1_logm/slurm/step2k.sbatch; done
+for S in 8000 8100; do sbatch --time=24:00:00 --partition=3090,P100 --export=ALL,STEP2_SEED=$S,HID_DIM=1024,KAPPA_MATCH=1 phase1_logm/slurm/step2k.sbatch; done
+```
+
+- Copy back (when `squeue -u revol-24` no longer lists them), on the cluster, then `scp` as before into
+  `job_summary/2026-11-17/`:
+
+```bash
+cd ~/autospec_project/AutoSpec_2.0_log_function
+OUT=~/autospec_project/step2w2_copy; rm -rf $OUT
+for ARM in "W256s 256 8200 8300" "W1024 1024 8000 8100"; do
+  set -- $ARM; mkdir -p $OUT/s2k_$1
+  for S in $3 $4; do
+    D=$(find checkpoints/randnla/logm_step2/quadratic_T10_exact_input_log/relu_mlp_norm_hid_hid_$2 -path "*/real_0.5_in_interval_kmatch/*" -path "*/seed_$S/*" -name plateau_model.pth -printf '%h\n' | head -1)
+    [ -z "$D" ] && { echo "missing: $1 seed $S"; continue; }
+    STEM=step2k_$1_seed_$S
+    cp $D/plateau_model.pth $OUT/s2k_$1/${STEM}_plateau_model.pth
+    cp $D/stdout.log $OUT/s2k_$1/${STEM}_stdout.log
+    echo "${STEM}_plateau_model.pth $D/plateau_model.pth" >> $OUT/s2k_$1/index.txt
+  done
+done
+find $OUT -name '*.pth' | wc -l
+grep -h "^Plateau" $OUT/*/*_stdout.log
+```
+
+  Expected `4`. Locally: `scp -r "revol-24@gpu-gw.enst.fr:~/autospec_project/step2w2_copy/*" job_summary/2026-11-17/`.
+
+**From the training logs (copied back 17 November, about 12:50; `job_summary/2026-11-17/s2k_W256s`, `s2k_W1024`).** All
+four usable: no collapse in the plateau, take-off line passed. Digits over s_1024 on the trainer's held-out set (it
+depends on the seed, so compare within a seed):
+
+| run | same seed's WK | same seed's W256 | run | error / WK | error / W256 |
+|---|---|---|---|---|---|
+| W256 s8200 | 2.121 | | 2.376 | 0.75 | |
+| W256 s8300 | 3.024 | | 2.929 | 1.12 | |
+| W1024 s8000 | 2.122 | 2.731 | 2.213 | 0.90 | 1.82 |
+| W1024 s8100 | 2.773 | 3.061 | 2.551 | 1.29 | 1.80 |
+
+- **W256, four seeds:** W256 / WK 0.50, 0.72, 0.75, 1.12. Hypothesis "0.5 to 0.8 on both new seeds" holds for 8200,
+  fails for 8300 (WK s8300 is WK's best seed).
+- **W1024:** about 1.8 times worse than W256 on both seeds, level with WK. Hypothesis "W1024 / W256 0.7 to 0.9"
+  **fails**. Not a collapse and not overfitting: the training loss is also worse (mean over the last epoch: W1024 −3.62 and
+  −4.96 against W256's −4.99 and −6.00). Along training (held-out digits): W1024 is level with W256 when the cool-down
+  starts (epoch 1061: 1.97 against 1.96 for seed 8000; 2.23 against 2.60 for seed 8100) and then gains much less (0.25
+  and 0.31 digits against 0.78 and 0.46). Its plateau is quiet (standard deviation 0.014 to 0.029 digits against 0.04
+  to 0.05), so it is not the end-of-training noise a too large step would give; the kink count (below) tells whether
+  the large early steps killed units.
+
+**Evaluation (`width_eval.py`), hypotheses written before it runs.** Same sets as `ft_eval.py`; WK of every seed is
+run by the same code, so each ratio is paired.
+- The training-log ranking carries over: W1024 / W256 of the same seed 1.3 to 2 on realistic matrices at κ ≤ 1e4 and
+  on the built set from κ = 1e3 up.
+- W256 s8200 / WK s8200 0.6 to 0.9 and W256 s8300 / WK s8300 0.8 to 1.3 on realistic matrices at κ ≤ 1e4; the spread
+  of W256's four seeds there smaller than WK's (the trainer's held-out sets differ by seed, so the realistic sets
+  judge the spread).
+- Every network 2 times or more above the table on realistic matrices at κ ≤ 1e4; no divergence.
+- Kinks: W1024 fewer than the 10 to 50 per step predicted above if the early steps killed units; units active along κ
+  a smaller share than W256's (16 to 90 of 256).
+
+**Kinks (`table_knots.py --pieces_of ... --seeds`, 17 November 13:10; `job_summary/2026-11-16/plan_b/table_knots_*.json`).**
+Kinks inside log10 κ ∈ [0.3, 6], summed over the 10 steps, with the held-out digits of the training log:
+
+| seed | WK (64) | W256 | W1024 |
+|---|---|---|---|
+| 8000 | 62 (2.12) | 141 (2.73) | 182 (2.21) |
+| 8100 | 65 (2.77) | 127 (3.06) | 262 (2.55) |
+| 8200 | 59 (2.12) | 114 (2.38) | |
+| 8300 | 63 (3.02) | 151 (2.93) | |
+
+- W1024 per step: seed 8000 27, 23, 48, 15, 17, 10, 6, 11, 12, 13; seed 8100 97, 9, 6, 42, 14, 20, 19, 17, 23, 15.
+  Units active in the range: 11 to 79 and 11 to 342 of 1024 (median over steps about 35, against W256's 17 to 23 of
+  256 and WK's 11 to 13 of 64).
+- The prediction (1.5 to 2 times W256's kinks, roughly 10 to 50 per step) holds: 1.3 and 2.1 times. The early steps
+  did not kill W1024's units, so "fewer pieces" does not explain its worse error (refuted).
+- **Within a seed the kink count does not predict the error:** W1024 has the most kinks and is 1.8 times worse than
+  W256; W256 s8300 has 2.4 times WK s8300's kinks and is 1.12 times worse. WK has about 60 kinks at every seed. W1024 averages 18 and 26 kinks per
+  step; the table resampled at 16 and 32 evenly spaced knots loses 1.0 to 5.2 and 1.1 to 1.9 times from κ = 1e2 up
+  (seed 8100's family), and a network may place its kinks where they are needed. So W1024 has the pieces to come within
+  about 2 times of the table; where the kinks sit and how precisely the slopes are set matter more than their number.
+  The capacity verdict (WK cannot add pieces from its weights) stands; "more units give a more precise network" does
+  not.
+
+**Evaluation (`width_eval.py`, 17 November 14:00; tables in `job_summary/2026-11-17/width_eval.md`, rows W1024 and
+W256x4 appended to `methods_by_kappa.csv`).** WK of all four seeds rerun by the same code; WK s8000 and s8100 match
+stage 1's errors (median ratio 1.000, range 0.991 to 1.006).
+
+Realistic matrices at κ ≤ 1e4, median per-matrix ratio (T94 / held-out):
+
+| seed | W256 / WK | W1024 / WK | W1024 / W256 | WK / table | W256 / table | W1024 / table |
+|---|---|---|---|---|---|---|
+| 8000 | 0.73 / 0.66 | 1.44 / 1.09 | 1.79 / 1.98 | 6.1 / 11.9 | 6.9 / 5.8 | 16.1 / 17.8 |
+| 8100 | 0.71 / 0.60 | 0.93 / 0.98 | 1.80 / 1.72 | 4.1 / 3.7 | 3.5 / 3.2 | 4.0 / 3.6 |
+| 8200 | 0.77 / 0.75 | | | 9.3 / 14.5 | 9.9 / 8.2 | |
+| 8300 | 1.13 / 1.10 | | | 3.3 / 3.0 | 4.0 / 5.9 | |
+
+- No divergence: 0 of 38 for each of the 10 models.
+- The gap to the table sits at small κ. Per κ on T94, the best network (W256 s8100) / table is 14.3, 3.5, 1.8, 1.1,
+  1.2 at κ = 1e2 to 1e6 (held-out 23.4, 3.2, 1.7, 1.3, 1.2). Every model is 4.6 to 64 times above the table at
+  κ = 1e2.
+- W1024 s8100 is the best model at κ = 1e2 (/ table 4.6 and 7.9; / WK 0.37 and 0.27), and W1024 s8000 the worst (42.6
+  and 63.8). Neither is consistent across seeds.
+- Chebyshev-PS products to match (median over seeds, T94): WK 10, 16, 20, 25, 27; W256 10, 16, 21, 27, 29; W1024 10,
+  15, 20, 26, 30 (table 12, 19, 24, 30, 37).
+
+Built set (10,240 spectra), median over seeds of the band medians, / table; worse than s_1024 per seed:
+
+| κ band | WK (4 seeds) | W256 (4 seeds) | W1024 (2 seeds) | worse: WK | W256 | W1024 | table |
+|---|---|---|---|---|---|---|---|
+| below 1e2 | 3.67 | 2.84 | 6.63 | 98 to 100% | 100% | 96 to 100% | 91.6% |
+| 1e2 to 3e2 | 3.00 | 2.04 | 3.71 | 33 to 36% | 26 to 32% | 29 to 41% | 17.8% |
+| 3e2 to 1e3 | 3.93 | 2.13 | 5.01 | 0.3 to 0.7% | 0.1 to 0.3% | 0.1 to 1.5% | 0 |
+| 1e3 to 1e4 | 2.78 | 1.64 | 2.90 | 0 | 0 | 0 | 0 |
+| 1e4 to 3e4 | 2.74 | 1.82 | 2.47 | 0 | 0 | 0 | 0 |
+| 3e4 to 1e5 | 2.17 | 1.58 | 1.90 | 0 | 0 | 0 | 0 |
+| above 1e5 | 2.29 | 1.77 | 1.96 | 0 | 0 | 0 | 0 |
+
+- Per seed from κ = 1e3 up, W256 / WK: 0.44 to 0.57 (8000), 0.60 to 0.84 (8100), 0.73 to 0.77 (8200), 1.05 to 1.38
+  (8300). The best seeds are near the table there: WK s8300 1.11 to 1.68, W256 s8100 0.95 to 1.34.
+- W1024 / W256 from κ = 1e3 up: 1.15 to 2.02 (8000, falling with κ), 1.69 to 1.85 (8100). In distribution, W1024 /
+  W256 1.14 to 2.37 per band.
+
+**Hypotheses.**
+- W1024 / W256 1.3 to 2 on realistic matrices at κ ≤ 1e4 and on built spectra from κ = 1e3 up: **holds** on realistic
+  matrices (1.72 to 1.98) and for seed 8100 on built spectra (1.69 to 1.85). For seed 8000 it holds only up to κ = 3e4
+  (1.50 to 2.02); above, 1.15 and 1.26.
+- W256 s8200 / WK 0.6 to 0.9 (0.77, 0.75) and W256 s8300 / WK 0.8 to 1.3 (1.13, 1.10): **hold**.
+- W256's spread over seeds smaller than WK's: **not supported**. Max / min of the seeds' ratio to the table at κ ≤ 1e4:
+  2.82 against 2.82 on T94, 2.60 against 4.80 held-out (W1024: 4.01, 4.95).
+- Every network 2 times or more above the table at κ ≤ 1e4, no divergence: **holds** (3.0 to 17.8 over the 10 models; 0 of 38).
+- Kinks: see above (more kinks, not fewer).
+
+**Reading.**
+- Width 256 helps on three of four seeds (0.6 to 0.8 of WK on realistic matrices) and not on the fourth (1.1, against
+  WK's best seed). Over four seeds W256 / WK is 0.75 (T94) and 0.71 (held-out) at κ ≤ 1e4.
+- Width 1024 with WK's learning rate is 1.7 to 2 times worse than W256 and level with WK, with more kinks and a worse
+  training loss: it is under-optimized, not short of pieces. The head's rerun (`STEP2_LR=0.000125`) tests whether the
+  learning rate is the cause. It was written for a collapse or a missed take-off, neither of which happened; it still
+  applies, since a too large step for this width is the simplest explanation of a worse training loss. It matters only
+  if Q24 rules out the table.
+- The network–table gap is at κ = 1e2 to 1e3. From κ = 1e4 up the best seeds come within 1.1 to 1.8 times of the table
+  on realistic matrices, and W256 s8100 within 0.95 to 1.34 times from 1e3 up on built spectra. At κ = 1e2 every network is 4.6 to
+  64 times above it. Which seed is good also changes with κ. A network-only method would have to fix the small-κ end
+  first; the table already does.
+- The table remains Plan B's method and stage 3's base.
+
+## Network arms: spread initialisation and two hidden layers
+
+Task `sessions/tasks/2026-11-17_network_arms.md` (head, 17 November evening, approved by Thomas). Can a network carry
+the table's precision? The capacity check found that WK's units are mostly never on along κ; width added kinks without
+precision (W1024). Arm S places the switch points; arm D adds a hidden layer (Oleg's suggestion). These matter if Q24
+rules out the table, and because the method should stay a network as far as possible.
+
+### Design (17 November, before any run)
+
+**Code (all new files; step2k's trainers, job script and imports untouched, T105 runs on them):**
+- `src/model/logm_planb.py`: the table reader `CoeffTable` (identical to `coeff_table.Table`: max difference 0), the
+  spread first layer, the output layer equal to a broken line, arm D's block and backbone.
+- `phase1_logm/plan_b/table.json` (copy of `job_summary/2026-11-16/plan_b/table.json`, so the cluster has it) and
+  `phase1_logm/plan_b/spread_knots.json` (the knots).
+- `src/build_logm_spread_init.py` (S-table's start), `src/train_logm_step2n.py` (S-random, D; imports
+  `train_logm_step2k.py` and replaces its model and run name), `phase1_logm/slurm/step2n.sbatch` (every arm),
+  `phase1_logm/tools/step2/spread_check.py` (the family, the knots and the reproduction).
+
+**Input and scale (arm S).** A rescaled with its true λmax (`scale_eps 0`), the interval input. Each unit's first-layer
+weights are +σ/(5 ln 10) on the five λmax entries, −σ/(5 ln 10) on the five λmin entries, 0 on the constant, bias
+−σ kⱼ: the pre-activation is σ (log10 κ − kⱼ) whatever the scale, on above the knot. σ = 1 per decade, the slope scale
+of the default initialisation along log10 κ.
+
+**Knots: 64, chosen on the choice pool, not evenly spaced.** Evenly spaced knots (10.3 per decade) lose 7.6 times below
+κ = 28 and 5.0 below 1e2 against the chosen table on the choice pool (seed 8100's family; 1.21 from 1e2 to 1e3, 1.02
+to 1.07 above). So the 64 knots are table rows kept by backward elimination: from all 123 rows, remove one at a time
+the interior row whose removal raises the summed log squared error least, on the choice pool's 128 shapes at 16 κ
+each (log10 κ uniform in [0.1, 6.2]), end rows kept. Per decade from log10 κ = 0.1: 13, 15, 15, 10, 5, 5, 1 (spacing
+0.05 to 0.55 decades). On the fresh report pool, / chosen table: 2.44 below κ = 28, 1.48 below 1e2, 1.00, 1.00, 0.95,
+1.00 per decade from 1e2 (even knots: 6.04, 4.11, 1.12, 1.02, 0.98, 1.11). Unit 0 (k = 0.1) is on over the whole range
+and carries the linear term; the unit at k = 6.2 is on only above the range and makes the line constant there (the
+table's clamp); the output bias is the value at 0.1, the constant below. S-random uses the same layer.
+
+**Family (S-table): seed 8100's throughout.** The chosen table switches family at κ = 28 and a network is continuous,
+so one family. On the choice pool, / chosen table (below 28, below 1e2, then per decade from 1e2): family 8000 1.00,
+1.00, 2.44, 4.38, 2.17, 2.03; family 8100 2.25, 1.15, 1.00, 1.00, 1.00, 1.00. So 8100: its cost is below κ = 28
+only.
+
+**S-table's start** (`build_logm_spread_init.py`): the broken line through seed 8100's table at the 64 knots, exactly
+(float64: max |network − broken line| 1.3e-13 over κ = 1 to 10^6.5; float32 network / its table on the report pool:
+median 1.0000, 0.95 to 1.14 per spectrum, coefficients within 4e-7 relative). Every weight is set, so the start does
+not depend on the seed. On the trainer's held-out set (exact scaling, seed 8000's draw) the start scores 3.29 digits
+over s_1024 (WK s8000 2.12 with its own scaling).
+
+**Training.**
+- **S-table:** `train_logm_step2ft.py` unchanged, from that start, in FTX's regime: exact scaling, 400 epochs,
+  batches of 2,000, warm-up to 1e-5 over 20 epochs then cosine to 1e-7, no weight decay, L-BFGS 10 × 50 on 20,000
+  spectra. Seeds 8000 and 8100 share the start; the seed picks WK's training spectra of that seed (WK's cache on the
+  cluster) and the batch order. Pair: FTX of the same seed (same regime, from WK's weights).
+- **S-random:** `train_logm_step2n.py --spread`: WK's recipe (κ-matched mix, lr 5e-4, 1300 epochs, batches of 500,
+  weight decay 0.01) with exact scaling. The output layer is WK's starting one for that seed, and the spread layer
+  draws nothing, so the training spectra and batch order are WK's of that seed.
+- **D:** `train_logm_step2n.py --hid2 64 --hid_dim 64`: WK's configuration and recipe (usual scaling ε = 0.5). Widths
+  64 and 64: 5,773 parameters per step, against WK's 1,613 and W256's 6,413 (0.9 times W256, so D against W256 is
+  depth against width at about equal size). Learning rate 5e-4, as WK: with Adam a step changes a unit's input by up to
+  about fan-in times the learning rate, D's largest fan-in is 64 (WK's), W256 trained well at 256 and W1024 did not at
+  1024; so W1024's problem does not apply, whatever T105 finds.
+- **Control WK0 (proposed, optional): WK's recipe with exact scaling and the usual random first layer**, 2 seeds. S-random
+  changes two things at once (spread layer, exact scaling); exact scaling alone moved WK s8100 to 0.47 to 0.59 in FTX.
+  WK0 separates them. Same trainer (no `--spread`), its own spectra cache; `step2k.sbatch` cannot run it, because its
+  run tag has no ε and its first command deletes WK's spectra cache, which S-table needs.
+
+**Smoke tests (local, 17 November):** S-random and D, one epoch each (seed 8000; starting held-out −9.0 and −6.2 digits,
+WK's −11.2); S-table, build plus one fine-tuning epoch ("Initial evaluation" 3.29, epoch 0 3.28; the L-BFGS phase was
+smoke-tested with FT).
+
+### Hypotheses (before any run)
+
+**The head's** (brief): 1. S-table within 1.3 times of the table at realistic κ ≤ 1e4 and on built spectra from κ = 1e2
+up (within 2 below 1e2), both seeds. 2. S-random uses most of its 64 units in the range (at least 3 times WK's 4 to 22
+active) and beats W256 (S-random / W256 below 0.8 at realistic κ ≤ 1e4), but stays 1.5 to 3 times above the table.
+3. D / W256 between 0.7 and 1.3 at realistic κ ≤ 1e4. 4. A network "carries the table" only if within 1.3 times of it at
+realistic κ ≤ 1e4 on both test families and both seeds.
+
+**Code's:**
+- C1. S-table keeps its start: trained / start 0.85 to 1.1 at realistic κ ≤ 1e4 and on built spectra from κ = 1e2 up,
+  0.7 to 1.0 below 1e2 (where the one-family start is weakest); L-BFGS adds under 0.03 digits (as FT). So S-table /
+  table 0.9 to 1.2 at realistic κ ≤ 1e4 (head's 1 holds there), but 1.3 to 2.5 on built spectra below 1e2 (head's "within
+  2" may fail, from the family).
+- C2. S-random: usable on both seeds; after training 25 to 50 kinks per step inside log10 κ ∈ [0.3, 6] (WK 6, W256 13)
+  and 40 to 64 of 64 units active there. S-random / WK of the same seed 0.4 to 0.8, / W256 0.7 to 1.1, / table 2 to 5 at
+  realistic κ ≤ 1e4: placement helps, the slopes stay imprecise under Adam at 5e-4. So head's 2 holds for the units, is
+  uncertain for "below 0.8 of W256".
+- C3. D: usable on both seeds; 15 to 60 breakpoints per step (activation-pattern changes along log κ); D / W256 0.8 to
+  1.5 at realistic κ ≤ 1e4.
+- C4. No divergence in any arm. Built, worse than s_1024 from 1e2 to 3e2: S-table 15 to 22%, S-random and D 25 to 35%.
+- C5 (if WK0 runs). WK0 / WK 0.5 to 0.9; S-random / WK0 0.6 to 1.0.
 
 ## Stage 3: the AutoSpec network with the shape (design only; build after stage 2)
 

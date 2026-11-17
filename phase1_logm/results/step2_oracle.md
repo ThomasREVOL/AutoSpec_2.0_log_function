@@ -130,26 +130,45 @@ errors of log A, float32 dense recurrence.
   ISS-NS cannot reach the oracle on one matrix (T94's shampoo_R at κ = 1e6) even with its largest configuration (140
   products); that matrix is left out of the median there.
 
-### Part 1 on built spectra: the gap to WK is smaller in distribution
+### Part 1 on built spectra: the gap to WK is as large in distribution (refitted 17 November)
 
-366 spectra of dimension 1000 (60 per band, 6 above 1e5), float32 diagonal recurrence as every arm on the built set:
+> **Refit, 17 November (Code).** Part 1 first fitted the built sample with one L-BFGS on the summed objective of 64
+> spectra (`oracle_coeffs.lbfgs_joint`). On the coefficient table (Plan B, `step2_plan_b.md`) that procedure stopped 4
+> to 5 times short of separate fits. All 366 spectra were refitted with one L-BFGS per spectrum (`oracle_depth.py
+> --sample all`: same starts, same 2000 Adam steps, then 1000 L-BFGS iterations per spectrum; 58 minutes).
+> - The refit is better on 364 of 366 spectra (refit / first fit per spectrum: median 0.27, from 0.01 to 2.66; the
+>   first fit was better by more than 1.2 times on 2).
+> - The table below is the refit. The first fit's records are kept in `job_summary/2026-11-15/oracle/oracle_built_joint.json`
+>   (report `oracle_joint.md`). Its band medians were 6.9e-5, 1.1e-4, 2.3e-4, 1.2e-3, 4.2e-3, 8.0e-3, 1.3e-2, with
+>   oracle / WK 0.28 to 0.44 and 93% / 12% worse than s_1024 below 1e2 / from 1e2 to 3e2.
+> - The 7 "built, oracle" rows of `methods_by_kappa.csv` are replaced by the refit's (the first fit's file:
+>   `methods_by_kappa_before_refit.csv`).
+> - The realistic-matrix oracle (T94, held-out) used one L-BFGS per matrix and stands, as does Part 3.
+> - The fits are still local: the L-BFGS gained a median of 0.02 to 0.07 digits per band over its last fifth (up to
+>   0.65), so these errors are upper bounds and the headroom lower bounds.
+
+366 spectra of dimension 1000 (60 per band, 6 above 1e5), float32 diagonal recurrence as every arm on the built set
+(refit; first fit's numbers in the box above):
 
 | κ band | oracle | WK | method 1 | oracle / WK | oracle / method 1 | Chebyshev / ISS-NS for oracle (WK) | worse than s_1024: oracle f32 / f64 / WK |
 |---|---|---|---|---|---|---|---|
-| below 1e2 | 6.9e-5 | 2.0e-4 | 2.8e-4 | 0.41 (0.02 to 0.80) | 0.24 | 9 / 40 (8 / 40) | 93% / 93% / 100% |
-| 1e2 to 3e2 | 1.1e-4 | 3.8e-4 | 3.4e-4 | 0.31 | 0.33 | 11 / 45 (10 / 45) | 12% / 12% / 28% |
-| 3e2 to 1e3 | 2.3e-4 | 5.6e-4 | 8.1e-4 | 0.44 | 0.25 | 14 / 55 (13 / 50) | 0 / 0 / 2% |
-| 1e3 to 1e4 | 1.2e-3 | 3.7e-3 | 6.5e-3 | 0.30 | 0.18 | 20 / 70 (16 / 55) | 0 |
-| 1e4 to 3e4 | 4.2e-3 | 1.3e-2 | 1.9e-2 | 0.30 | 0.22 | 23 / 80 (17 / 50) | 0 |
-| 3e4 to 1e5 | 8.0e-3 | 2.6e-2 | 3.1e-2 | 0.31 | 0.26 | 25 / 80 (18 / 50) | 0 |
-| above 1e5 | 1.3e-2 | 4.4e-2 | 4.1e-2 | 0.28 | 0.32 | 26 / 70 (18 / 52) | 0 |
+| below 1e2 | 3.0e-6 | 2.0e-4 | 2.8e-4 | 0.02 (0.00 to 0.24) | 0.01 | 10 / 45 (8 / 40) | 58% / 58% / 100% |
+| 1e2 to 3e2 | 1.8e-5 | 3.8e-4 | 3.4e-4 | 0.04 (0.01 to 0.19) | 0.05 | 13 / 55 (10 / 45) | 5% / 5% / 28% |
+| 3e2 to 1e3 | 3.9e-5 | 5.6e-4 | 8.1e-4 | 0.08 (0.02 to 0.27) | 0.04 | 16 / 60 (13 / 50) | 0 / 0 / 2% |
+| 1e3 to 1e4 | 3.6e-4 | 3.7e-3 | 6.5e-3 | 0.09 (0.06 to 0.15) | 0.05 | 22 / 70 (16 / 55) | 0 |
+| 1e4 to 3e4 | 1.6e-3 | 1.3e-2 | 1.9e-2 | 0.12 (0.08 to 0.15) | 0.09 | 26 / 80 (17 / 50) | 0 |
+| 3e4 to 1e5 | 3.9e-3 | 2.6e-2 | 3.1e-2 | 0.15 (0.10 to 0.22) | 0.13 | 28 / 80 (18 / 50) | 0 |
+| above 1e5 | 8.6e-3 | 4.4e-2 | 4.1e-2 | 0.18 (0.17 to 0.22) | 0.20 | 29 / 100 (18 / 52) | 0 |
 
 - The oracle beats WK on every spectrum.
-- float32 and float64 agree exactly (max ratio 1.00).
-- The loss had flattened: a median of 0.002 to 0.016 digits in the last fifth.
-- **Below κ = 1e2 (κ = 4 to 100):** even the per-matrix oracle, in float64, is worse than s_1024 on 56 of 60 spectra.
-  s_1024 there sits at the float32 floor, and this 10-step recurrence, with the best coefficients our optimizer finds
-  from WK's and method 1's starts, does not reach it.
+- float32 and float64 agree (median ratio 1.00; at most 3.96 on one spectrum).
+- **Below κ = 1e2 (κ = 4 to 100):** the oracle is worse than s_1024 on 35 of 60 spectra (58%), in float32 and float64
+  alike; WK on 60 of 60. The side check of `step2_plan_b.md` fitted the same 60 alone and found 32: the fits are local,
+  so the count moves by a few between runs. s_1024 sits at the float32 floor on 38 of the 60.
+- **Against the coefficient table** (Plan B, built set, other spectra of the same bands): the table's band medians are
+  5.6e-5, 1.1e-4, 1.4e-4, 1.1e-3, 4.4e-3, 1.1e-2, 1.8e-2, so oracle / table is about 0.05, 0.16, 0.28, 0.33, 0.36,
+  0.35, 0.48. What the shape can add over the table is 3 to 6 times from κ = 1e2 up on built spectra (2.5 to 3.5 on
+  realistic matrices at κ ≤ 1e4), and about 20 times below 1e2.
 
 ### Part 2: the realistic matrices' features are near the edge of the training range, not outside it
 
@@ -270,9 +289,10 @@ Median over the T94 and held-out matrices at each κ (per-matrix ratios, then th
 4. **Code's C3:** "fewer than half outside at κ ≤ 1e4" holds. "Most outside at 1e5 and 1e6" and "the joint measure flags
    more than any group" are refuted.
 5. **Code's C5 (float32 several times worse at κ = 1e2): refuted.** It agrees with float64 within 1.14 times.
-6. **Head's 2 (smaller gap on built spectra): holds.** Oracle / WK is 0.28 to 0.44 per band on built spectra, against
-   0.08 to 0.10 on realistic matrices at κ = 1e3 to 1e4. **Code's C2 (0.3 to 0.6, twice the realistic ratio or more):
-   holds,** about 3 times the realistic ratio.
+6. **Head's 2 (smaller gap on built spectra): refuted after the refit (17 November).** Oracle / WK on built spectra
+   is 0.02 to 0.18 per band, 0.09 at κ = 1e3 to 1e4, the same as on realistic matrices there (0.08 to 0.10). **Code's
+   C2 (0.3 to 0.6): refuted.** The first fit had given 0.28 to 0.44 ("holds"); that verdict rested on the
+   under-converged fit.
 7. **Head's 4 (below κ = 1e2 the oracle beats s_1024 on most matrices): refuted.** The oracle is worse than s_1024 on 93%
    of built spectra below 1e2, in float32 and in float64 alike.
    - **Code's C4:** "float64 beats s_1024 on most" is refuted; "float32 beats it on fewer than half" holds (7%).
@@ -280,6 +300,10 @@ Median over the T94 and held-out matrices at each κ (per-matrix ratios, then th
      optimizer can tell (a better basin cannot be excluded).
    - So Oleg's target (beat s_1024 in every band) is out of reach at κ < 1e2 for this 10-step recurrence whatever the
      input. It is within reach from κ = 3e2 up, where the oracle never fails.
+   - **Corrected 17 November:** this rested on an under-converged fit (see the correction under "Part 1 on built
+     spectra"). Refitted with one L-BFGS per spectrum, the oracle is worse than s_1024 on 32 to 35 of 60 (two runs),
+     3 of 14 below κ = 30. Head's 4 is still refuted ("most"), narrowly; the conclusion "out of reach whatever the
+     input" is withdrawn.
 8. **Part 3 (no numerical hypothesis in the task; the test written before the rerun was whether the 5-matrix result
    holds on all 38): holds, and the gain is larger.** WK / interval optimum is 14, 4.9, 4.3, 3.0 and 2.1 at κ = 1e2 to
    1e6 (5.5, 3.8, 2.9, 2.3 and 1.6 on the 5 matrices), and the interval optimum wins on every matrix.
@@ -288,9 +312,12 @@ Median over the T94 and held-out matrices at each κ (per-matrix ratios, then th
 
 - **The recurrence is not the limit.** With coefficients fitted to the matrix, the same 10 products give about 10 times
   smaller error than WK at κ = 1e3 to 1e4, and 25 to 50 times at 1e2, with no precision problem in float32.
-- **The headroom is largest on realistic matrices** (about 10 times at κ = 1e3 to 1e4) and smaller in distribution
-  (about 3 times on built spectra).
-- **Below κ = 1e2, the recurrence itself is the limit** against s_1024, not the network: the oracle also fails there.
+- **The headroom is about 10 times at κ = 1e3 to 1e4, on realistic matrices and in distribution alike** (oracle / WK
+  0.08 to 0.10 and 0.09). In distribution it is larger at small κ (about 50 times below 1e2, 25 from 1e2 to 3e2) and
+  smaller at large κ (5 to 8 times from 1e4 up). *Corrected 17 November: the first fit of the built sample was
+  under-converged and gave "about 3 times".*
+- ~~Below κ = 1e2, the recurrence itself is the limit against s_1024.~~ *Withdrawn 17 November: refitted, the oracle
+  beats s_1024 on 25 to 28 of 60 spectra below κ = 1e2 (two runs; 11 of 14 below κ = 30).*
 - **The inputs are not far out of distribution.** So the failure of richer inputs is not explained by out-of-range
   features.
 - **The network's mapping from the interval to the coefficients is where most of the loss is,** on realistic matrices

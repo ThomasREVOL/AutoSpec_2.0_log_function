@@ -3,6 +3,116 @@
 Newest first. One entry per finished task: the date, the session, what changed (files, artifact
 versions), and what it waits on. Every session reads this before relying on another's work.
 
+## 17 November (afternoon), records (autospec-2-0-log-function-17): width runs T103, T104 done (weekly deck v174, worklist v58)
+
+- Head's request, from Code's `width_eval` (W256 four seeds, W1024). Deck v174 (built on the live version 668c, which had been saved from the page, so nothing of Thomas's was replaced): slide 47 W256 row is the 4-seed median (0.64, 0.18, 0.28, 0.41, 0.73, "helped (3 of 4 seeds)"), new W1024 row (0.49, 0.44, 0.33, 0.48, 0.67, "did not help (1.8 times worse than W256)"), note says median of 4 seeds, W1024 2 seeds; slides 48, 49, 50: every "running" replaced by the result (3 to 18 times above the table, mostly at small κ; kink counts in the notes; slide 49 stage 2 badge now "Done: no network reaches the table", footer links D161, D162); also the stale "running" notes on slide 28 (cover) and slide 46 (stage 1). Slide 29 does not cite W256, untouched (its title is still Thomas's call).
+- Worklist v58: T103 became D161 (W256, four seeds), T104 became D162 (W1024), new T105 (W1024 learning-rate rerun, STEP2_LR = 0.000125, seeds 8000 and 8100, proposed, waits on Thomas, matters only if Q24 rules out the table); D159 says the 2-seed numbers are for seeds 8000 and 8100; Q24 and the status bullets updated; new briefing bullet on the 17 November meeting (Oleg only, 18 minutes, cut short, no decision; Thomas sends a Slack follow-up with the deck; stage 3 / T98 waits on Thomas's go and Q24). No job is running on the cluster. Next free labels: T106, Q25, F44, D163, A32.
+- Waits on: Thomas's go on stage 3 (T98) and on T105, Q24, the slide 29 title.
+- Later, same day (worklist v61, weekly deck v177; v176 was another writer's, not mine): stage 3 (T98) is in progress (Thomas's go, brief `sessions/tasks/2026-11-17_stage3.md`; Code building, Thomas launches, order arm S, stage 3, arm D). Worklist: T98 row rewritten (model table + s · σ ⊙ correction, loss accuracy + μ × distance to the table, arms M then P, the head's hypotheses), status bullets and Q24 ("stage 3 proceeds regardless, with the table as base"), T106's "stage 3 not started" corrected. Deck: slide 49 stage 3 badge "In progress (go 17 November)", notes aligned; nothing else.
+- Later, same day (worklist v60): T106 (spread initialisation, arm S) and T107 (two hidden layers, arm D) added at the head's request (brief `sessions/tasks/2026-11-17_network_arms.md`; Code building, Thomas launches, spread arms first), linked from Q24 and from the first status bullet. No deck change. Next free labels: T108, Q25, F44, D163, A32.
+- Later, same day (worklist v59): T105 is running (2 jobs, launched by Thomas in the evening); the "cluster" status bullet now says "T105 running (2 jobs)". No deck change. Deck is v175 (slide 50's question 2 softened at the head's request).
+
+## 17 November (evening), code (autospec-2-0-log-function-fb): network arms S and D built and smoke-tested (not launched)
+
+- Brief `sessions/tasks/2026-11-17_network_arms.md`. Design, decisions and hypotheses: `step2_plan_b.md`, "Network arms".
+- New files only: `src/model/logm_planb.py`, `src/build_logm_spread_init.py`, `src/train_logm_step2n.py`,
+  `phase1_logm/slurm/step2n.sbatch` (ARM = S_table, S_random, WK0, D), `phase1_logm/plan_b/table.json` (copy of stage 1's
+  table, for the cluster), `phase1_logm/plan_b/spread_knots.json`, `phase1_logm/tools/step2/spread_check.py`.
+- Decisions: S uses 64 knots chosen on the choice pool (even knots lose 4 to 6 times below κ = 1e2); S-table uses seed
+  8100's family throughout (continuous network; costs 2.25 times below κ = 28 only); D is 64 x 64 at lr 5e-4. Proposed
+  control WK0 (WK with exact scaling) to separate the spread from the scaling.
+- Needs Thomas's commit, a `git pull` on the cluster (no frozen file changes) and the sbatch commands. Stage 3 next.
+
+## 17 November (14:00), code (autospec-2-0-log-function-fb): width runs evaluated (T103 W256 seeds 8200/8300, T104 W1024)
+
+- Copied back about 12:50; all four usable, no collapse. `step2k` code no longer frozen.
+- **Results** (`step2_plan_b.md`, after the copy-back script of "Next cluster arms"; `job_summary/2026-11-17/width_eval.md`;
+  new tool `phase1_logm/tools/step2/width_eval.py`, which reruns WK at all 4 seeds by the same code):
+  - W256 / WK, realistic κ ≤ 1e4 (T94 / held-out): 0.73/0.66, 0.71/0.60, 0.77/0.75, 1.13/1.10 (seeds 8000 to 8300).
+    Median over the 4 seeds: 0.75 and 0.71.
+  - W1024 / W256: 1.79/1.98, 1.80/1.72 (worse); W1024 / WK 1.44/1.09, 0.93/0.98. Its training loss is also worse, and
+    it has more kinks (182 and 262 over the 10 steps, against W256's 114 to 151 and WK's about 60). So it is
+    under-optimized, not short of pieces; the kink count does not predict the error.
+  - Every model 3.0 to 17.8 times above the table at κ ≤ 1e4; no divergence (0 of 38 each). The gap sits at κ = 1e2 to
+    1e3 (4.6 to 64 times at 1e2); from 1e4 up the best seed (W256 s8100) is 1.1 to 1.8 times the table on realistic
+    matrices, 0.95 to 1.34 on built spectra from 1e3 up.
+  - Built worse than s_1024 from 1e2 to 3e2: W256 26 to 32%, W1024 29 to 41%, WK 33 to 36% (table 17.8%).
+- Hypotheses: W1024 / W256 1.3 to 2 holds (except seed 8000 above κ = 3e4); W256 s8200 and s8300 / WK hold; W256's
+  spread smaller than WK's not supported; every network 2 times or more above the table holds.
+- `methods_by_kappa.csv`: 34 rows appended (arms W1024 and W256x4, the 4-seed median); 354 lines. `table_knots.py`
+  has a new `--seeds` option.
+- Open for the head and Thomas: rerun W1024 with `STEP2_LR=0.000125` (2 seeds), which tests whether the learning rate
+  is the cause. It matters only if Q24 rules out the table.
+- Waits on: Thomas's go on stage 3 and Q24.
+
+## 17 November (night), records (autospec-2-0-log-function-17): built oracle refit and the full evaluation of FT, FTX, FT64L, W256 (weekly deck v170, worklist v57)
+
+- Head's requests: (1) The built oracle refit (separate fits per spectrum, all 366): oracle / WK 0.02, 0.04, 0.08, 0.09, 0.12, 0.15, 0.18 per band (first fit 0.28 to 0.44), so about 10 times of headroom in distribution at κ = 1e3 to 1e4, as on realistic matrices; worse than s_1024: oracle 58% below 1e2 (35 of 60; side check 32, so "32 to 35 of 60"), 5% from 1e2 to 3e2, 0 above. Oracle / table about 0.05 to 0.48 (shape could add 3 to 6 times over the table on built spectra from 1e2 up, about 20 times below, 2.5 to 3.5 on realistic). (2) The full evaluation: realistic matrices at κ ≤ 1e4, / WK of the same seed: FT 0.98/0.98, 0.96/0.95; FTX 0.79/0.89, 0.47/0.59; FT64L 1.09/0.99, 0.52/0.64; W256 0.73/0.66, 0.71/0.60; every network 2.4 to 12 times above the table.
+- Slides: 52 (oracle column 53 to 58% (32 to 35 of 60) below 1e2, 5%, 0%; "first fit" labels removed; footnote and notes), 48 (first row "in distribution too, 0.09"; the "Training does not close the gap" row with the full evaluation; the oracle graph regenerated with the refit's built line and uploaded; notes), 49 (stage 2 card "Full evaluation ..."; stage 3 expected "2.5 to 3.5 times on realistic at κ ≤ 1e4, 3 to 6 on built from 1e2 up, about 20 below 1e2"; notes rewritten and shortened), 47 (new W256 row), 50 (context note). Slide 29 untouched (its title is Thomas's call now that W256 beats WK, the head is raising it).
+- Worklist: F43 (banner, built table replaced, oracle / table bullet, hypotheses: "a smaller gap on built spectra" refuted, "refit all 366" closed), D155, D159, D160 (full evaluation, hypotheses), status bullets. Next free labels: T105, Q25, F44, D161, A32.
+- A deck v169 (another writer) came between my last two publishes; no conflict.
+- Waits on: T103 and T104 (cluster), Thomas's go on stage 3 and Q24, the title of slide 29.
+
+## 17 November (08:50), code (autospec-2-0-log-function-fb): built refit and full stage 2 evaluation done
+
+- **Built refit** (`step2_oracle.md`, Part 1 on built spectra): all 366 refitted with one L-BFGS per spectrum; oracle /
+  WK 0.02 to 0.18 per band (first fit 0.28 to 0.44), about 10 times at κ = 1e3 to 1e4, as on realistic matrices. 35 of
+  60 worse than s_1024 below κ = 1e2. The 7 "built, oracle" rows of `methods_by_kappa.csv` replaced (backup
+  `methods_by_kappa_before_refit.csv`); head's 2 and C2 of the oracle check now refuted.
+- **ft_eval** (`step2_plan_b.md`, "Full evaluation of FT, FTX, FT64L and W256"; `job_summary/2026-11-17/ft_eval.md`):
+  fine-tuning leaves WK at 0.91 to 1.0 from κ = 1e3 up (FTX helps below 1e3); W256 0.55 to 0.73 of WK; every network 2.4
+  to 12 times above the table on realistic matrices at κ ≤ 1e4; no divergence. 68 rows appended to `methods_by_kappa.csv`.
+- Correction: WK's kinks per step are 2 to 11 (fixed in `step2_plan_b.md`).
+- Waits on: W256 seeds 8200, 8300 and W1024 (cluster); Thomas's go on stage 3.
+
+## 17 November (night), records (autospec-2-0-log-function-17): W256 and FT64L done, four new cluster arms running (weekly deck v168, worklist v56)
+
+- Head's requests: (1) W256 and FT64L from the training logs: W256 0.50 (seed 8000) and 0.72 (seed 8100) of WK of the same seed, 4 to 27 pieces per step against WK's 2 to 11, most units still unused; FT64L 0.99 and 0.95 (float64 training is not the fix; Code's 0.85 to 0.95 fails). (2) Correction: WK's pieces per step are 2 to 11, not 3 to 11. (3) Thomas launched 4 arms about 07:45: W256 on seeds 8200 and 8300, W1024 on seeds 8000 and 8100.
+- Slides: 49 (stage 2 card: training-log sentence, then "Running: W256 on 2 more seeds, W1024 (does width keep paying?)"; footer links D159, D160, T103, T104; notes with the numbers and hypotheses; some older notes trimmed to fit), 48 (the "Training does not close the gap" row with 0.95 to 0.99 and 0.50 to 0.72; "2 to 11"), 50 ("2 to 11", context note with the W256 and FT64L results). Previews checked.
+- Worklist: T101 became D159 (W256, done from the training logs), T102 became D160 (FT64L); new T103 (W256 seeds 8200 and 8300) and T104 (W1024) with the head's hypotheses; "3 to 11" corrected to "2 to 11" everywhere including D158; status and cluster bullets, D158 and Q24 context updated. Next free labels: T105, Q25, F44, D161, A32.
+- The full evaluation against the table (ft_eval, after the built refit) is still pending for D159 and D160.
+- Waits on: T103 and T104 (cluster), the built refit and ft_eval, Thomas's go on stage 3 and Q24.
+
+## 17 November (night), records (autospec-2-0-log-function-17): capacity test done, T100 closed as D158 (weekly deck v166, worklist v55)
+
+- Head's request, from Code's `table_reach` work (`step2_plan_b.md`: "table_reach from WK's weights", "Regressed start", "What separates them"): WK's 64-wide network can represent the table, but no training from WK's weights reaches it. Each step's network is piecewise linear in log κ (one kink per hidden unit); WK has 3 to 11 pieces per step (1 to 2 per decade), the table needs about 10 per decade; fitted to the table's objective it moves only below κ = 1e3 (×0.64 to 0.81); regressing onto the coefficients is worse. Distillation into WK's weights cannot work; stage 3 with the table as base is the proposed next step.
+- Slides: 49 (Plan B: new headline "The table is the precise base; WK's network cannot reach it, so the shape goes on the table", stage 1 result with per-κ wording, stage 2 "refuted for WK's weights" with the mechanism, stage 3 "proposed next, table as base", expected 2.5 to 3.5 times better than the table; the side-check and per-seed footnote moved to the notes to fit), 50 (question 2: about 10 times at κ = 1e2 and 1e3, 4 times at 1e4; "a network can match the table only with its units spread over log κ, in effect a learnable table"; context note), 48 (the training row now reads "Training does not close the gap" with the piece counts; the headline; one row shortened to make room; no new row, there was no space). Previews checked.
+- Worklist: T100 became D158 (done, "was T100"; links relinked, "T100 to T102" ranges rewritten), T101 (W256: Code counts its kinks with table_knots.py once copied back), T98 (proposed next, table as base; waits on Thomas's go and Q24), D155 and Q24 context, status bullets (new bullet, stage 2 and stage 1 bullets updated). Next free labels: T103, Q25, F44, D159, A32.
+- Note: a deck version 165 appeared between my read (v164) and my publish (v166), from another writer; my publish touched only slides 48, 49 and 50 and was accepted without a conflict.
+- Waits on: W256 and FT64L (cluster), the full stage 2 evaluation (ft_eval), the refit of all 366 built spectra, Thomas's go on stage 3 and Q24.
+
+## 17 November (night), records (autospec-2-0-log-function-17): Plan B stage 1 is done, T96 closed as D157 (weekly deck v163, worklist v54)
+
+- Head's request, from Code's stage 1 results (`step2_plan_b.md`, "Stage 1 / Results"; `job_summary/2026-11-16/plan_b/table_eval.md`; 17 "table" rows in `methods_by_kappa.csv`): the coefficient table (same input and 10 products as WK) is 8 to 10 times more accurate than WK at κ ≤ 1e4 on realistic matrices (per κ 8, 10, 4, 2, 2 times), better on all 38, no divergence; built set, none of 9,925 spectra from κ = 3e2 up worse than s_1024.
+- **New slide 46** (`nov17-ctable`, "Coefficient table on log κ, Plan B stage 1"), after WK20; the old 46 to 51 are now **47 to 52** (comparison 47, weaknesses 48, Plan B 49, questions 50, seeds 51, target 52). All "slide N" references in the slides and the worklist were remapped, `deck.json` updated. New graphs uploaded (table ratio graph, highlight products graph with the table line).
+- Other slides: 29 (products graph with the table line; third bottom paragraph, per-κ numbers kept next to the headline), 30 (recap: "no network changed it", table halves failures from 1e2 to 3e2), 47 (new "table" row), 48 (headline, two rows; the classical-comparison line moved to notes), 49 (stage 1 card done with result; stage 2 "running: capacity test, W256, FT64L"; per-seed footnote), 50 (question 2 sharpened), 52 (target: full built set columns for WK and the table, 10,240 spectra, beside the 60-per-band sample; headline "met from κ = 3e2 up"), cover notes.
+- One wording choice: the head's sentence "Chebyshev then needs 1.9 to 3 times more products" is written on slide 29 as "12 to 37 products" (1.2 times at κ = 1e2, 1.9 at 1e3, 2.4 at 1e4, 3.0 at 1e5, 3.7 at 1e6 per learned product), since 1.9 to 3 leaves out both ends.
+- Worklist: T96 became D157 (done, "was T96"), T100 (capacity test) in progress with the head's hypotheses, Q24 rewritten with the result, status bullets, cluster bullet (4 jobs running). Next free labels: T103, Q25, F44, D158, A32.
+- Waits on: the capacity test (T100), the full stage 2 evaluation (ft_eval), W256 and FT64L, the refit of all 366 built spectra.
+
+## 17 November (02:20), code (autospec-2-0-log-function-fb): Plan B stage 1 done (table evaluated); side check T = 15, 20 done
+
+- **Stage 1** (`phase1_logm/results/step2_plan_b.md`, "Stage 1 / Results"; tables `job_summary/2026-11-16/plan_b/table_eval.md`):
+  table / WK 0.13 (T94) and 0.10 (held-out) at κ ≤ 1e4, better on all 38 matrices, no divergence; built set 0.26 to 0.45
+  per band, 0.0% worse than s_1024 from κ = 3e2 up, 17.8% from 1e2 to 3e2, 91.6% below. Family switch at κ = 28 (seed 8000
+  below, 8100 above). 17 "table" rows appended to `job_summary/2026-11-15/methods_by_kappa.csv`.
+- **Side check** T = 15 and 20 in the same file (head relayed it; deck v162).
+- `ft_eval.py` now also covers FT64L and W256; their copy-back commands are in `step2_plan_b.md` ("Next tests").
+- Running locally: `table_reach.py` seeds 8000 then 8100. Then the built refit (366 spectra; `oracle_built.json` backed
+  up as `oracle_built_joint.json`), then `ft_eval.py` (FT, FTX, and FT64L and W256 once copied back).
+- Waits on: W256 and FT64L (cluster) for the rest of stage 2's evaluation.
+- **Update 07:45:** table_reach done (verdict "can represent, cannot reach": WK uses 2 to 11 of 64 units as kinks along
+  κ); W256 and FT64L copied back (logs: W256 / WK 0.50 and 0.72, FT64L 0.99 and 0.95). Thomas launched W256 seeds 8200,
+  8300 and W1024 seeds 8000, 8100 (step2k code frozen until copied back). Built refit running since 07:22 (about 1.5 h),
+  then `ft_eval.py`.
+
+## 17 November, records (autospec-2-0-log-function-17): side check at T = 10, 15, 20 done, T99 closed as D156 (weekly deck v162, worklist v53)
+
+- Head's request, from Code's side check (`step2_plan_b.md`, "Side check"): per-spectrum oracle on the 60 built spectra below κ = 10² at T = 10, 15, 20 is worse than s_1024 on 32, 33, 28 of 60; median error 2.6e-6, 3.0e-6, 1.2e-6; T = 20 cuts the error about 3 times (better than T = 10 on 45 of 60) but failures only from 32 to 28; 27 of the 28 are spectra where s_1024 is at float32 precision (median 2.2 times above it). The fits are local, so the numbers are upper bounds on the reachable error.
+- Slides: 47 (row "Below κ = 10²", notes, caveat bullet), 48 (side-check line, notes, footer link T99 to D156), 49 (question 1 rewritten as the head worded it, "more steps" option dropped, notes), 51 (53% at 10 steps, 47% at 20; headline, notes), cover notes. Previews checked. The T = 10 median error is now 2.6e-6 everywhere (the T = 10 table of the side-check write-up has both 2.4e-6 and 2.6e-6; I used the final table's 2.6e-6).
+- Worklist: T99 became D156 (done, "was T99"; links relinked, the "T96 to T99" mentions rewritten), F43 (banner, bullet), Q23 (new wording), status bullet. Next free labels: T103, Q25, F44, D157, A32.
+- Waits on: stage 1's table evaluation (T96), the full stage 2, W256 and FT64L, the refit of all 366 built spectra.
+
 ## 16 November, code (autospec-2-0-log-function-fb): Plan B stage 2 ready to launch; stage 1 table fitting
 
 - Task `sessions/tasks/2026-11-16_plan_b.md`; results `phase1_logm/results/step2_plan_b.md` (stage 1 and 2 hypotheses,
@@ -20,6 +130,50 @@ versions), and what it waits on. Every session reads this before relying on anot
   5 times short of separate L-BFGS runs, so Part 1's built numbers (headroom about 3 times in distribution; 56 of 60
   worse than s_1024 below κ = 1e2) may be pessimistic. The side check refits T = 10 with separate L-BFGS to measure
   this.
+
+## 17 November, records (autospec-2-0-log-function-17): below κ = 10² is reachable for about half (weekly deck v161, worklist v52)
+
+- Head's request, from Code's side check (separate fits per spectrum, T = 10): the oracle beats the 1024-term series on 28 of 60 built spectra below κ = 10² (the first joint fit said 4); 11 of 14 below κ = 30; WK on 0; median oracle error 2.4e-6 against WK's 2.0e-4, room about 80 times; the series is at the float32 floor on 38 of 60. The built-sample rows (0.28 to 0.44, other bands) are marked first fit, upper bounds, refit pending.
+- Slides: 47 (row "Below κ = 10²: reachable for about half", headline "precision is the limit there too", notes bullet; "at least about 3 times" labelled first fit); 30 (recap, bullet 3 and notes); 48 (side-check line, notes); 49 (question 1 without the conditional: "what should the target be?", notes); 51 (oracle below 10² is 53%, 32 of 60, separate fits; other bands "first fit, refit pending"; headline, footnote, notes); cover notes (Open line). All previews checked.
+- Worklist: F43 (banner, below-10² bullet, hypotheses line), Q23 (new wording, no conditional), T99 (result at T = 10 added). T99 stays open (In progress) because T = 15 and 20 are still running; it moves to Done when they land. Status header bullet and the 15 to 16 November bullet updated.
+- Waits on: T = 15 and 20 (Code, local); the refit of all 366 built spectra; the table (stage 1); W256 and FT64L.
+
+## 17 November (night), records (autospec-2-0-log-function-17): W256 and FT64L running (weekly deck v160, worklist v51)
+
+- Head's request: Thomas launched W256 (WK at width 256, jobs 1107896, 1107897) and FT64L (float64 L-BFGS on WK's loss, jobs 1107898, 1107899) on 17 November.
+- Slide 48: the stage 2 card's "Next" line now ends "Running tonight: W256 (width 256) and FT64L (float64 L-BFGS)"; the result line is shortened to fit. Notes: purpose and Code's predictions (W256 / WK 0.6 to 0.8, still 1.5 times or more from the table; FT64L error ×0.85 to 0.95), trimmed elsewhere to stay under 4000 (3976). Footer links T101 and T102.
+- Worklist: new T101 (W256) and T102 (FT64L), both "In progress" with purpose, hypotheses and the frozen-code note; links to T100 and D155; status bullet updated. Next free labels: T103, Q25, F44, D156, A32.
+- Waits on: the two jobs (3 to 6 hours), then their evaluation; Code's table and T100.
+
+## 17 November, records (autospec-2-0-log-function-17): Plan B stage 2, first verdict (weekly deck v159, worklist v50)
+
+- Head's request, from Code's training logs: fine-tuning WK barely helps (error ×0.98 FT, ×0.95 and ×0.88 FTX, trainer's held-out set; all four runs usable; L-BFGS phase stalled in float32). Marked preliminary everywhere.
+- Slide 48, stage 2 card: result, next step (can the network represent the table?) and an amber "Done, preliminary: full evaluation pending" pill; notes carry the numbers and the L-BFGS stall (3996 characters; the old fallback sentence was folded in). Footer links D155 and T100.
+- Slide 47: a table row "Training noise is not the cause" (gains 2 to 12%) and a clause in the headline; a note bullet.
+- Worklist: T97 is now D155 (done, preliminary, with the result; hypothesis (1) refuted, (2) and (3) not yet tested); new T100 (capacity test, table_reach.py, no hypotheses yet); status bullet and header dated 17 November. Also fixed stale slide numbers (Plan B is slide 48, the questions slide 49) in the status, T96, F43 and Q23.
+- Next free labels: T101, Q25, F44, D156, A32.
+- Waits on: Code's table (stage 1) and the full stage 2 evaluation; the stronger oracle fit; T100.
+
+## 17 November (early), records (autospec-2-0-log-function-17): input, loss and training data added to every method slide (weekly deck v157)
+
+- Thomas asked for the objective loss, the training data and the input in the blue box of block B on every method slide. The 14 method slides (32 to 45) now end the box with three lines: Input (what the network reads, per method), Loss (log r + 0.3 max(0, log r)², r = squared error over that of the 1024-term series, floored at 2⁻²⁰) and Data (old mix for A, B, C2, Q, R, W, WM, P; generator spectra only for C1; κ-matched mix for K, WK, WKM, WKP, WK20, the last at T = 20). The same facts are in the notes. Layout checked in a headless preview; published as v157.
+- Head, please check: the Data lines come from CONTEXT.md and the slide texts, not from the trainers. W, WM and P are on the old mix; WK's input is λmax and λmin only (2 numbers, as its formula says); A's 5 + 5 is the log of the 5 largest and 5 smallest eigenvalues.
+
+## 17 November (early), records (autospec-2-0-log-function-17): method 1's slide back before the methods; Plan B stage 2 running (weekly deck v156, worklist v49)
+
+- Thomas asked for "why method 1 is the reference" back before the methods. It is slide 31 (after the recap, no longer backup); the methods are 32 to 45, the table 46, the new weaknesses 47, Plan B 48, the questions 49, backups 50 (WK's seeds) and 51 (Oleg's target band). Page numbers, slide references in all notes and the cover notes follow the new order (v155).
+- Head's request: Plan B stage 2 is running. Slide 48's stage 2 card says "Running: 4 cluster jobs launched 16 November (FT and FTX, 2 seeds each)" and the notes give the setup (v156). Worklist T97 is "In progress" with the setup (FT and FTX, WK seeds 8000 and 8100, Adam 1e-5 to 1e-7 over 400 epochs, batches of 2000, L-BFGS phase) (v49).
+- The corrections of 17 November (WK20 range on slide 45, "below κ = 10²" on question 1) are in v154 and carried through.
+- Waits on: Code's stage 1 and the stronger oracle fit; the stage 2 results (4 jobs, about 3 hours each); Thomas's review.
+
+## 17 November (early), records (autospec-2-0-log-function-17): the 17 November block restructured at Thomas's request (weekly deck v153, worklist v48)
+
+- **Thomas's structure:** highlight; recap of last week's small-κ weakness; one slide per method (A. what we try to upgrade, B. what is new with a formula and the expected result, C. the result and what it implies, with the reason when results missed the hypotheses); comparison; new weaknesses and the tests; next steps and new methods.
+- **Deck, slides 28 to 51 (printed numbers now equal the viewer positions; before, the extra slide 24b of the 10 November deck made the viewer one ahead):** 28 cover; 29 highlight (unchanged apart from numbers); 30 recap (new: graph of step 2's failures against the series by κ band, what we tried to improve, method 1 as yardstick); 31 to 44 one slide per method (A, B, C1, C2, Q, R, K, W, WK, WM, P, WKM, WKP, WK20), rebuilt in the A/B/C form with compact graphs and a mini table of the ratios; 45 comparison table; 46 new weaknesses and tests (the oracle slide rebuilt: oracle and interval-only graph, table weakness / test / result, incl. Oleg's target band and WK20 and seeds as tests); 47 Plan B; 48 questions; backup: 49 method 1 as the reference, 50 WK's 4 seeds, 51 Oleg's target band by band.
+- **Head's corrections applied (his message of 17 November):** the recap says no method changed the small-κ failures (98 to 100% below 1e2, 33 to 37% from 1e2 to 3e2); interpretations are marked "our reading" or "likely", measured facts apart; Q, R, C2, C1, WKM, WKP lead with (a) interval-only maps robust and shape corrections tuned to the generator's shapes, then (b) the imprecise map, (c) the round 1 confounds; W's reason is capacity shared with unfittable low-κ spectra (why step 1 did not need it: not measured); WK20's 0.1 to 0.3 came from s2's depth curve; WKP's gain above 1e4 follows the shrinking precision loss; the 28-wide input hypothesis was removed.
+- **Notes:** each method slide: GOAL AND METHOD, EXPECTED RESULT (written before the run), RESULT, WHY AND THE NEXT STEP, If asked. The definitions (ratio, T94, built set, method 1's peak at 1e3) moved to the recap's notes.
+- **Worklist v48:** slide numbers in F42, F43, T96, T97, Q23, Q24 and the status bullet follow the new numbering.
+- Waits on: Code's stronger oracle fit (slides 46, 48 and the unresolved wording); Thomas's review of the restructure.
 
 ## 16 November (night), records (autospec-2-0-log-function-17): "out of reach below 1e2" becomes "unresolved" (weekly deck v152, worklist v47)
 

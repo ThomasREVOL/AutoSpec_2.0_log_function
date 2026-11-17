@@ -19,6 +19,7 @@ For T = 10, 15 and 20, the oracle of each spectrum:
 --device cpu runs it beside a GPU job.
 
     python phase1_logm/tools/step2/oracle_depth.py [--depths 10 15 20] [--device cpu] [--threads 6]
+    python phase1_logm/tools/step2/oracle_depth.py --depths 10 --sample all --part1_in oracle_built_joint.json         --part1_out job_summary/2026-11-15/oracle/oracle_built.json      (the refit of Part 1's whole built sample)
 """
 import argparse
 import json
@@ -63,12 +64,18 @@ def main():
     ap.add_argument('--device', default=None, help='cpu to run beside a GPU job')
     ap.add_argument('--threads', type=int, default=6)
     ap.add_argument('--out', default=T.OUT)
+    ap.add_argument('--part1_in', default='oracle_built.json', help="Part 1's built records (job_summary/2026-11-15/oracle/)")
+    ap.add_argument('--sample', default='below_1e2', choices=['below_1e2', 'all'],
+                    help="Part 1's built spectra below kappa = 1e2 (60), or all of Part 1's built sample (366)")
+    ap.add_argument('--part1_out', default=None, help="with T = 10: also write the records in oracle_built.json's format here "
+                    "(the refit of Part 1's built sample, 17 November), for oracle_report.py")
     a = ap.parse_args()
     if a.device:
         O.device = T.device = torch.device(a.device)
         torch.set_num_threads(a.threads)
     dev = O.device
-    p1 = [r for r in json.load(open(os.path.join(J, '2026-11-15', 'oracle', 'oracle_built.json')))['records'] if r['kappa'] < 1e2]
+    p1 = json.load(open(os.path.join(J, '2026-11-15', 'oracle', a.part1_in)))['records']
+    p1 = [r for r in p1 if a.sample == 'all' or r['kappa'] < 1e2]
     idx = [r['index'] for r in p1]
     lam_raw = draw(KB.SEED, KB.LARGE, 1000).to(F64)
     lam_s = KB.scaled(lam_raw).to(F64)[idx]
@@ -93,7 +100,7 @@ def main():
         pick = [min([k * B + i for k in range(len(tags))], key=lambda r: va[r].item()) for i in range(B)]
         t_adam = time.time() - t0
         ones = torch.ones(B, device=dev, dtype=F64)        # lbfgs_batched's objective subtracts 2 log logn: logn = 1
-        C, _ = T.lbfgs_batched(Ca[pick], va[pick], lam, ones, a.lbfgs_iterations)
+        C, hist = T.lbfgs_batched(Ca[pick], va[pick], lam, ones, a.lbfgs_iterations)
         with torch.no_grad():
             le64 = O.objective(C, lam).cpu()
             le32 = O.objective(C.to(F32), lam.to(F32)).double().cpu()
@@ -107,6 +114,20 @@ def main():
               'best start %.2e | Adam %.0f s, total %.0f s' % (
                   depth, len(tags), sum(w32), B, sum(w64), B, e32.median().item(), e64.median().item(),
                   float(np.median(res[depth]['best_start_err64'])), t_adam, time.time() - t0), flush=True)
+        if depth == 10 and a.part1_out:
+            cfg_i = torch.load(O.RD.ISS_CONFIGS)['cfg_i']
+            recs = []
+            for i, r in enumerate(p1):
+                q = json.loads(json.dumps(r))
+                q['err32']['oracle'], q['err64']['oracle'] = e32[i].item(), e64[i].item()
+                q['worse_than_s1024']['oracle f32'], q['worse_than_s1024']['oracle f64'] = bool(w32[i]), bool(w64[i])
+                q['products']['oracle'] = O.RD.products(lam_s[i], lam_raw[i], logn[i].item(), cfg_i, [e32[i].item()])[0][:2]
+                q['source'] = 'optimized (one L-BFGS per spectrum; refit of 17 November)'
+                h = hist[i]
+                q['last_fifth_digits'] = (h[-5] - h[-1]) / (2 * math.log(10)) if len(h) > 5 else float('nan')
+                recs.append(q)
+            json.dump(dict(args=vars(a), records=recs), open(a.part1_out, 'w'))
+            print("wrote %d records in Part 1's format to %s" % (len(recs), a.part1_out), flush=True)
     part1 = dict(err32=[r['err32']['oracle'] for r in p1], worse32=[r['worse_than_s1024']['oracle f32'] for r in p1],
                  worse64=[r['worse_than_s1024']['oracle f64'] for r in p1], WK=[r['WK'] for r in p1])
     print("Part 1 (T = 10, joint L-BFGS): worse than s_1024 on %d / %d (float32), %d (float64) | median error %.2e | WK %.2e" % (
@@ -116,7 +137,7 @@ def main():
         print('T = 10 refitted / Part 1, per spectrum: median %.2f, range %.2f to %.2f' % (float(np.median(q)), min(q), max(q)))
     json.dump(dict(args=vars(a), indices=idx, kappa=[r['kappa'] for r in p1], series_log_e=ser.tolist(), floor=floor,
                    part1=part1, results={str(k): v for k, v in res.items()}),
-              open(os.path.join(a.out, 'oracle_depth.json'), 'w'))
+              open(os.path.join(a.out, 'oracle_depth_%s_T%s.json' % (a.sample, '-'.join(map(str, a.depths)))), 'w'))
 
 
 if __name__ == '__main__':

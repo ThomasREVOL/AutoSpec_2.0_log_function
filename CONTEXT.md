@@ -14,17 +14,31 @@ is in `sessions/history/CONTEXT_until_2026-11-11.md`; read it only when a detail
 ## Records
 
 - Plan and decisions: https://claude.ai/artifact/6KmoHibPSvY2QXYSN6gZcH (Claude Docs).
-- Phase 1 worklist: https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T100, Q25, F44, D155, A32 (v46, 16 November).
+- Phase 1 worklist: https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T108, Q25, F44, D163, A32 (v61, 17 November; T98 stage 3 in progress). T106: spread initialisation (arm S); T107: two
+  hidden layers (arm D); both being built by Code. D161: W256 four seeds (was T103); D162: W1024
+  (was T104); T105: W1024 lr rerun (STEP2_LR = 0.000125, seeds 8000, 8100), launched by Thomas 17 November evening with Code's
+  script: step2k code frozen again, no git pull until copied back; D159: W256 training logs (was T101); D160: FT64L (was T102); D158: capacity verdict (was T100); T98 (stage 3)
+  proposed next, table as base, waits on Thomas's go and Q24; D157: stage 1 table (was T96); D156: side check, depth below κ = 1e2 (was T99); D155: stage 2 first verdict (was T97); T100: capacity
+  test (table_reach.py); T101: W256; T102: FT64L.
   F41: WKM, WKP, P (2 seeds); F42: WK's 4 seeds and WK20; F43: oracle check; D154: T95 done; D153: T94. Plan B:
   T96 (table), T97 (fine-tune WK), T98 (shape network), T99 (oracle at T = 15, 20 below κ = 1e2); Q23 (target below
   1e2), Q24 (may a table be part of the method).
 - Phase 0 record: https://claude.ai/artifact/FDWSX7CJSGStZjFeczjrFx. Labels are never reused across pages.
 - Michael's results slides (talk next week): https://claude.ai/artifact/4MYfK267XzHEPX1Lskxjgj.
 - Weekly deck (one running deck): https://claude.ai/artifact/2TH14b979vfXoqkomUngnL. 17 November meeting: slides 27
-  to 49 (v150): 28 highlight with the classical comparison (Chebyshev products to match method 1, WK, oracle), every
-  step 2 method against method 1, WK's 4 seeds (39), WK20 (44), oracle check (45), Oleg's target band by band (46),
-  table (47), Plan B (48), questions (49; question 3, Michael's slide 3, waits on Thomas). Data
-  `job_summary/2026-11-15/methods_by_kappa.md`.
+  to 52 (v177: slide 49 stage 3 badge "In progress (go 17 November)"; v176 another writer's (Thomas?), slide 49
+  untouched; v175: slide 50 question 2 softened (more units alone did not do it); v174: width results T103/T104 on 47 (W256 4-seed row, new W1024 row), 48 to 50, stale "running" removed on
+  28 and 46, head spot-checked 47 and 49; v170: stage 1 table on 29, 30, 46 to 50, 52; per-κ gain (10, 10, 4, 2 times) on 29 and 49; capacity
+  verdict and full evaluation on 48 to 50 (stage 2 "refuted for WK's weights", W256 best network, every network 2.4
+  to 12 times above the table; W256 row on 47); built oracle refit on 48, 49, 52; running T103, T104; stage 3
+  "proposed next, table as base"; slide 29's title "WK, the best model so far" left for Thomas); v165 and v169 were
+  another writer's (Thomas?); worklist v57; below κ = 1e2 reachable for about half, more steps do not close
+  the rest; stage 2 verdict; capacity test, W256 and FT64L running; restructured by Thomas; input, loss and data in
+  every method box; printed numbers = viewer positions): 28 cover, 29 highlight
+  with the classical comparison (table line added), 30 recap, 31 method 1 as the reference, 32 to 45 one slide per
+  method, 46 coefficient table (Plan B stage 1), 47 comparison table, 48 new weaknesses and tests, 49 Plan B (stages 1
+  and 2 done), 50 questions (1: float32-relative target or classical method below 1e2; 2: table as the base; 3: Michael's
+  slide 3, waits on Thomas); backup 51 WK's seeds, 52 Oleg's target band by band (table met from 3e2). Data `job_summary/2026-11-15/methods_by_kappa.md`.
 - Meeting transcripts and papers: `../autospec_dev/Docs/`.
 
 ## Standing decisions
@@ -47,6 +61,16 @@ is in `sessions/history/CONTEXT_until_2026-11-11.md`; read it only when a detail
   "good, but not the main priority"; Thomas prepares only the results slides (2 to 3), not a full deck.
 - **Inputs (Thomas, 11 November):** AutoSpec's point is to use more than λmin and λmax, so the "interval input" (λmin and
   λmax only) is a control and a diagnostic, not the method.
+- **17 November meeting (Oleg only, 18 minutes, cut short by the connection; `Meeting transcript - 2026-11-17.md`):**
+  Oleg agreed with the float32/1024-term explanation below 3e2; suggested more MLP layers; asked about per-step Ritz
+  values (wants the network to choose which matrix to probe, e.g. a residual), Polar Express for the log, and asked to
+  double-check the ISS product counts ("a dangerous place"). He took the table for a discrete choice trained by RL and
+  Thomas said yes; it is not. The head drafted Thomas's follow-up Slack to Oleg and Shenghao (scratchpad
+  `slack_2026-11-17_oleg_shenghao.md`: summary, then 5 thread replies; stage 3 objective = accuracy loss + μ × distance
+  to the table, μ = 0 one arm; Code's design has no distance term). Head's check for the float32 target (Code's saved
+  oracle_depth files, no new fits): below κ = 1e2, failure = worse than both s_1024 and 10 × the float32 floor: per-spectrum
+  oracle fails 9, 10, 0 of 60 at T = 10, 15, 20 (32, 33, 28 against s_1024 alone); WK 60; WK sits a median 300 times
+  above the floor, the table about 90 (band median 5.6e-5 against a relative floor of 6.2e-7).
 
 - **Oleg (12 November, D152 if free):** "Point 3 (moments) sounds interesting." For Michael's slides, use method 1
   (s2_first with the interval input). Next: richer descriptions of the spectrum; also, at each iteration, enrich the probe
@@ -180,12 +204,23 @@ name on its role's line in `sessions/ACTIVE.md`.
     interval optimum 14, 4.9, 4.3, 3.0, 2.1 at κ = 1e2 to 1e6 (5.1 at κ ≤ 1e4; 1.12 times its in-distribution
     value), better on every matrix; interval optimum / method 1 0.053 at κ ≤ 1e4. It closes 55 to 72% of WK's gap to
     the oracle in digits; the shape is worth the remaining 1.7 to 3.7 times. Not a method yet: no table has been built.
-  - Parts 1 and 2 final (16 November): built sample (366 spectra) oracle / WK 0.28 to 0.44 per band, so headroom is
-    about 3 times in distribution and 10 times on realistic matrices. Below κ = 1e2 even the float64 oracle is worse
-    than s_1024 on 56 of 60 built spectra (WK 60 of 60). From 3e2 up the oracle never fails. Oracle rows are in
-    methods_by_kappa.csv. **Caveat (Code, 16 November evening):** the built-sample oracle used one joint L-BFGS over
-    64 spectra, which stops 4 to 5 times short of separate fits, so the 3 times headroom and the "56 of 60" may be
-    pessimistic. Do not say "out of reach below 1e2" until the side check (separate fits at T = 10, 15, 20) is in.
+  - Parts 1 and 2: the first built-sample fit (one joint L-BFGS over 64 spectra, oracle / WK 0.28 to 0.44, 56 of 60
+    failures below 1e2) was under-converged. **Built refit (17 November, separate fits per spectrum, `step2_oracle.md`
+    "Part 1 on built spectra"):** oracle / WK 0.02, 0.04, 0.08, 0.09, 0.12, 0.15, 0.18 per band from below 1e2 to
+    above 1e5, so the headroom in distribution is about 10 times at κ = 1e3 to 1e4, as on realistic matrices (head's 2
+    refuted); better on 364 of 366 than the first fit; oracle beats WK on every spectrum. Worse than s_1024: 58% (35 of
+    60; side check 32) below 1e2, 5% from 1e2 to 3e2, 0 above (WK 100%, 28%, 2%). Oracle / table (band medians, not
+    paired) about 0.05, 0.16, 0.28, 0.33, 0.36, 0.35, 0.48: the shape could add 3 to 6 times over the table from 1e2
+    up in distribution, about 20 times below 1e2 (2.5 to 3.5 on realistic matrices at κ ≤ 1e4). Local fits, so lower
+    bounds on the room. The 7 built oracle rows in methods_by_kappa.csv are replaced (backup
+    `methods_by_kappa_before_refit.csv`). Below 1e2 (side check, 17 November night): the T = 10 oracle beats s_1024 on
+    about half; median error 2.6e-6 against WK's 2.0e-4 (75 to 80 times of room); s_1024 is at the float32 floor on 38
+    of 60. Realistic oracle and Part 3 stand.
+    **Depth (T99 done, 17 November 01:47, `step2_plan_b.md` "Side check"):** oracle worse than s_1024 on 32, 33, 28 of
+    60 at T = 10, 15, 20; median error 2.6e-6, 3.0e-6, 1.2e-6 (T20 / T10 0.32). 27 of T20's 28 failures are where s_1024
+    is at the float32 floor (about 8e-7); the oracle sits a median 2.2 times above it (at most 6.1). So below 1e2 the
+    gap is float32 precision, not depth. Open for Thomas and Oleg (slide 49, question 1): a target relative to float32
+    precision there, or a classical method below 1e2.
   - κ grid (Part 3b, 16 November): interval-only coefficients fitted on WK's mix at 61 values of κ (1e2 to 1e5,
     λmax = 0.5) beat WK 2.5 times (0.30, 0.34, 0.40 per decade). They are a smooth function of log κ: linear
     interpolation loses 13% at the median and still beats WK at all 56 points. They differ from WK's own coefficients
@@ -200,12 +235,97 @@ name on its role's line in `sessions/ACTIVE.md`.
   the 17 November meeting; (3) base plus a small shape correction (design only until stage 2 works). Records' slides
   brief: `sessions/tasks/2026-11-16_slides_plan_b.md` (classical comparison on slide 28, Oleg's target band by band,
   Plan B slide, questions slide).
-  - Stage 2 ready (16 November evening): `src/train_logm_step2ft.py`, `phase1_logm/slurm/step2ft.sbatch`; fine-tunes
+  - **W256 and FT64L done, copied back 17 November 07:20 (`job_summary/2026-11-17/s2ft_FT64L`, `s2k_W256`; training
+    logs, `step2_plan_b.md` "From the training logs"; ft_eval against the table after the built refit).** Error / WK
+    on the trainer's held-out set: W256 0.50 (s8000), 0.72 (s8100), both usable; pieces per step 7 to 25 and 4 to 27
+    (WK 2 to 11), 16 to 90 of 256 units active along κ: 4 times the units, about twice the pieces. FT64L 0.99, 0.95:
+    float64 loss keeps falling but held-out does not follow, so float64 training is not the fix (Code's 0.85 to 0.95
+    fails).
+  - **Width runs T103, T104 done (17 November 14:00, `step2_plan_b.md` "Evaluation (width_eval.py)", tables
+    `job_summary/2026-11-17/width_eval.md`; head checked every number):** all usable, no divergence; step2k no longer
+    frozen. W256 / WK same seed, realistic κ ≤ 1e4 (T94 / held-out): 0.73/0.66, 0.71/0.60, 0.77/0.75, 1.13/1.10 (seeds
+    8000 to 8300; median 0.75 / 0.71): helps on 3 of 4. W1024 / W256 1.79/1.98, 1.80/1.72 (level with WK), with more
+    kinks (summed over steps: WK about 60, W256 114 to 151, W1024 182 and 262) and a worse training loss:
+    under-optimized, not short of pieces; kink count does not predict error within a seed. Every network 3 to 18 times
+    above the table at κ ≤ 1e4; gap at small κ (4.6 to 64 at 1e2; best W256 s8100 1.1 to 1.8 from 1e4 up). Built 1e2 to
+    3e2 worse than s_1024: W256 26 to 32%, W1024 29 to 41%, WK 33 to 36%, table 17.8%. Head's prediction 0.7 to 0.9 for
+    W1024 / W256 failed. Code proposes the W1024 lr rerun anyway (STEP2_LR=0.000125, seeds 8000, 8100, existing code;
+    command in Code's message); only matters if Q24 rules out the table. Thomas asked (17 November) why not fix the
+    network instead of using the table; head's answer: training, not the layer, is the obstacle (W1024 confirms);
+    proposed arms alongside stage 3, not yet approved: two hidden layers (Oleg), switch points spread along log κ at
+    initialisation.
+  - Stage 2 launched by Thomas on 16 November evening (4 jobs, finished and copied): `src/train_logm_step2ft.py`, `phase1_logm/slurm/step2ft.sbatch`; fine-tunes
     WK's plateau model (warm-up to 1e-5 over 20 epochs, cosine to 1e-7 at 400, batches of 2000, then full-batch
     L-BFGS 10 × 50 on 20,000 spectra). Four jobs of about 3 h: FT seeds 8000, 8100 and FTX (exact scaling, FT_EPS=0)
     seeds 8000, 8100. Smoke test reproduces WK's held-out 2.773056. Code's hypotheses: Adam alone 0.6 to 0.8 of WK
     on built κ = 1e3 to 1e4, with L-BFGS 0.4 to 0.6.
-  - Stage 1: table of 123 rows (κ 1.26 to 1.6e6), both seed families, at most one island of seed 8000; fitting.
+  - Stage 2 first verdict (training logs, 16 to 17 November night): all 4 usable; error ×0.98 (FT) and ×0.95, ×0.88
+    (FTX) on the trainer's held-out set; L-BFGS stalled (float32 loss cannot resolve the changes). WK sits near a
+    minimum of its own loss: the gap to the table is not end-of-training noise (head's H1 refuted). Copied to
+    `job_summary/2026-11-17/s2ft_FT`, `s2ft_FTX`. Next: `table_reach.py` (WK's network fitted to the table's objective
+    in float64) tells capacity from optimization, which decides distillation against stage 3's table plus correction;
+    `ft_eval.py` evaluates FT and FTX against the table on T94, held-out and built.
+  - **Stage 1 done (T96, 17 November 02:30, `step2_plan_b.md` "Stage 1 / Results", `job_summary/2026-11-16/plan_b/`):**
+    the coefficient table (123 rows, κ 1.26 to 1.6e6, 20 per decade; seed 8000's family below κ = 28, seed 8100's
+    above, chosen on fresh training spectra; A rescaled to λmax = 0.5 with the true λmax; linear in log κ) gives the
+    same 10 products and input as WK, much more precisely:
+    - realistic, κ ≤ 1e4: table / WK 0.13 (T94), 0.10 (held-out); per κ on T94 0.12, 0.10, 0.24, 0.46, 0.47 at 1e2
+      to 1e6. Table / method 1 0.04, 0.03. Better than WK on all 38; no divergence; float32 = float64;
+    - table / Part 3's interval optimum 0.96, 1.02: it realizes the interval-only ceiling. Table / per-matrix oracle
+      2.5 (T94), 3.5 (held-out): the room left for the shape;
+    - built set, worse than s_1024: 91.6% below 1e2 (WK 100%), 17.8% from 1e2 to 3e2 (WK 33.7%), 0 of 9,925 from 3e2
+      up. D150 met from κ = 3e2 up. Table / WK 0.26 to 0.45 per band;
+    - Chebyshev-PS to match (T94): 12, 19, 24, 30, 37 at κ = 1e2 to 1e6 (WK 10, 16, 20, 25, 26);
+    - one family as yardstick: seed 8100's table / WK s8100 0.62 (built 1e3 to 1e4); seed 8000's family is weaker
+      there (1.27), so seed 8000's fine-tuned networks have little to gain against their own family.
+    - Head's hypotheses 1, 3, 4 hold; 2 holds on held-out, not on T94 at 1e2 (1.62) and 1e5 (1.35).
+    - It is a table of 123 × 130 numbers, not a network: Q24, slide 49 question 2.
+  - **table_reach interim (T100, 17 November):** first run invalid (only 64 distinct κ; the interval network at
+    λmax = 0.5 reads only κ); rerun with 2,048 κ, 20 rounds. From WK's weights, float64 L-BFGS on the table's objective
+    moves WK only below κ = 1e3 (optimized / WK 0.64 to 0.81), not from 1e3 up (0.97 to 1.05). Optimized / own-family
+    table, seed 8100: 2.21, 2.15, 1.72, 1.66, 1.52 per decade band from below 1e2 (seed 8000's family is weak, so 8100
+    is the informative seed). Head's 1 fails, 3 holds; Code's R1 holds for 8100.
+  - **Capacity verdict (T100, 17 November ~03:30, `step2_plan_b.md` "Regressed start", "What separates them"): WK's
+    network can represent the table but cannot reach it from WK's weights.** The regressed start is worse (0.3 to 0.8%
+    coefficient error gives 17 to 3.5e5 times the table's error; end to end 13.2 to 1.3 times), so rule 2 cannot
+    decide. The mechanism: at fixed scale each step's network (Linear, ReLU, Linear) is piecewise linear in log κ with
+    one kink per unit. WK uses 2 to 11 kinks per step in κ = 2 to 1e6 (4 to 22 of 64 units active there). The table at
+    64 knots stays within 1.12 times from 1e2 up (seed 8100; 1.94 below); 8 to 16 knots lose 1.7 to 35 times, WK's
+    gap. Dead units get no gradient, so no optimizer from WK adds pieces (explains FT, FTX, table_reach). Distillation
+    into WK's weights fails; a fresh network with kinks spread at about 10 per decade is a learnable table (only buys
+    Q24). Stage 3 with the table as base is the shorter path (head's recommendation, waits on Thomas). W256: count its
+    kinks with `table_knots.py`.
+  - **ft_eval done (17 November 08:45, `step2_plan_b.md` "Full evaluation of FT, FTX, FT64L and W256",
+    `job_summary/2026-11-17/ft_eval.md`):** realistic κ ≤ 1e4, / WK same seed (T94 / held-out; s8000, s8100): FT
+    0.98/0.98, 0.96/0.95; FTX 0.79/0.89, 0.47/0.59; FT64L 1.09/0.99, 0.52/0.64; W256 0.73/0.66, 0.71/0.60. Every
+    network 2.4 to 12 times above the table; no divergence. FTX and FT64L s8100 gain only at κ = 1e2 to 1e3 (exact
+    scaling). Built: fine-tuning 0.91 to 1.0 of WK from 1e3 up; W256 0.55 to 0.61 from 3e2 up, W256 / table 1.28 to
+    1.55 from 1e3 up. Failures 1e2 to 3e2: 28 to 34% for every network (table 17.8%). Head's 1 refuted, 3 holds.
+    W256 is the best network so far (2 seeds; worse than WK at κ = 1e2 for seed 8000).
+  - Code's queue: network arms (Thomas approved 17 November evening; brief `sessions/tasks/2026-11-17_network_arms.md`;
+    worklist T106, T107, v60): arm S, switch points spread over log10 κ 0.1 to 6.2 (S-table: starts equal to the
+    64-knot table, precision regime; S-random: WK's recipe), first; arm D, two hidden layers (Oleg), second. New files
+    only (T105 runs on step2k). Head's hypotheses: S-table within 1.3 times of the table at realistic κ ≤ 1e4;
+    S-random / W256 below 0.8 but 1.5 to 3 times above the table; D / W256 0.7 to 1.3.
+  - **Arm S built and smoke-tested (Code, 17 November evening; `step2_plan_b.md` "Network arms", head checked the
+    design and `phase1_logm/slurm/step2n.sbatch`):** new files only (`src/model/logm_planb.py`,
+    `src/build_logm_spread_init.py`, `src/train_logm_step2n.py`, `step2n.sbatch` with ARM = S_table, S_random, WK0, D,
+    `phase1_logm/plan_b/table.json`, `spread_knots.json`, `tools/step2/spread_check.py`); outputs under
+    `checkpoints/randnla/logm_step2_planb/`; it deletes only its own `data/logm_step2n_runs/<tag>`, reads WK's hid64
+    cache (T105 uses the hid1024 cache). Knots: 64 of the table's rows kept by backward elimination on the choice pool
+    (13, 15, 15, 10, 5, 5, 1 per decade), not even (even knots lose 7.6 times below κ = 28); S-random uses the same
+    layer, so its bend positions come from the table (weak prior; to state when judging Q24). S-table: seed 8100's
+    family throughout (costs 2.25 below κ = 28), start = the 64-knot broken line exactly. D: 64 × 64, lr 5e-4.
+    Commands with Thomas: commit (not the meeting transcripts), git pull on the cluster after a diff check (no step2k
+    import changed), then S_table and S_random, seeds 8000 and 8100. Code proposes control WK0 (WK's recipe with exact
+    scaling, 2 seeds): S-random changes spread and exact scaling at once. Head recommends running it.
+  - **Stage 3 go (Thomas, 17 November evening; T98; brief `sessions/tasks/2026-11-17_stage3.md`):** order S, then
+    stage 3, then D. Table(κ) frozen + s · σ ⊙ correction(features), zero start; loss = step 2 loss + μ ‖s ·
+    correction‖² (μ = 0 arm, one μ > 0 chosen on a validation pool); precision regime on WK's mix. Arms M (moments,
+    11 products) first, P (per-step Ritz values) second. Head's hypotheses: M / table 0.5 to 0.85 at realistic
+    κ ≤ 1e4; no band above 1.1; failures 1e2 to 3e2 below 17.8%; P no better than M; μ arms within 1.2. Done by Records
+    (worklist v61, deck v177).
+    Cluster: T105 (2 jobs) running, 2 GPUs free.
 - **Evaluations of 16 November (Code; `step2_wk_seeds_depth.md`, `step2_next_inputs.md` "Results: arm P"):**
   - WK, 4 seeds: 4 of 4 usable, no divergence on any realistic matrix, every seed beats method 1 on all 15 T94 matrices
     at κ ≤ 1e4. Quality varies 2 to 3.5 times between seeds (held-out 2.12, 2.77, 2.12, 3.02). WK / method 1 with 4
