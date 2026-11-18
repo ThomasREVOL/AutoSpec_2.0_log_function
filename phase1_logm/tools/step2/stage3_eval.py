@@ -68,8 +68,9 @@ def load_runs(arms):
             a = json.loads(re.search(r'Arguments: (\{.*\})', text).group(1))['stage3']
             lb = re.search(r'^L-BFGS: best round .*usable: (True|False)', text, re.M)
             kind = 'lbfgs' if lb and lb.group(1) == 'True' and os.path.exists(stem + '_lbfgs_model.pth') else 'plateau'
+            src = lambda p: os.path.normpath(os.path.join(E.ROOT, 'src', p.replace('\\', '/')))  # noqa: E731  (logged relative to src/)
             m = TableCorrection(T=10, features=a['features'], hid=a['hid'], n_ritz=a['n_ritz'],
-                                scales_path=os.path.join(E.ROOT, a['scales']), table_path=os.path.join(E.ROOT, a['table']))
+                                scales_path=src(a['scales']), table_path=src(a['table']))
             m.load_state_dict(torch.load('%s_%s_model.pth' % (stem, kind), map_location='cpu'))
             runs[(arm, seed)] = dict(eps=0.0, kind=kind, both={kind: (S3Called(m.to(FE.device).eval()), F32)})
             print('%s seed %d: %s model (features %s, mu %g)' % (arm, seed, kind, a['features'], a['mu']))
