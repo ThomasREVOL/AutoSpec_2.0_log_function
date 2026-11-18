@@ -878,10 +878,15 @@ over s_1024 (WK s8000 2.12 with its own scaling).
   depth against width at about equal size). Learning rate 5e-4, as WK: with Adam a step changes a unit's input by up to
   about fan-in times the learning rate, D's largest fan-in is 64 (WK's), W256 trained well at 256 and W1024 did not at
   1024; so W1024's problem does not apply, whatever T105 finds.
-- **Control WK0 (proposed, optional): WK's recipe with exact scaling and the usual random first layer**, 2 seeds. S-random
+- **Control WK0: WK's recipe with exact scaling and the usual random first layer**, 2 seeds (launched by Thomas with
+  the S arms, 17 November evening). S-random
   changes two things at once (spread layer, exact scaling); exact scaling alone moved WK s8100 to 0.47 to 0.59 in FTX.
   WK0 separates them. Same trainer (no `--spread`), its own spectra cache; `step2k.sbatch` cannot run it, because its
   run tag has no ε and its first command deletes WK's spectra cache, which S-table needs.
+
+**Launched by Thomas, 17 November evening** (`step2n.sbatch`, `--partition=3090,P100`): S_table and S_random, seeds 8000
+and 8100, then WK0, seeds 8000 and 8100. D waits until stage 3 is launched. Copy back when done: the script below the
+results, to come.
 
 **Smoke tests (local, 17 November):** S-random and D, one epoch each (seed 8000; starting held-out −9.0 and −6.2 digits,
 WK's −11.2); S-table, build plus one fine-tuning epoch ("Initial evaluation" 3.29, epoch 0 3.28; the L-BFGS phase was
@@ -908,6 +913,94 @@ realistic κ ≤ 1e4 on both test families and both seeds.
   1.5 at realistic κ ≤ 1e4.
 - C4. No divergence in any arm. Built, worse than s_1024 from 1e2 to 3e2: S-table 15 to 22%, S-random and D 25 to 35%.
 - C5 (if WK0 runs). WK0 / WK 0.5 to 0.9; S-random / WK0 0.6 to 1.0.
+
+### Results
+
+**S-table, from the training logs (copied back 17 November; `job_summary/2026-11-17/s2n_S_table`).** Both runs complete
+(400 epochs, plateau, L-BFGS), on WK's training spectra (no warning: WK's cache was there). Digits over s_1024 on the
+trainer's held-out half (exact scaling):
+
+| seed | start | plateau median | error / start | L-BFGS (best round) | usable |
+|---|---|---|---|---|---|
+| 8000 | 3.287 | 3.481 | 0.80 | 3.482 (round 0) | yes, no collapse |
+| 8100 | 3.293 | 3.485 | 0.80 | 3.489 (round 0) | yes, no collapse |
+
+- The network started at the table does not lose its precision: it gains 0.19 digits on both seeds (error 0.80 of the
+  start) in the stage 2 regime. FTX, the same regime from WK's weights, reached 0.95 and 0.88 of WK's error on its own
+  held-out set; here the start is already at the table's precision and still moves.
+- L-BFGS stalls after one round on both seeds (sample loss flat from round 1), as in FT: float32 loss.
+
+**S-table, full evaluation (`netarm_eval.py`; tables in `job_summary/2026-11-17/netarm_eval.md`).** The arm's model is the
+L-BFGS model (usable on both seeds). S_start is the untrained start (the same network for both seeds). WK, W256 and FTX
+are rerun by the same code.
+
+Realistic matrices, median per-matrix ratio to the chosen table (T94 / held-out):
+
+| model | κ = 1e2 | 1e3 | 1e4 | 1e5 | 1e6 | κ ≤ 1e4 |
+|---|---|---|---|---|---|---|
+| S_start | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | 1.04 / 0.93 | 0.99 / 0.99 | 1.00 / 1.00 |
+| S_table s8000 | 1.11 / 1.26 | 2.55 / 2.63 | 1.14 / 1.16 | 1.10 / 1.35 | 1.08 / 1.15 | 1.16 / 1.26 |
+| S_table s8100 | 0.95 / 1.02 | 1.62 / 1.58 | 1.17 / 1.17 | 1.14 / 1.15 | 1.09 / 1.15 | 1.07 / 1.17 |
+| best other network (W256 s8100) | 14.3 / 23.4 | 3.5 / 3.2 | 1.8 / 1.7 | 1.1 / 1.3 | 1.2 / 1.2 | 3.5 / 3.2 |
+
+- At κ = 1e3 training made every realistic matrix worse than the table for seed 8000 (8 of 8, 1.21 to 3.72) and 7 of 8
+  for seed 8100 (0.95 to 2.25); the start is at 1.00 on each.
+- S_table / WK at κ ≤ 1e4: 0.22 and 0.31 (T94), 0.21 and 0.35 (held-out); / W256 0.31 to 0.53. No divergence (0 of 38).
+- Chebyshev-PS products to match (T94): S_table 12, 18, 24, 30, 35; S_start 12, 19, 24, 30, 37 (the table's).
+
+Built set (10,240 spectra), band median / chosen table; worse than s_1024 (table):
+
+| model | below 1e2 | 1e2 to 3e2 | 3e2 to 1e3 | 1e3 to 1e4 | 1e4 to 3e4 | 3e4 to 1e5 | above 1e5 |
+|---|---|---|---|---|---|---|---|
+| S_start | 1.17 | 1.01 | 1.07 | 1.02 | 1.14 | 0.92 | 0.98 |
+| S_table s8000 | 0.96 | 0.81 | 0.85 | 0.85 | 0.81 | 0.76 | 1.04 |
+| S_table s8100 | 0.94 | 0.82 | 0.85 | 0.83 | 0.81 | 0.77 | 0.97 |
+| worse than s_1024, S_table (table) | 90.7% (91.6%) | 16.8% (17.8%) | 0 (0) | 0 | 0 | 0 | 0 |
+
+**Bends:** S_table keeps 61 to 62 per step, 63 units active in log10 κ ∈ [0.3, 6] (start 62); WK 2 to 11, W256 4 to 27.
+
+**Hypotheses.**
+- Head's 1 (S-table within 1.3 of the table at realistic κ ≤ 1e4 and on built spectra from κ = 1e2 up, within 2 below
+  1e2, both seeds): **holds** (1.07 to 1.26; 0.76 to 1.04; 0.94 to 0.96), but not per κ: 1.6 to 2.6 at κ = 1e3.
+- Head's 4 (a network carries the table: within 1.3 at realistic κ ≤ 1e4, both families, both seeds): S_table
+  **holds** (1.07 to 1.26), and so does the untrained start (1.00), which is exactly the table at 64 knots.
+- C1 (trained / start 0.85 to 1.1 at realistic κ ≤ 1e4): **fails**, worse: 1.07 to 1.26 (and 1.6 to 2.6 at κ = 1e3). On
+  built spectra from 1e2 up it fails the other way: 0.71 to 0.84 (except above 1e5, 0.99 to 1.07), better than predicted.
+  "1.3 to 2.5 times the table below 1e2 on built" fails: 0.94 to 0.96 (the one-family start costs only 1.17 there).
+  L-BFGS under 0.03 digits: holds.
+- C4 for S-table (no divergence; 15 to 22% worse than s_1024 from 1e2 to 3e2): **holds** (0 of 38; 16.8%).
+
+**Reading.**
+- **A 64-unit network carries the table exactly** when its switch points are placed: the start, with every weight set
+  from the table, is 1.00 times the table on realistic matrices and within 1.17 on built spectra. So WK's architecture
+  is not the limit; the trained placement and slopes are (the capacity verdict). This bears on Q24: the table can be
+  written as WK's network, weights set rather than trained.
+- **Training it further on the mix trades realistic shapes for generator spectra:** 15 to 24% better on built spectra
+  (the training generator's distribution), 7 to 26% worse on realistic matrices at κ ≤ 1e4 and 1.6 to 2.6 times worse at
+  κ = 1e3. The table rows were fitted on 128 spectra per κ, half generator and half realistic shapes; end-to-end training
+  on WK's κ-matched mix weights them by the loss, and the realistic test shapes (isolated tops, bulk near λmin) are not
+  the training mix's. For stage 3 (trained end to end on the same mix), this is the risk the distance term (μ > 0) is
+  for; the validation pool should include realistic shapes (the stage 3 trainer's does: the mix's realistic generator,
+  not the test families).
+- **Which network carries the table (for Q24):** the start, whose weights are set from the table, not trained. S_table
+  stays within 1.3 of the table on the aggregates (1.07 to 1.26), but training made it worse than its own start on the
+  realistic test families.
+
+**Validation by component (head's addendum to the stage 3 brief; `valid_components.py`, 17 November).** Can a pool drawn
+from the training mix see what S_table lost? S_table / its start, median per-spectrum ratio per band, on fresh draws of
+the mix's two components (exact scaling, float32; training-side spectra, not the test families):
+
+| component | below 1e2 | 1e2 to 1e3 | 1e3 to 1e4 | 1e4 to 1e5 | above 1e5 | all |
+|---|---|---|---|---|---|---|
+| generator (1,280; torch seed 4242), s8000 / s8100 | 0.80 / 0.78 | 0.79 / 0.79 | 0.81 / 0.80 | 0.81 / 0.81 | none | 0.81 / 0.80 |
+| realistic shapes of the mix (1,280, κ-matched; seed 4343), s8000 / s8100 | 0.75 / 0.81 | 0.91 / 0.91 | 0.96 / 0.98 | 0.99 / 0.98 | 1.17 / 1.11 (5 spectra) | 0.96 / 0.97 |
+| spectra per band (generator; realistic) | 12; 42 | 135; 103 | 688; 668 | 445; 462 | 0; 5 | |
+
+- On the mix's realistic shapes the gain shrinks (0.91 to 0.99 from κ = 1e2 to 1e5, against 0.80 on generator spectra)
+  but does not turn into a loss, while on the realistic test families S_table is 1.6 to 2.6 times worse than its start at
+  κ = 1e3. The test families' shapes (isolated tops, bulk near λmin) are outside what the mix's realistic generator draws.
+- So **a pool drawn from the mix cannot choose μ**: S_table is better on both parts (head's addendum, second case). The
+  start / chosen table on the realistic part: 1.32 below 1e2 (the one-family cost), 0.94 to 1.00 above.
 
 ## Stage 3: the AutoSpec network with the shape (design only; build after stage 2)
 
@@ -952,3 +1045,122 @@ realistic κ ≤ 1e4 on both test families and both seeds.
     products, no matrix product. tr(A) and tr(A²) = ‖A‖F² stay exact and free. The comparison then stays at 10 products,
     but the inputs are noisy (relative error of order 1/√m), and the training must use the same noisy estimates (as
     Q22's noisy probe). This is only worth it if the exact-moment version shows a gain.
+
+## Stage 3: build, hypotheses and results
+
+Task `sessions/tasks/2026-11-17_stage3.md` (Thomas's go, 17 November evening; worklist T98), with the head's addendum
+after S_table. Everything below was written before any stage 3 run.
+
+### Build (17 November; new files only, nothing the running step2k or step2n jobs read is changed)
+
+- `src/model/logm_stage3.py` (`TableCorrection`): coefficients = table(κ) + s · σ ⊙ correction. The chosen table (stage 1,
+  `phase1_logm/plan_b/table.json`), frozen in float64 outside the state dict; σ and s from
+  `phase1_logm/plan_b/stage3_scales.json`. One correction network per step (Linear, ReLU, Linear; 64 hidden units), last
+  layer at zero. A rescaled with its true λmax (λmax = 0.5).
+- Inputs (all scale-free, of order 1): x0 = (log10 κ − 3.15)/3.05 always; **M** adds φₖ = −(log(tr(Aᵏ)/n) − k log λmax) /
+  (k ln κ), k = 1 to 4 (where the k-th moment sits between λmax, 0, and λmin, 1; 11 products); **K** (the control of the
+  addendum) reads x0 alone (10 products); **P** adds A's 8 Ritz values (log(ritz/λmax)/ln κ), the current main block's 8
+  Ritz values and l1/10 at every step (as arm P, without gradient through the features).
+- `src/train_logm_stage3.py`: WK's training spectra of the seed (WK's cache, as S_table), exact scaling; loss = step 2
+  loss + μ · mean ‖(c − c_table)/σ‖²; stage 2's regime: batches of 2,000, warm-up to 1e-5 over 20 epochs, cosine to 1e-7
+  at 400, no weight decay, then L-BFGS 10 × 50 on 20,000 spectra. Logged per epoch: the generator halves (the usability
+  rule) and a pool of 640 realistic shapes of the mix.
+- **Peak learning rate, chosen on training-side pilots (local, M, μ = 0, seed 8000, 10,000 spectra, 30 epochs with a
+  3-epoch warm-up and cosine to 1e-7; the real scales).** With s = 20 an Adam step moves every coefficient together, and
+  a fresh Adam's first steps move each weight by about the learning rate. Peak 1e-4: the mix's realistic-shape pool fell
+  from the table's 4.097 digits to 3.38 (epoch 5) and ended at 4.03 (worse than the table; generator held-out 3.310
+  against 3.302). Peak 1e-5: low point 3.94, end 4.107 (above the table; generator 3.306). So 1e-5, stage 2's own value.
+- `phase1_logm/slurm/stage3.sbatch` (FEATURES, MU, STEP2_SEED), `phase1_logm/tools/step2/stage3_scales.py` (σ, s),
+  `stage3_eval.py` (evaluation), `valfam_dense.py` (the validation family).
+- **Smoke tests (local, placeholder scales):** M, K and P, one epoch each: the model with zero correction reproduces the
+  table exactly on all three sets (largest |log r − the table's| 0.0), then trains; P, 6 epochs: plateau, L-BFGS, model
+  files and `report_backbones.py --check` (USABLE) all work.
+
+**σ and s** (`stage3_scales.py`): the per-spectrum oracle from the chosen table's coefficients (so it stays in the table's
+family) on 384 spectra of WK's mix (shape pool seed 41, log10 κ uniform in [0.1, 6.2]); Adam 500 steps at 1e-3, then
+L-BFGS 500 iterations per spectrum. σ = 1.4826 × median |oracle − table| per step and coefficient; s = the 99th
+percentile of |oracle − table| / σ. Results (17 November, 46 minutes locally):
+- oracle / table on the pool (float32): 0.04, 0.15, 0.32, 0.33, 0.50 below κ = 1e2, per decade, above 1e5 (the built
+  refit's room, as expected).
+- |oracle − table| / |table|: median 1.7%, 90th percentile 32%, 99th 270%: heavy tails (coefficients near zero, flat
+  directions of single-spectrum fits). σ / median |table| per step 0.4% to 8%; median σ per step 0.005 to 0.026.
+- **s = 20.1** (90th percentile of |D|/σ 6.8, 99.9th 46.8): an output of 1 is a 99th-percentile correction, a median
+  correction is an output of about 0.03.
+- Rule (b)'s value: mean gain log e²_table − log e²_oracle 4.22 (float32; median 3.34), mean ‖D/σ‖² 3,666 (median 440,
+  tail-dominated), so **μ_b = 5.75e-4**; the μ grid is 1.92e-4, 5.75e-4, 1.73e-3. At μ_b the median spectrum's penalty
+  at its own oracle correction is 0.25 against a gain of 3.3: the term binds on the large corrections.
+
+**The fallback rule for μ, (b), fixed before any stage 3 result:** μ_b = 0.5 × mean over the σ pool of (log e²_table −
+log e²_oracle) / mean over the σ pool of ‖(oracle − table)/σ‖². At the oracle's corrections the distance term then costs
+half the accuracy gain they bring (both in the loss's units: log r is a log squared error). The formula was written after
+the validation family was built and checked (σ was still being fitted), before μ is chosen and before any stage 3 run.
+
+**The validation family** (head's decision (a); `valfam_dense.py`, `job_summary/2026-11-17/valfam_dense/`, frozen with
+SHA-256 in `bases.json` before any stage 3 result). Neither T94 nor held-out; local MNIST and CIFAR-10 files only (no
+download):
+- `cifar_lap`: Laplacian kernel exp(−‖x − y‖/σ) on 2,000 CIFAR-10 images (σ the median pairwise distance); the test
+  families have RBF kernels only. Its own κ is 4.5e3, so only κ = 1e2 and 1e3 are reachable.
+- `cmlp_shampoo_L`, `cmlp_shampoo_R`: Shampoo factors of the first layer of a 3072-512-10 MLP trained on CIFAR-10 (300
+  Adam steps of batch 128; n = 512 and 3,072); the test families' Shampoo factors come from models trained on MNIST.
+- T94's κ grid (1e2 to 1e6 by a ridge shift): 12 matrices.
+- **The one check (head's step 3): S_table / its start, per κ (medians; s8000, s8100):** 1.76, 0.94 at κ = 1e2; **2.85,
+  1.86 at 1e3**; 1.16, 1.19 at 1e4; 0.81, 1.00 at 1e5; 1.16, 1.16 at 1e6 (both Shampoo factors 1.9 to 7.6 at κ = 1e3;
+  the start / table 0.97 to 1.20 everywhere). **It shows S_table's loss**, as the test families do, so μ is chosen on it
+  (rule (b) is not used).
+
+**Choosing μ (written before any run):** M with μ = 0 and three values μ_b/3, μ_b, 3 μ_b on seed 8000. The μ > 0 arm is
+the value with the lowest median error ratio to the table over the validation family's matrices at κ ≤ 1e4; then that μ
+on seed 8100, and for K (same μ as M, per the addendum). P at μ = 0 first. The family has 8 matrices at κ ≤ 1e4, 6 of
+them Shampoo factors (the Laplacian kernel reaches only 1e2 and 1e3), so the choice leans on Shampoo shapes.
+
+**Does the grid reach S_table's kind of drift? (head's check, 17 November, before any μ run; `drift_check.py`,
+`job_summary/2026-11-16/plan_b/stage3_drift_check.json`).** On WK's mix at its training sizes (256 generator and 256
+κ-matched realistic spectra per size, exact scaling, float32), S_table against its start: drift d = mean ‖(c_S_table −
+c_start)/σ‖² and the step 2 loss gain g it bought on the mix; μ_stop = g / d is about the weight at which that move stops
+paying. One σ entry is dead and left out (the last step's ρ, which only updates a block no later step reads: the oracle
+never moves it, σ sits at the 1e-8 floor; in stage 3 its correction is scaled to nothing, so it does not matter there).
+
+| | d mean | d median | d 90th | g (loss) | g (log e² alone) | μ_stop = g / mean d | g / median d |
+|---|---|---|---|---|---|---|---|
+| S_table s8000 | 31,561 | 18,316 | 98,921 | 0.363 | 0.242 | 1.15e-5 | 1.98e-5 |
+| S_table s8100 | 28,523 | 18,978 | 83,041 | 0.358 | 0.231 | 1.25e-5 | 1.89e-5 |
+
+- S_table's drift is large in σ units (about 12 σ per coefficient against the oracle's needed corrections of about 1.5 σ:
+  mean ‖D/σ‖² 3,666 on the σ pool) and cheap in loss. μ_stop is 1.2e-5 to 2.0e-5, **10 to 17 times below the grid's
+  lowest value** (1.92e-4): every grid value would stop a drift of S_table's kind outright (at 1.92e-4 it would cost 3.5 to
+  6 against a gain of 0.36), and the grid chooses only how much of the oracle-like corrections to allow.
+- **Grid extended downward on the same spacing (factor 3), so that it spans μ_stop: 2.1e-5 and 6.4e-5 added**; the grid is
+  2.1e-5, 6.4e-5, 1.92e-4, 5.75e-4, 1.73e-3 (M seed 8000). The selection rule is unchanged (lowest median ratio to the
+  table over the validation family's 8 matrices at κ ≤ 1e4). Against the chosen table instead of the start, d's median
+  is 20,000 (its mean, 1.6e6, is the start's family offset below κ = 28).
+- The extension was approved by the head. A caution for the reading (head): S_table moved far in σ units for little loss,
+  so much of its move was probably along flat directions (coefficients compensating each other), yet it still cost 1.6 to
+  2.6 times on test shapes; the σ-distance is a crude measure of harm. If the validation family picks the lowest μ, the
+  results will say so.
+
+**Job order (head, by what each result decides):** 1. M and K at μ = 0, seeds 8000 and 8100 (K is the control M is judged
+against). 2. M seed 8000 at μ_b/3, μ_b, 3 μ_b. 3. P at μ = 0, both seeds. 4. The chosen μ on M seed 8100 and on K, both
+seeds, once 2 is in. Arm D after all of these.
+
+### Hypotheses (before any run)
+
+**The head's** (brief and addendum): 1. M / table 0.5 to 0.85 at realistic κ ≤ 1e4, both families, both seeds. 2. No κ
+band (realistic or built) with a median ratio to the table above 1.1, for either μ. 3. Fewer failures than the table's
+17.8% from κ = 1e2 to 3e2 (built). 4. P no better than M on realistic matrices, no longer worse than the table. 5. μ > 0
+and μ = 0 within 1.2 times on realistic matrices; if μ > 0 is better, on the held-out family. 6. K like S_table: better
+than the table on built spectra, K / table 0.9 to 1.3 at realistic κ ≤ 1e4. 7. M / K below 0.85 at realistic κ ≤ 1e4 on
+both families and both seeds. And the head's caution: the mix's realistic generator does not draw the test shapes, so
+M's correction is trained on shapes unlike T94's and held-out's; if M gains on built spectra and fails on realistic
+matrices, that is the first explanation to test.
+
+**Code's:**
+- D1. At μ = 0, M and K behave like S_table: built / table 0.6 to 0.85 from κ = 1e2 up (M below K by 0.85 to 1.0
+  there), realistic / table 0.95 to 1.4 at κ ≤ 1e4, with the loss concentrated at κ = 1e3 (1.3 to 2.5). So head's 1
+  fails at μ = 0 and head's 2 fails at κ = 1e3; head's 6 holds.
+- D2. M / K at realistic κ ≤ 1e4: 0.8 to 1.1 (the moments describe the bulk, which is where the test shapes differ from
+  the mix, so they may help a little; the correction is trained on the mix's shapes, so not much). Head's 7 likely fails.
+- D3. The chosen μ > 0 keeps M within 1.1 of the table in every realistic κ band and keeps half or more of μ = 0's gain on
+  built spectra; M (μ > 0) / table 0.85 to 1.05 at realistic κ ≤ 1e4.
+- D4. Failures from κ = 1e2 to 3e2 (built): M and K 13 to 17% at μ = 0, 15 to 18% at μ > 0 (table 17.8%).
+- D5. P at μ = 0: P / M 0.9 to 1.2 at realistic κ ≤ 1e4; no divergence in any arm.
+- D6. Every arm usable on both seeds; L-BFGS adds under 0.03 digits.

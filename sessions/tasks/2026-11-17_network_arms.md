@@ -32,6 +32,10 @@ start it.
 **Idea.** Choose the first layer instead of drawing it: every unit's switch point inside the κ range, evenly spread,
 so every unit is on for part of the range from the first step and gets gradient.
 
+(Head, as built: Code did not space the knots evenly, because even knots lose 7.6 times below κ = 28. It kept 64 of
+the table's rows by backward elimination on training spectra, 13, 15, 15, 10, 5, 5, 1 per decade. Accepted. The
+hypotheses below stand; S-random's bend positions therefore come from the table, a weak prior to state for Q24.)
+
 **Input and scale.** As the table: A rescaled with its true λmax to λmax = 0.5 (exact), so the network reads κ alone.
 Use log κ (or the interval input at λmax = 0.5, which is equivalent), your choice; say which.
 

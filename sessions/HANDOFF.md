@@ -3,6 +3,29 @@
 Newest first. One entry per finished task: the date, the session, what changed (files, artifact
 versions), and what it waits on. Every session reads this before relying on another's work.
 
+## 17 November (late night), records (autospec-2-0-log-function-17): T98 ready to launch (worklist v66, no deck change)
+
+- Head's request, numbers checked by the head. T98 now "Ready to launch" (commands with Thomas: M and K at mu = 0, then P at mu = 0, 2 seeds each, then the mu grid): sigma and s fitted from the oracle on 384 training spectra (median correction 1.7% of a coefficient, s = 20.1), peak learning rate 1e-5 (1e-4 pulled the coefficients away from the table), mu grid of 5 values (2.1e-5 to 1.73e-3) extended downward after the head's drift check (mu_stop 1.2e-5 to 2.0e-5), selection rule unchanged. Deck unchanged (v177).
+
+## 17 November (night, final), records (autospec-2-0-log-function-17): T98, validation family built, mu procedure (worklist v65, no deck change)
+
+- Head's request. T98: validation family built and frozen (valfam_dense.py, 12 matrices, 8 at kappa <= 1e4, 6 Shampoo); the one check passed (S_table / start 1.76 and 0.94 at 1e2, 2.85 and 1.86 at 1e3, 1.16 and 1.19 at 1e4), so mu is chosen on it, fallback unused; procedure written before any run (M seed 8000 at mu_b/3, mu_b, 3 mu_b; lowest median ratio to the table at kappa <= 1e4 wins; then M seed 8100 and K); stage 3 smoke-tested (zero correction gives the table exactly), sigma still fitting; command order M and K at mu = 0, grid, P, chosen mu. Deck unchanged (v177).
+
+## 17 November (night, last), records (autospec-2-0-log-function-17): T98 correction, mu validation family (worklist v64, no deck change)
+
+- Head's correction to v63: no pool drawn from the training mix can choose mu (validation by component: S_table is better than its start on the mix's realistic shapes, 0.91 to 0.99 from 1e2 to 1e5, while the test families lose 1.6 to 2.6 at 1e3). T98 now says mu is chosen on a separate validation family of realistic dense matrices (neither T94 nor held-out), frozen before any stage 3 result, checked once, with a rule written beforehand if it does not show S_table's loss; every arm is reported on it as a third realistic family; the mu = 0 arms (M, K, P) do not wait. Risk note added under hypothesis 1; the status bullet and the T98 pending line updated. Deck unchanged (v177).
+
+## 17 November (night, later), records (autospec-2-0-log-function-17): S_table result, T98 additions (worklist v63, no deck change)
+
+- Head's request, numbers checked by the head (`step2_plan_b.md` "Network arms / Results", `job_summary/2026-11-17/netarm_eval.md`). Worklist v63: T106 stays open (S_random and WK0 running) with an interim S_table result (start 1.00 times the table on 38 of 38 realistic matrices; trained: 0.76 to 0.85 on built from 1e2 to 1e5, 1.07 to 1.26 on realistic at kappa <= 1e4, 1.6 to 2.6 at 1e3; hypotheses verdicts); Q24 notes the table can be written exactly as a 64-unit network but end-to-end training did not help; T98 gets arm K (kappa-only control, M / K), validation by component for mu, hypotheses 6 and 7; new status bullet. Deck unchanged (v177).
+- Waits on: S_random, WK0, T105 results; Code's stage 3 build and Thomas's launch; Q24, Q23, the slide 29 title.
+
+## 17 November (night), records (autospec-2-0-log-function-17): arm S launched, WK0 control T108 (worklist v62, no deck change)
+
+- Head's request. Worklist v62: T106 (spread initialisation) is launched (Thomas, after commit and pull; S_table and S_random, seeds 8000 and 8100, step2n.sbatch) and now records the design as built (64 knots = 64 of the table's rows kept by backward elimination, not even spacing; S-table from seed 8100's family throughout; S-random's bend positions come from the table, a weak prior). New T108: WK0 control (WK's recipe with exact scaling, seeds 8000 and 8100, launched with T106; isolates exact scaling from the spread). T107 (arm D) marked built and smoke-tested, runs after stage 3. Q24 and the first status bullet updated (8 jobs with T105, some queued). Next free labels: T109, Q25, F44, D163, A32.
+- Deck unchanged (v177): slide 49 does not say arm S is being built.
+- Waits on: results of T105, T106, T108; Code's stage 3 build; Thomas's go on T107, Q24, Q23, the slide 29 title.
+
 ## 17 November (afternoon), records (autospec-2-0-log-function-17): width runs T103, T104 done (weekly deck v174, worklist v58)
 
 - Head's request, from Code's `width_eval` (W256 four seeds, W1024). Deck v174 (built on the live version 668c, which had been saved from the page, so nothing of Thomas's was replaced): slide 47 W256 row is the 4-seed median (0.64, 0.18, 0.28, 0.41, 0.73, "helped (3 of 4 seeds)"), new W1024 row (0.49, 0.44, 0.33, 0.48, 0.67, "did not help (1.8 times worse than W256)"), note says median of 4 seeds, W1024 2 seeds; slides 48, 49, 50: every "running" replaced by the result (3 to 18 times above the table, mostly at small κ; kink counts in the notes; slide 49 stage 2 badge now "Done: no network reaches the table", footer links D161, D162); also the stale "running" notes on slide 28 (cover) and slide 46 (stage 1). Slide 29 does not cite W256, untouched (its title is still Thomas's call).
@@ -11,6 +34,20 @@ versions), and what it waits on. Every session reads this before relying on anot
 - Later, same day (worklist v61, weekly deck v177; v176 was another writer's, not mine): stage 3 (T98) is in progress (Thomas's go, brief `sessions/tasks/2026-11-17_stage3.md`; Code building, Thomas launches, order arm S, stage 3, arm D). Worklist: T98 row rewritten (model table + s · σ ⊙ correction, loss accuracy + μ × distance to the table, arms M then P, the head's hypotheses), status bullets and Q24 ("stage 3 proceeds regardless, with the table as base"), T106's "stage 3 not started" corrected. Deck: slide 49 stage 3 badge "In progress (go 17 November)", notes aligned; nothing else.
 - Later, same day (worklist v60): T106 (spread initialisation, arm S) and T107 (two hidden layers, arm D) added at the head's request (brief `sessions/tasks/2026-11-17_network_arms.md`; Code building, Thomas launches, spread arms first), linked from Q24 and from the first status bullet. No deck change. Next free labels: T108, Q25, F44, D163, A32.
 - Later, same day (worklist v59): T105 is running (2 jobs, launched by Thomas in the evening); the "cluster" status bullet now says "T105 running (2 jobs)". No deck change. Deck is v175 (slide 50's question 2 softened at the head's request).
+
+## 17 November (evening), code (autospec-2-0-log-function-fb): S_table evaluated; stage 3 built, smoke-tested, ready to launch
+
+- **S_table** (`step2_plan_b.md`, "Network arms / Results"; `job_summary/2026-11-17/netarm_eval.md`): the untrained start
+  (64-unit network set from the table) is 1.00 times the table on realistic matrices; trained, 1.07 to 1.26 at κ ≤ 1e4
+  (1.6 to 2.6 at κ = 1e3) while 0.76 to 0.85 on built spectra. A pool from the mix cannot see the loss
+  (`valid_components.py`); a validation family (`valfam_dense.py`: CIFAR-10 Laplacian kernel, Shampoo factors of a
+  CIFAR-10 MLP; 12 matrices, frozen) does (S_table / start 2.85 and 1.86 at κ = 1e3), so μ is chosen on it.
+- **Stage 3** (new files: `src/model/logm_stage3.py`, `src/train_logm_stage3.py`, `phase1_logm/slurm/stage3.sbatch`,
+  `phase1_logm/plan_b/stage3_scales.json`, tools `stage3_scales.py`, `stage3_eval.py`): arms M, K (control), P; σ and s
+  from the oracle on 384 training spectra (s = 20.1); μ grid from rule (b) (μ_b = 5.75e-4); peak lr 1e-5 (pilots: 1e-4
+  does not recover). Zero correction reproduces the table exactly. Hypotheses written before any run.
+- Needs Thomas's commit, the fetch-and-diff check and the sbatch commands (order: M and K at μ = 0; M s8000 at the 3 μ;
+  P at μ = 0; then the chosen μ). Arm D after these.
 
 ## 17 November (evening), code (autospec-2-0-log-function-fb): network arms S and D built and smoke-tested (not launched)
 

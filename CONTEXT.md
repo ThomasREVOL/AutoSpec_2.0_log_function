@@ -14,8 +14,8 @@ is in `sessions/history/CONTEXT_until_2026-11-11.md`; read it only when a detail
 ## Records
 
 - Plan and decisions: https://claude.ai/artifact/6KmoHibPSvY2QXYSN6gZcH (Claude Docs).
-- Phase 1 worklist: https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T108, Q25, F44, D163, A32 (v61, 17 November; T98 stage 3 in progress). T106: spread initialisation (arm S); T107: two
-  hidden layers (arm D); both being built by Code. D161: W256 four seeds (was T103); D162: W1024
+- Phase 1 worklist: https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T109, Q25, F44, D163, A32 (v66, 17 November: S_table interim in T106, Q24 note; T98 ready to launch, with arm K, the validation family and the 5-value μ grid). T106: spread initialisation (arm S), launched 17 November evening
+  with T108, the WK0 control; T107: two hidden layers (arm D), built, runs after stage 3. D161: W256 four seeds (was T103); D162: W1024
   (was T104); T105: W1024 lr rerun (STEP2_LR = 0.000125, seeds 8000, 8100), launched by Thomas 17 November evening with Code's
   script: step2k code frozen again, no git pull until copied back; D159: W256 training logs (was T101); D160: FT64L (was T102); D158: capacity verdict (was T100); T98 (stage 3)
   proposed next, table as base, waits on Thomas's go and Q24; D157: stage 1 table (was T96); D156: side check, depth below κ = 1e2 (was T99); D155: stage 2 first verdict (was T97); T100: capacity
@@ -319,13 +319,58 @@ name on its role's line in `sessions/ACTIVE.md`.
     Commands with Thomas: commit (not the meeting transcripts), git pull on the cluster after a diff check (no step2k
     import changed), then S_table and S_random, seeds 8000 and 8100. Code proposes control WK0 (WK's recipe with exact
     scaling, 2 seeds): S-random changes spread and exact scaling at once. Head recommends running it.
+    **Launched by Thomas (17 November evening, after commit and pull):** S_table, S_random and WK0, seeds 8000 and
+    8100, 6 jobs on step2n.sbatch; with `--partition=3090,P100` six ran at once (T105's 2, S_random, WK0); S_table
+    both seeds finished in under 1 h 45 (Code checking they completed, copy-back script with Thomas). step2n's code is now frozen too
+    (`train_logm_step2n.py`, `logm_planb.py`, `build_logm_spread_init.py`, `train_logm_step2ft.py`, `step2n.sbatch`,
+    `plan_b/*.json` and shared imports): stage 3 in new files only, and its git pull only after a diff check that adds
+    files and changes none of these or step2k's. If stage 3 is ready while WK0 still waits, Thomas can hold WK0
+    (`scontrol hold`, then `release`) so stage 3 runs first.
   - **Stage 3 go (Thomas, 17 November evening; T98; brief `sessions/tasks/2026-11-17_stage3.md`):** order S, then
     stage 3, then D. Table(κ) frozen + s · σ ⊙ correction(features), zero start; loss = step 2 loss + μ ‖s ·
     correction‖² (μ = 0 arm, one μ > 0 chosen on a validation pool); precision regime on WK's mix. Arms M (moments,
     11 products) first, P (per-step Ritz values) second. Head's hypotheses: M / table 0.5 to 0.85 at realistic
     κ ≤ 1e4; no band above 1.1; failures 1e2 to 3e2 below 17.8%; P no better than M; μ arms within 1.2. Done by Records
     (worklist v61, deck v177).
-    Cluster: T105 (2 jobs) running, 2 GPUs free.
+  - **S_table evaluated (Code, 17 November; `step2_plan_b.md` "Network arms / Results", tables
+    `job_summary/2026-11-17/netarm_eval.md`; head checked every number and the per-matrix counts):**
+    - the untrained start (64-unit network, every weight set from the table at 64 knots) is 1.00 times the table on all
+      38 realistic matrices at κ ≤ 1e4, 0.92 to 1.17 on the built bands: **the table is exactly a network of WK's size,
+      weights set from the per-κ fits instead of trained end to end** (bears on Q24; WK's architecture is not the limit);
+    - trained further (stage 2 regime on WK's mix, both seeds usable, 61 to 62 bends per step kept): better on built
+      spectra (0.76 to 0.85 of the table from 1e2 to 1e5; 16.8% worse than s_1024 at 1e2 to 3e2, table 17.8%), worse
+      on realistic matrices (1.07 to 1.26 at κ ≤ 1e4; 1.6 to 2.6 at κ = 1e3, worse on 8 of 8 and 7 of 8). The trainer's
+      held-out half (640 generator spectra only, no realistic shapes; head's premise corrected by Code) said 0.80 of the
+      start. Head's 1 and 4 hold on aggregates, not per κ at 1e3.
+    - **Validation by component (Code, `valid_components.py`, `step2_plan_b.md` "Validation by component"):** fresh
+      training-side draws; S_table / start: generator 0.78 to 0.81 in every band; the mix's realistic shapes 0.75/0.81
+      below 1e2, then 0.91, 0.96 to 0.98, 0.98 to 0.99 up to 1e5: smaller gain, never a loss, while the test families
+      lose 1.6 to 2.6 at 1e3. The test shapes are outside what the mix's realistic generator draws, so **a pool from the
+      mix cannot choose μ**. Head chose Code's option (a): a separate validation family of realistic dense matrices
+      (neither T94 nor held-out), built and frozen before any stage 3 result, checked once (does it see S_table's loss?);
+      if it does not, fall back to (b), a rule for μ written into the results file now; no shopping for another family.
+      μ = 0 arms (M, K, P) do not wait. Risk for stage 3 hypothesis 1: the correction is trained on shapes unlike the
+      test shapes.
+    - **Validation family built and checked (Code, `valfam_dense.py`, `job_summary/2026-11-17/valfam_dense/`, SHA-256
+      in `bases.json`; head recomputed the check):** cifar_lap (Laplacian kernel, 2,000 CIFAR-10 images; κ 1e2, 1e3
+      only) and Shampoo factors L, R of a CIFAR-10 MLP; 12 matrices, 8 at κ ≤ 1e4 (6 Shampoo). S_table / start 1.76/0.94
+      at 1e2, 2.85/1.86 at 1e3, 1.16/1.19 at 1e4: it sees S_table's loss, so μ is chosen on it. μ grid μ_b/3, μ_b, 3μ_b
+      on M s8000 (μ_b = rule (b), from σ), lowest median ratio to the table at κ ≤ 1e4 wins, then on M s8100 and K.
+      Stage 3 smoke-tested (zero correction = table exactly). σ, s fitted (oracle on 384 mix spectra, 46 min; oracle /
+      table 0.04 to 0.50 per band; |D|/|table| median 1.7%, 99th 270%; s = 20.1, the 99th percentile of |D|/σ);
+      μ_b = 5.75e-4, grid 1.92e-4, 5.75e-4, 1.73e-3. Peak lr 1e-5 (not 1e-4), chosen on training-side pilots. Commands
+      with Thomas: commit, fetch, diff --name-status (only A files and M on .md), pull, then M and K at μ = 0 (2 seeds)
+      and P. Drift check (`drift_check.py`, `job_summary/2026-11-16/plan_b/stage3_drift_check.json`, head checked):
+      S_table moved d = 31,561 / 28,523 in ‖ΔC/σ‖² (about 12σ per coefficient; the oracle's corrections about 1.5σ) for a
+      mix-loss gain of 0.36, so μ_stop = 1.2e-5 to 2.0e-5, below the grid: every original value stops that drift. Grid
+      extended downward (head approved): 2.1e-5, 6.4e-5, 1.92e-4, 5.75e-4, 1.73e-3 on M s8000, 5 jobs, after the μ = 0
+      arms; selection rule unchanged.
+    - Consequences for stage 3 (sent to Code): S_table is in effect stage 3 with a κ-only correction, so M must be
+      judged against a κ-only arm trained the same way (head proposes arm K, 2 seeds), not only against the table; Code
+      to split the trainer's held-out by component (generator / realistic shapes) for S_start and S_table, to see whether
+      a validation pool from the mix can choose μ at all.
+    Cluster: T105 (2 jobs), S_random and WK0 (4 jobs) running; S_table done and copied. Code is building stage 3,
+    then D.
 - **Evaluations of 16 November (Code; `step2_wk_seeds_depth.md`, `step2_next_inputs.md` "Results: arm P"):**
   - WK, 4 seeds: 4 of 4 usable, no divergence on any realistic matrix, every seed beats method 1 on all 15 T94 matrices
     at κ ≤ 1e4. Quality varies 2 to 3.5 times between seeds (held-out 2.12, 2.77, 2.12, 3.02). WK / method 1 with 4
@@ -338,7 +383,8 @@ name on its role's line in `sessions/ACTIVE.md`.
   - All in `job_summary/2026-11-15/methods_by_kappa.csv` (WK20, WKM, WKP, P both seeds, oracle). No cluster job is
     running.
 - `ssh revol-24@gpu-gw.enst.fr`; repository `~/autospec_project/AutoSpec_2.0_log_function`; environment
-  `~/.venvs/autospec`; logs `~/autospec_project/logs/`. Partition 3090, at most 4 jobs at once.
+  `~/.venvs/autospec`; logs `~/autospec_project/logs/`. Partition 3090, at most 4 jobs at once there; with `--partition=3090,P100`
+  six ran at once on 17 November.
 - Results come back with `scp` into `job_summary/<date>/` (git-ignored), each run folder with an `index.txt` in the form
   `<name>_plateau_model.pth <run dir>/plateau_model.pth`.
 
