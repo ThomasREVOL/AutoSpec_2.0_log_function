@@ -3,6 +3,67 @@
 Newest first. One entry per finished task: the date, the session, what changed (files, artifact
 versions), and what it waits on. Every session reads this before relying on another's work.
 
+## 18 November, records (autospec-2-0-log-function-17): T98 realistic-only rows, next realistic-only table (worklist v71, no deck change)
+
+- Head's request, numbers checked by the head (`step2_plan_b.md` "Results: realistic-only rows and cells"). T98: a single table row fitted on 512 realistic shapes only has 0.56 of the table's error on the validation family at kappa = 1e3 and 1e4 (mixed refit 1.00; T94 and held-out, record only, 0.78 and 0.73; above the table on 3 of 21 matrices); splitting by phi1 or iso transfers nothing (1.08, 1.09); so the transferable gain is the family label; head's R1 holds on the label and is refuted on the low side, R2 holds; open: Shampoo L at 1e3 gains under no variant. Next (head approved, local, 2 to 3 h): realistic-only table plus a phi1 family selector, hypotheses RT1 to RT4. Status bullet added, the earlier "follow-up next" line updated. Deck unchanged (v177).
+
+## 18 November (night), records (autospec-2-0-log-function-17): T108 closed as D164, T106 closed as D165, T98 P and kappa 1e2 (worklist v70, no deck change)
+
+- Head's request, numbers checked by the head (`step2_plan_b.md`). T108 became D164 (WK0 / WK 0.59 / 0.61 seed 8000, 1.29 / 1.56 seed 8100: exact scaling helps one seed, hurts the other; S_random / WK0 0.56 / 0.57 and 0.70 / 0.61: the spread helps both). T106 became D165 (arm S in full: S_table's start is exactly the table, trained worse on realistic matrices; S_random best 2.65 times the table, spread does not survive training; no trained network carries the table; Q24: table or a network set from it stays the base); its interim block was folded in. T98: P at mu = 0 (1.02 to 1.65 of the table, head's 4: first part holds, second fails), the other 1e-5 mu values (spread 1.02 to 1.12 on the validation family = noise), tie rule for choosing mu in (b), kappa = 1e2 mixed row cannot be refitted (head's R3 refuted); realistic-only follow-up running locally, (b) results in the morning. Stale text fixed (Q24, T107, status bullets). Counts: 33 to do, 61 done. Next free labels: T109, Q25, F44, D166, A32. Deck unchanged (v177).
+
+## 17 to 18 November (night), records (autospec-2-0-log-function-17): T98 feature-conditional table, cluster state (worklist v69, no deck change)
+
+- Head's request, numbers checked by the head (`step2_plan_b.md` "Feature-conditional table / Results"). T98: at kappa = 1e3 and 1e4 (kappa = 1e2 excluded, optimizer failure) the binned table has 0.68 times the table's error on the validation family (T94 and held-out, record only, 0.79 to 0.94; held-out training spectra 0.82 to 0.90 against the unbinned fit), so shape features carry shareable information and stage 3's obstacle was training the correction network; but every validation gain comes from realistic-only bins (family label); head's held-out hypothesis holds, validation-family one refuted. Follow-up approved (realistic-only rows and bins, R1 to R3). Cluster: submitted (b) at lr 1e-4 (6 jobs), D (2 jobs), mu-grid follow-ups at all 6 mu (18 short jobs); 1e-5 grid and P finished before the cancel; WK0 finished, evaluation running (T108 and T106 pending lines updated; T106 still closes after WK0 reports). Deck unchanged (v177).
+
+## 17 November (late night, after the transfer diagnostic), records (autospec-2-0-log-function-17): T98 transfer diagnostic (worklist v68, no deck change)
+
+- Head's request, numbers checked by the head (`step2_plan_b.md` "Transfer diagnostic"). T98: oracle on the validation family 0.27 of the table (pool 0.19); corrections point roughly alike (cosine median 0.5) but each sits across a barrier from the table (error up to 7.9 times at the midpoint, a neighbour's correction 3.4 times worse), so regressing corrections in coefficient space loses everywhere (21 to 2,968 times), option (c) ruled out; loss-fitted maps gain nothing on held-out pool spectra and lose 8 to 21% on the validation family; more realistic training families on hold. Next: feature-conditional table (kappa = 1e2, 1e3, 1e4; phi1 and lambda5/lambda1, 4 bins each; row refit control), head's hypotheses 0.85 to 1.0 in distribution, 0.95 to 1.2 on the validation family. (b) and D stay queued. Status bullet added. Deck unchanged (v177).
+
+## 17 November (night, after the first runs), records (autospec-2-0-log-function-17): T105 closed as D163, S_random, stage 3 first runs (worklist v67, no deck change)
+
+- Head's request, numbers checked by the head (`step2_plan_b.md` "T105", "S-random, full evaluation", "Stage 3 / Results: first runs"). Worklist v67: T105 became D163 (W1024 at lr 1.25e-4 no better than at 5e-4, / W256 about 2.1, 10 times the bends: the learning rate is not the cause, width beyond 256 closed; D162's caveat and the status bullet updated); T106 stays open (WK0 pending) with the S_random result (s8000 2.65 times the table at realistic kappa <= 1e4, s8100 4.4, spread does not survive training, no trained network carries the table); T98 has the first runs at lr 1e-5 (correction near zero, 1.01 to 1.03 realistic, 0.92 to 0.97 built, M / K 0.96 to 1.03, mu cannot bind, head's 1 and 7 refuted) and the head's next step (cancel the 4 remaining grid runs, run (b) at lr 1e-4, Hb1 to Hb3, transfer diagnostic before (c)); T107 commands with Thomas, queued after (b)'s first 6 jobs; Q24 and status bullets updated. Next free labels: T109, Q25, F44, D164, A32. Deck unchanged (v177).
+- Waits on: WK0 (T108), P at mu = 0, run (b), arm D; Q24, Q23, the slide 29 title; the next meeting's slides.
+
+## 19 November (night), code (autospec-2-0-log-function-fb): realistic-only table and selector done
+
+- `realistic_table.py`, `job_summary/2026-11-18/realistic_table/realistic_table.md`, results in `step2_plan_b.md`. Rows refit from κ = 1e2 up only (low-κ fits too slow; recorded before evaluation). SEL-G (realistic rows for realistic matrices, generator refits otherwise, by φ1): validation family 0.59 to 0.84 of the table from κ = 1e3 up; final test T94 0.78 to 0.97, held-out 0.76 to 0.90; built 0.27 to 0.74 from 1e2 up, failures at 1e2 to 3e2 11.5% (table 17.8%); no divergence; nothing changes at 1e2.
+- Head was unreachable when this finished: send them this entry. Next: evaluate the lr 1e-4 stage 3 runs (tie rule) and D (copied to `job_summary/2026-11-17/`).
+
+## 18 November (night, last), code (autospec-2-0-log-function-fb): realistic-only rows and cells; tie rule
+
+- `feature_table_r.py` (tables `job_summary/2026-11-17/feature_table_r/feature_table_r.md`; `step2_plan_b.md`, "Results: realistic-only rows and cells"): a single realistic-only row (1D-R-512) is 0.56 of the table on the validation family at κ = 1e3, 1e4 (T94 0.78, held-out 0.73, record), better than every binned variant; realistic-only cells lose there (2D-R / 1D-R-128 1.08, 1.09) while helping the mix's held-out realistic spectra. The transferable gain is the family label. Proposed to the head: a realistic-only table over all κ.
+- Head's tie rule for (b)'s μ choice recorded (results file, item 6) and implemented in `stage3_select.py` (TIE = 1.10, the largest μ within 10% of the lowest).
+- Waits on: the head's decision on the realistic-only table; run (b), the 18 follow-ups and D (copy with `copy_1117c`).
+
+## 18 November (night, later), code (autospec-2-0-log-function-fb): WK0, P, lr 1e-5 grid evaluated; κ = 1e2 probes; realistic-only follow-up running
+
+- WK0 (`netarm_eval.md`): the spread helps both seeds against its control (S_random / WK0 0.56 to 0.70 at realistic κ ≤ 1e4); exact scaling helps seed 8000 (WK0 / WK 0.59 to 0.61), hurts seed 8100 (1.29 to 1.56).
+- P (`stage3_eval.md`, `stage3_valfam.md`): 1.02 to 1.65 times the table at realistic κ ≤ 1e4, 1.22 to 1.27 on the validation family; its gain on the mix's realistic shapes does not transfer. The four other lr 1e-5 grid values equal μ = 0 but spread 1.02 to 1.12 on the validation family (its noise level; tie rule for (b)'s μ choice asked of the head).
+- κ = 1e2: a mixed row is pinned by 5 bulk-at-λmin spectra (smooth valley, curvature about 4e12); no refit run.
+- Running locally: `feature_table_r.py` (realistic-only rows and cells, κ = 1e3, 1e4; about 1 h 45 min); hypotheses R1 to R3, RA1 to RA3 in `step2_plan_b.md`.
+
+## 18 November (night), code (autospec-2-0-log-function-fb): feature-conditional table
+
+- Head's design (`phase1_logm/tools/step2/feature_table.py`; tables `job_summary/2026-11-17/feature_table/feature_table.md`; results and hypothesis verdicts in `step2_plan_b.md`, "Feature-conditional table / Results"). At κ = 1e3, 1e4: 2D / 1D-128 0.82 to 0.90 on held-out mix spectra, 0.62 to 0.63 on the validation family (every gain from realistic-only bins); much of it is the family label. A refit of the 1D row beats the table by 25 to 35% on generator spectra (not on realistic matrices). κ = 1e2 excluded: groups with the most extreme realistic spectra cannot move (gradient norm 3.2e4, every step rises).
+- Follow-up proposed to the head (realistic-only bins and rows; κ = 1e2 with a smaller Adam step); not run.
+- Cluster (submitted by Thomas, 17 November night): run (b) (M s8000 at lr 1e-4, 6 μ), D (2 seeds), and the follow-ups at every μ in advance (M s8100, K s8000/s8100; 18 jobs; rule unchanged, recorded). Copy with `copy_1117c` in the morning.
+
+## 17 November (late night, later), code (autospec-2-0-log-function-fb): head's decisions applied; transfer diagnostic
+
+- Head's decisions recorded in `step2_plan_b.md` ("Head's decisions after the first runs"): lr 1e-5 grid cancelled (μ choice moot), run (b) at lr 1e-4 with hypotheses Hb1 to Hb3 and Code's B1 to B4 written before any run; commands given to Thomas (scancel 1109710 1109711 1109721 1109722; 6 jobs of M s8000 at lr 1e-4; arm D, 2 jobs).
+- Transfer diagnostic (`phase1_logm/tools/step2/stage3_transfer.py`, tables `job_summary/2026-11-17/stage3_transfer.md`, `stage3_transfer_loss.md`): regressing on oracle corrections loses even in distribution (21 to 2,968 times the table): each oracle lies across a barrier from the table (the straight path rises 8 times at its midpoint), so corrections cannot be averaged. Fitted on the loss, linear maps gain nothing on held-out pool spectra (median 1.00) and lose 8 to 21% on the validation family. By the head's criterion: no transfer; option (c) as designed ruled out.
+- `stage3_select.py` now handles arms with an lr tag (`M_mu0_lr1e-4`), choosing μ within each lr.
+- Waits on: the head's reading of the diagnostic; run (b), P, WK0 and D on the cluster.
+
+## 17 November (late night), code (autospec-2-0-log-function-fb): stage 3 first runs, S_random, T105 evaluated
+
+- Copied back (`job_summary/2026-11-17/`): `s3_M_mu0`, `s3_K_mu0` (both seeds), `s3_M_mu0.0001917` (s8000), `s2n_S_random`, `s2k_W1024lr`. All usable, no divergence. Results in `phase1_logm/results/step2_plan_b.md` ("Stage 3 / Results: first runs", "S-random, full evaluation", "T105").
+- Stage 3: the correction stays near zero (distance 1 to 31 against S_table's 31,600). / table at realistic κ ≤ 1e4: 1.01 to 1.03 (T94, held-out), 1.06 to 1.11 (validation family); built 0.92 to 0.97; M / K 0.96 to 1.03; μ = 1.92e-4 equals μ = 0. Head's 1 and 7 refuted. At lr 1e-5 the μ grid cannot decide; options (a), (b), (c) for the head.
+- S_random s8000 is the best trained network on realistic matrices (2.65 times the table, / W256 0.43 and 0.61); s8100 worse than W256 (1.24, 1.36). The spread does not survive training (3 to 39 units active).
+- T105: W1024 at lr 1.25e-4 is no better than at 5e-4 (/ W1024 0.92 to 1.47, / W256 about 2.1), with 10 times more bends. The learning rate is not the cause.
+- New tool `phase1_logm/tools/step2/stage3_select.py` (validation family, μ choice, its own loader). Bug in the committed `stage3_eval.py` (logged paths are relative to `src/`): edit given to Thomas; tables made with the fixed loader through a driver.
+- Waits on: WK0, the grid runs and P (cluster); the head's choice among (a), (b), (c); Thomas applying the `stage3_eval.py` edit.
+
 ## 17 November (late night), records (autospec-2-0-log-function-17): T98 ready to launch (worklist v66, no deck change)
 
 - Head's request, numbers checked by the head. T98 now "Ready to launch" (commands with Thomas: M and K at mu = 0, then P at mu = 0, 2 seeds each, then the mu grid): sigma and s fitted from the oracle on 384 training spectra (median correction 1.7% of a coefficient, s = 20.1), peak learning rate 1e-5 (1e-4 pulled the coefficients away from the table), mu grid of 5 values (2.1e-5 to 1.73e-3) extended downward after the head's drift check (mu_stop 1.2e-5 to 2.0e-5), selection rule unchanged. Deck unchanged (v177).

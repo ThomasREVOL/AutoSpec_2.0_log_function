@@ -14,10 +14,9 @@ is in `sessions/history/CONTEXT_until_2026-11-11.md`; read it only when a detail
 ## Records
 
 - Plan and decisions: https://claude.ai/artifact/6KmoHibPSvY2QXYSN6gZcH (Claude Docs).
-- Phase 1 worklist: https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T109, Q25, F44, D163, A32 (v66, 17 November: S_table interim in T106, Q24 note; T98 ready to launch, with arm K, the validation family and the 5-value μ grid). T106: spread initialisation (arm S), launched 17 November evening
-  with T108, the WK0 control; T107: two hidden layers (arm D), built, runs after stage 3. D161: W256 four seeds (was T103); D162: W1024
-  (was T104); T105: W1024 lr rerun (STEP2_LR = 0.000125, seeds 8000, 8100), launched by Thomas 17 November evening with Code's
-  script: step2k code frozen again, no git pull until copied back; D159: W256 training logs (was T101); D160: FT64L (was T102); D158: capacity verdict (was T100); T98 (stage 3)
+- Phase 1 worklist: https://claude.ai/artifact/G69C6WhSNGXCuaqVJo3kmS. Next free labels: T109, Q25, F44, D166, A32 (v71, 18 November: T98 with P, the tie rule, κ = 1e2, realistic-only rows result, realistic-only table with selector next). D165: arm S (was T106); D164: WK0
+  control (was T108); T107: two hidden layers (arm D), queued after (b). D161: W256 four seeds (was T103); D162: W1024
+  (was T104); D163: W1024 lr rerun, no better (was T105); step2k, step2n and stage 3 files stay frozen while (b), its follow-ups and D run or queue; D159: W256 training logs (was T101); D160: FT64L (was T102); D158: capacity verdict (was T100); T98 (stage 3)
   proposed next, table as base, waits on Thomas's go and Q24; D157: stage 1 table (was T96); D156: side check, depth below κ = 1e2 (was T99); D155: stage 2 first verdict (was T97); T100: capacity
   test (table_reach.py); T101: W256; T102: FT64L.
   F41: WKM, WKP, P (2 seeds); F42: WK's 4 seeds and WK20; F43: oracle check; D154: T95 done; D153: T94. Plan B:
@@ -365,6 +364,90 @@ name on its role's line in `sessions/ACTIVE.md`.
       mix-loss gain of 0.36, so μ_stop = 1.2e-5 to 2.0e-5, below the grid: every original value stops that drift. Grid
       extended downward (head approved): 2.1e-5, 6.4e-5, 1.92e-4, 5.75e-4, 1.73e-3 on M s8000, 5 jobs, after the μ = 0
       arms; selection rule unchanged.
+  - **Stage 3 first runs, S_random, T105 (Code, 17 November late night; `step2_plan_b.md` "Stage 3 / Results: first
+    runs", "S-random, full evaluation", "T105"; tables `job_summary/2026-11-17/stage3_eval.md`, `stage3_valfam.md`,
+    `netarm_eval.md`, `w1024lr_eval/`; head checked every number):**
+    - Stage 3 at lr 1e-5 (M, K at μ = 0, both seeds; M at μ = 1.92e-4, s8000; all usable, no divergence): the
+      correction barely moves (distance 0.9 to 31 against S_table's 31,600). / table at realistic κ ≤ 1e4: 1.01 to
+      1.03 (T94, held-out), 1.06 to 1.11 (validation family); built 0.92 to 0.97; failures 1e2 to 3e2: 35 or 36 of 208
+      (table 37). M / K 0.96 to 1.03: the moments add nothing over κ alone. μ cannot bind (μ·d ≤ 1e-3 against a loss
+      near −7.7): the grid at this lr gives one model. Head's 1 and 7 refuted, 2 fails narrowly, 5 and 6 hold.
+    - S_random: s8000 2.65 times the table at realistic κ ≤ 1e4 (both families), the best trained network (/ W256 0.43,
+      0.61), built 1.00 to 1.17 from 3e2 to 1e5, but 13.6 / 18.5 at κ = 1e2; s8100 4.4 (/ W256 1.24, 1.36). Units
+      active 3 to 39 of 64: the spread does not survive WK's recipe. Seed matters more than arm. WK0 still running.
+    - T105 (W1024, lr 1.25e-4): / W1024 0.92 to 1.47, / W256 about 2.1, 10 times the bends: the lr is not the cause.
+      Width beyond 256 closed.
+    - Head's decision: cancel the 4 remaining lr 1e-5 grid runs (same model); P continues; no step 4. Run Code's (b):
+      lr 1e-4, M s8000 at μ = 0 and the 5 grid values, μ chosen on the validation family by the written rule, then M
+      s8100 and K (both seeds) at that μ. Head's hypotheses for (b): μ = 0 drifts like S_table (built 0.75 to 0.9,
+      realistic 1.05 to 1.3); the chosen μ gives M / table 0.9 to 1.05 at realistic κ ≤ 1e4 (no real gain, the mix
+      lacks the test shapes); M / K 0.9 to 1.1. Before (c), a local transfer diagnostic: oracle corrections on the
+      validation family's 12 matrices against the mix pool's (direction at matching κ; does a regressor fitted on the
+      pool predict them well enough to gain?). If not, the next lever is the training distribution, not (b) or (c).
+      Arm D queued now, after (b)'s first 6 jobs. `stage3_eval.py` loader fix is with Thomas.
+    - **Transfer diagnostic (Code, `stage3_transfer.py`, `step2_plan_b.md` "Transfer diagnostic", tables
+      `job_summary/2026-11-17/stage3_transfer.md`, `stage3_transfer_loss.md`; head checked):** oracle / table on the
+      validation family 0.27 (pool 0.19); the family's corrections point roughly where the pool's do (cosine with the
+      pool's mean at that κ median 0.5). But regressing corrections in coefficient space loses everywhere, even in
+      distribution (21 to 2,968 times the table): on the straight line from the table to a spectrum's own oracle the
+      error rises (7.9 times at the midpoint), and a neighbour's correction loses 3.4 times. **Each oracle is specific to
+      its spectrum, across a barrier from the table: option (c) is ruled out whatever the distribution.** Fitted on the
+      loss, the same maps (M and κ-only) gain nothing on held-out pool spectra (1.00) and lose 8 to 21% on the
+      validation family, K as much as M. Training families on hold.
+    - Head: the per-matrix oracle was the wrong ceiling (room no shared-coefficient method can reach). Next, local:
+      a **feature-conditional table** (κ = 1e2, 1e3, 1e4; features φ1 and λ5/λ1; 4 quantile bins each; one coefficient
+      set per cell fitted in loss on 128 mix spectra like the table rows; control: 1D refit on the same 512), scored on
+      held-out mix spectra and the validation family (T94, held-out for the record). It tells "no shareable shape
+      information" from "distribution" from "network training". Head's hypotheses: 2D / 1D refit 0.85 to 1.0 in
+      distribution, 0.95 to 1.2 on the validation family. (b) and D stay queued. Design approved (Code: per feature
+      separately, 8 cells per κ; isolation θ5/θ1 from 16-step Lanczos; quartile edges from 2,048 mix spectra; batched
+      L-BFGS; oracle on 192 held-out spectra for the share; about 50 min), with a head-added sample-size control:
+      1D-128 refits (2 random draws per κ), so 2D / 1D-128 is the main comparison; matrices outside the end bins flagged.
+    - **Feature-conditional table done (Code, `feature_table.py`, `step2_plan_b.md` "Feature-conditional table /
+      Results", `job_summary/2026-11-17/feature_table/feature_table.md`; head checked):** κ = 1e2 excluded (several fits
+      could not move from the table row: gradient norm 3e4, every step raises the loss). At κ = 1e3, 1e4: held-out mix
+      2D / 1D-128 0.82 to 0.90; **validation family 2D / table 0.68 (5 matrices)**; T94 and held-out (record only) 2D /
+      table about 0.79 to 0.94 (head's computation). Every validation gain comes from realistic-only bins, so most is the
+      family label (generator-only rows for generator spectra, realistic-only rows for realistic matrices). 1D refit /
+      table 0.65 to 0.76 on generator spectra only (realistic 0.93 to 0.99, validation family 1.00): the table rows are
+      under-converged for generator spectra in a way that does not carry over. By the head's rule: gain on both, so the
+      features carry shareable information and stage 3's obstacle was training, not information. Head's held-out
+      hypothesis holds (0.81 to 0.88), validation-family one refuted (larger gain). Follow-up approved (local, about 1 to
+      2 h): realistic-only rows (1D-R) and cells (2D-R) at κ = 1e3, 1e4, 2 draws each, headline X / table; κ = 1e2 with a
+      smaller Adam step. Head's R1: 1D-R / table 0.7 to 0.9 on the validation family; R2: 2D-R / 1D-R 0.9 to 1.0 held-out
+      realistic, 0.85 to 1.1 validation; R3: κ = 1e2 groups move, gain under 10%.
+    - **WK0, P, lr 1e-5 grid evaluated; κ = 1e2 probed (Code, 18 November; head checked):**
+      - κ = 1e2: the mixed row cannot move because 5 of 512 extreme realistic spectra (bulk at λmin) give curvature
+        about 4e12 along the gradient (best step about 1e-8, gain about 1e-4); not the float32 floor. Fitting the
+        families separately is forced there (generator-only cells reached 0.26 to 0.32 of the stuck rows). R3 refuted.
+      - WK0 (realistic κ ≤ 1e4, T94 / held-out): WK0 / WK 0.59 / 0.61 (s8000), 1.29 / 1.56 (s8100); S_random / WK0
+        0.56 / 0.57, 0.70 / 0.61: the spread helps both seeds against its own control, exact scaling helps s8000 only.
+        T106 and T108 can close.
+      - P (μ = 0): / table at κ ≤ 1e4: T94 1.02, held-out 1.04 / 1.65, validation family 1.27 / 1.22: its gain on the
+        mix's realistic shapes does not transfer. Head's 4: "no better than M" holds, "no longer worse" fails.
+      - lr 1e-5 grid: one model on training spectra, but 1.02 to 1.12 on the validation family (Shampoo R at 1e2 near
+        float32's floor): that is the family's noise. **Tie rule for (b), set before its results (head):** take the
+        largest μ whose median / table at κ ≤ 1e4 is within 10% of the lowest.
+    - **Realistic-only rows and cells (Code, 18 November, `feature_table_r.py`, "Results: realistic-only rows and
+      cells", `job_summary/2026-11-17/feature_table_r/feature_table_r.md`; head checked):** at κ = 1e3, 1e4, **one row
+      fitted on 512 realistic shapes only gives 0.56 of the table on the validation family** (mixed refit 1.00), 0.78
+      on T94 and 0.73 on held-out (record), 0.75 / 0.64 on held-out realistic spectra; above the table on 3 of 21
+      matrices. Binning within the realistic part transfers nothing (2D-R / 1D-R-128 1.08, 1.09 on the validation
+      family). So the transferable gain is the family label: train the coefficients on realistic shapes. Head's R1
+      holds on the label, range refuted low (0.56); R2 holds.
+    - **Next (head approved): realistic-only table** (every row refit on 512 realistic shapes, current families) **plus
+      a family selector** (φ1 from the trace routes to generator or realistic rows; threshold from training spectra;
+      generator rows = the current table or generator-only refits, chosen on held-out generator spectra). Evaluated as
+      stage 1: validation family main; T94 and held-out become the final test (nothing chosen on them); built set with
+      failures; Chebyshev-PS. Head's RT1: / table 0.5 to 0.8 on the validation family, 0.65 to 0.9 on T94 and held-out at
+      κ ≤ 1e4; RT2: little or no gain below 3e2 (pinning); RT3: built 1.2 to 2 times worse alone, no worse with the
+      selector; RT4: no divergence, D150 still met from 3e2 up with the selector. About 2 to 3 h locally.
+    - **Cluster, night of 17 to 18 November:** Thomas's scancel came too late (the lr 1e-5 grid and P all finished: grid
+      held-out 3.3453 to 3.3460, one model as predicted; P 3.329 on generator, 4.161 / 4.129 on the mix's realistic
+      shapes against the table's 4.097 / 4.091, to be judged on T94, held-out and the validation family). WK0 done:
+      held-out 2.81 / 2.89 (WK 2.12 / 2.77; S_random 3.26 / 2.74). Submitted now: (b) (6 jobs), D (2), and the
+      follow-ups at all 6 μ in advance (M s8100, K s8000 and s8100; 18 jobs of about 22 min; head approved: μ still chosen
+      on M s8000 alone, the others reported apart and not used).
     - Consequences for stage 3 (sent to Code): S_table is in effect stage 3 with a κ-only correction, so M must be
       judged against a κ-only arm trained the same way (head proposes arm K, 2 seeds), not only against the table; Code
       to split the trainer's held-out by component (generator / realistic shapes) for S_start and S_table, to see whether

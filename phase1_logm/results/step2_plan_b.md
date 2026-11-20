@@ -821,6 +821,22 @@ Built set (10,240 spectra), median over seeds of the band medians, / table; wors
   first; the table already does.
 - The table remains Plan B's method and stage 3's base.
 
+### T105: W1024 at learning rate 1.25e-4 (17 November night)
+
+Copied to `job_summary/2026-11-17/s2k_W1024lr`; evaluated with `netarm_eval.py`'s functions through a driver (W1024lr
+against W1024 at 5e-4, W256 and WK of the same seed; tables `job_summary/2026-11-17/w1024lr_eval/netarm_eval.md`). Both
+seeds usable, no collapse, no divergence (0 of 38).
+
+- Trainer's held-out half (digits over s_1024): 1.92 (s8000), 2.42 (s8100); W1024 at 5e-4 2.21, 2.55; WK 2.12, 2.77;
+  W256 2.73, 3.06.
+- Realistic matrices at κ ≤ 1e4 (T94 / held-out): W1024lr / W1024 0.92 / 1.02 (s8000), 1.26 / 1.47 (s8100); / WK 1.32 /
+  1.12, 1.45 / 1.15; / W256 2.10 / 2.05, 2.07 / 2.06; / table 6.9 / 12.3, 9.9 / 7.8.
+- Built from κ = 1e3 up: / W1024 1.15 to 1.72; / W256 1.9 to 2.9. Worse than s_1024 at 1e2 to 3e2: 25.5%, 19.2%.
+- Bends: 126 to 294 per step, 350 to 500 of 1,024 units active (totals 1,832 and 2,167; W1024 at 5e-4 179 and 260).
+- **Reading:** the smaller step keeps about 4 times more units alive and gives 10 times more bends, and the network is no
+  better (worse from κ = 1e3 up). The learning rate is not why W1024 trails W256. Bends again do not predict error.
+  Width beyond 256 does not pay at either learning rate.
+
 ## Network arms: spread initialisation and two hidden layers
 
 Task `sessions/tasks/2026-11-17_network_arms.md` (head, 17 November evening, approved by Thomas). Can a network carry
@@ -1002,6 +1018,55 @@ the mix's two components (exact scaling, float32; training-side spectra, not the
 - So **a pool drawn from the mix cannot choose μ**: S_table is better on both parts (head's addendum, second case). The
   start / chosen table on the realistic part: 1.32 below 1e2 (the one-family cost), 0.94 to 1.00 above.
 
+**S-random, full evaluation (17 November night; `job_summary/2026-11-17/s2n_S_random`; `netarm_eval.py`, tables in
+`netarm_eval.md`, the S_table-only tables kept in `netarm_eval_S_table_only.md`).** Both seeds usable, no collapse
+(plateau held-out 3.257 and 2.744 digits, exact scaling), no divergence (0 of 38). Plateau models (WK's recipe has no
+L-BFGS).
+
+| model | realistic κ ≤ 1e4: / table (T94 / held-out) | / WK | / W256 | built 3e2 to 1e5: / table | worse than s_1024, 1e2 to 3e2 |
+|---|---|---|---|---|---|
+| S_random s8000 | 2.65 / 2.65 | 0.32 / 0.35 | 0.43 / 0.61 | 1.00 to 1.17 | 29.8% |
+| S_random s8100 | 4.37 / 4.47 | 0.80 / 0.81 | 1.24 / 1.36 | 1.64 to 2.11 | 19.2% |
+
+- Per κ (s8000, T94 / held-out): 13.6 / 18.5 at 1e2, 2.65 / 2.65 at 1e3, 1.58 / 1.64 at 1e4, 1.39 / 1.45 at 1e5.
+- Bends: 9 to 25 per step (s8000, total 143), 1 to 19 (s8100, total 109; one step has a single bend); units active 14
+  to 39 and 3 to 25 of 64 (WK 4 to 22). The spread start does not survive WK's recipe: most units die or merge.
+- Chebyshev-PS to match (T94): 11, 17, 22, 27, 32 at κ = 1e2 to 1e6 (WK 10, 16, 20, 25, 26; table 12, 19, 24, 30, 37).
+
+**Hypotheses (S-random).**
+- Head's 2: "most of its 64 units in use (at least 3 times WK's 4 to 22)": **fails** (3 to 39). "/ W256 below 0.8 at
+  realistic κ ≤ 1e4": holds for s8000 (0.43, 0.61), fails for s8100 (1.24, 1.36). "1.5 to 3 times above the table":
+  s8000 holds (2.65), s8100 fails (4.4).
+- C2: usable holds; 25 to 50 bends per step and 40 to 64 active units **fail** (9 to 25; 3 to 39); / WK 0.4 to 0.8:
+  s8000 below (0.32, 0.35), s8100 at the edge (0.80, 0.81); / W256 0.7 to 1.1: both seeds outside (0.43 to 0.61; 1.24
+  to 1.36); / table 2 to 5 holds. C4 (25 to 35% at 1e2 to 3e2): s8000 holds (29.8%), s8100 lower (19.2%).
+- Head's 4: no trained network carries the table (best: S_random s8000, 2.65).
+
+**Reading (S-random).** Seed 8000 is the best trained network so far on realistic matrices (2.65 times the table; W256's
+best seed 3.2 to 3.5) and matches the table on built spectra from κ = 3e2 to 1e5; seed 8100 is worse than W256 of its
+seed. As with WK, the seed matters more than the arm. Spread placement and exact scaling change together here; WK0
+(running) separates them (C5).
+
+**WK0, the control (WK's recipe with exact scaling; 18 November night; `netarm_eval.md`, the earlier tables kept in
+`netarm_eval_before_WK0.md`).** Both seeds usable, no collapse (held-out 2.81, 2.89 digits), no divergence (0 of 38).
+
+| model | realistic κ ≤ 1e4: / table (T94 / held-out) | / WK | / W256 | built 3e2 to 1e5: / table | worse than s_1024, 1e2 to 3e2 |
+|---|---|---|---|---|---|
+| WK0 s8000 | 2.95 / 3.03 | 0.59 / 0.61 | 0.79 / 1.12 | 1.51 to 2.90 | 29.8% |
+| WK0 s8100 | 6.39 / 8.16 | 1.29 / 1.56 | 2.01 / 2.13 | 1.45 to 2.53 | 29.8% |
+| S_random / WK0, s8000 | 0.56 / 0.57 | | | 0.37 to 0.67 | |
+| S_random / WK0, s8100 | 0.70 / 0.61 | | | 0.65 to 1.43 | |
+
+- Bends: WK0 49 and 56 in all (units active 7 to 24), like WK (62, 65); S_random 109 and 143.
+- Chebyshev-PS to match (T94): WK0 10, 17, 21, 26, 29.
+- C5 (WK0 / WK 0.5 to 0.9; S-random / WK0 0.6 to 1.0): the first holds for seed 8000 (0.59, 0.61) and fails for seed
+  8100 (1.29, 1.56: exact scaling hurts it); the second holds (0.56 to 0.70; seed 8000 just below 0.6).
+- **Reading:** on realistic matrices the spread start helps both seeds against its own control (S_random / WK0 0.56 to
+  0.70 at κ ≤ 1e4). Exact scaling alone helps seed 8000 (0.59 to 0.61 of WK) and hurts seed 8100 (1.29 to 1.56). For
+  seed 8000, S_random's 0.32 to 0.35 of WK splits about evenly between the two in log terms (0.59 × 0.56); for seed
+  8100 the spread's gain (0.61 to 0.70) is partly cancelled by scaling. On built spectra the spread helps seed 8000 at
+  every band from 3e2 up (0.37 to 0.67) and seed 8100 only from 3e2 to 1e3 (0.65).
+
 ## Stage 3: the AutoSpec network with the shape (design only; build after stage 2)
 
 **Architecture:** coefficients = base(λmin, λmax) + s · σ ⊙ correction(features).
@@ -1164,3 +1229,559 @@ matrices, that is the first explanation to test.
 - D4. Failures from κ = 1e2 to 3e2 (built): M and K 13 to 17% at μ = 0, 15 to 18% at μ > 0 (table 17.8%).
 - D5. P at μ = 0: P / M 0.9 to 1.2 at realistic κ ≤ 1e4; no divergence in any arm.
 - D6. Every arm usable on both seeds; L-BFGS adds under 0.03 digits.
+
+### Results: first runs (17 November night)
+
+Copied back: M and K at μ = 0 (seeds 8000, 8100) and M at μ = 1.92e-4 (seed 8000), in `job_summary/2026-11-17/s3_<arm>`.
+Still running or queued: M seed 8000 at μ = 2.1e-5, 6.4e-5, 5.75e-4, 1.73e-3; P at μ = 0 (both seeds). Tools:
+`stage3_eval.py` (T94, held-out, built; tables `stage3_eval.md`) and the new `stage3_select.py` (the validation family
+and the μ choice; tables `stage3_valfam.md`). The committed `stage3_eval.py` joins the trainer's logged scales and table
+paths (relative to `src/`) to the repository root, so it cannot load a real run; these tables were made with
+`stage3_select.load_stage3` swapped in (same evaluation otherwise), and the fix is with Thomas.
+
+**Training logs.** All five usable (no collapse, took off). L-BFGS adds at most 0.0001 digits (M s8100: no round
+improved; plateau model used). Digits over s_1024 on the trainer's held-out half (generator spectra), table → plateau:
+M 3.302 → 3.346 (s8000), 3.305 → 3.355 (s8100); K 3.302 → 3.334, 3.305 → 3.339; M at μ = 1.92e-4 3.302 → 3.346. On the
+mix's realistic shapes: 4.091 to 4.097 → 4.100 to 4.122. The distance at the last epoch, mean ‖(c − c_table)/σ‖²: M 3.9
+and 4.9, K 19.8 and 31.5, M at μ = 1.92e-4 0.93. S_table moved 31,600 in the same units, and the oracle's corrections
+average 3,700 (drift check). **The correction stays near zero.**
+
+**Realistic matrices** (float32 dense), median per-matrix ratio to the table at κ ≤ 1e4:
+
+| model | T94 | held-out | validation family | M / K, same seed (T94 / held-out) |
+|---|---|---|---|---|
+| M μ = 0, s8000 | 1.02 | 1.03 | 1.11 | 0.99 / 0.96 |
+| M μ = 0, s8100 (plateau) | 1.03 | 1.02 | 1.11 | 1.03 / 1.01 |
+| K μ = 0, s8000 | 1.03 | 1.03 | 1.06 | |
+| K μ = 0, s8100 | 1.03 | 1.03 | 1.08 | |
+| M μ = 1.92e-4, s8000 | 1.01 | 1.02 | 1.11 | μ = 1.92e-4 / μ = 0: 1.00 / 1.00 |
+
+- Per κ on T94 and held-out: 0.94 to 1.22 (above 1.1: K s8000 at 1e2 held-out 1.22; M at 1e5 held-out 1.16 to 1.18;
+  2 to 3 matrices per κ there). Worst single matrix 1.11 to 1.85. No divergence (0 of 38 in every arm).
+- Validation family per κ: 0.87 to 1.16, except K s8000 at 1e2 (1.41). The largest per-matrix ratios (3.2 to 13) are
+  Shampoo R at κ = 1e2, where the table's error is 6.8e-7, near float32's floor.
+- / WK 0.08 to 0.28, / W256 0.15 to 0.36, / oracle 2.6 to 3.7, / method 1 0.03 to 0.05: the table's numbers. Chebyshev-PS
+  to match: the table's (T94: 12, 19, 24, 30, 36).
+
+**Built set** (10,240 spectra; float32 diagonal), band median / table: 0.92 to 0.97 for every arm from κ = 1e2 to 1e5,
+0.93 to 0.94 below 1e2; above 1e5 (6 spectra only) M 0.87 to 0.89, K 1.00 to 1.01. Worse than s_1024 from 1e2 to 3e2
+(208 spectra): 35 or 36 in every arm (16.8 to 17.3%), against the table's 37 (17.8%). Below 1e2 (107 spectra): 91.6%
+(μ = 1.92e-4: 92.5%); float32-relative target 90.7% (table 91.6%).
+
+**μ choice so far (provisional, 1 of 5 grid values):** μ = 1.92e-4, median / table 1.106 at κ ≤ 1e4 against μ = 0's
+1.110, between two models identical within 1%.
+
+**Hypotheses.**
+- Head's 1 (M / table 0.5 to 0.85 at realistic κ ≤ 1e4): **refuted** (1.01 to 1.03).
+- Head's 2 (no band above 1.1): **fails narrowly** on held-out (1.16 to 1.18 at κ = 1e5, 1.22 for K s8000 at 1e2) and on
+  the validation family at 1e2; holds on T94 and built.
+- Head's 3 (fewer failures than the table's 17.8% at 1e2 to 3e2): 1 or 2 spectra of 208 fewer, not a result.
+- Head's 5 (μ > 0 and μ = 0 within 1.2): **holds** (1.00). Head's 6 (K better than the table on built, 0.9 to 1.3 on
+  realistic): **holds** (0.95 to 0.97; 1.03). Head's 7 (M / K below 0.85): **refuted** (0.96 to 1.03).
+- D1 (M and K drift like S_table): **refuted**, they hardly move (built 0.92 to 0.97; realistic at κ = 1e3 0.99 to
+  1.05). D2 (M / K 0.8 to 1.1): holds. D4 (13 to 17%): at the edge (16.8 to 17.3%). D6: holds.
+- Head's 4 and D5 wait for P; D3 for the grid.
+
+**Reading.**
+- Stage 3 as configured is the table plus a correction that stays near zero: no harm anywhere (unlike S_table), and
+  only 3 to 8% gained on built spectra, none on realistic matrices. The moments add nothing measurable over κ alone.
+- The room in distribution is there (built oracle / table about 0.16 to 0.48 from κ = 1e2 up), and stage 3 realizes
+  almost none of it. The learning-rate pilot showed the other side: at 1e-4 the correction moved, and the mix's
+  realistic-shape validation fell below the table (4.097 to 3.38 digits mid-run, 4.03 at the end). Trained end to end
+  on this mix, the correction either barely moves or drifts.
+- **At lr 1e-5 the μ grid cannot decide anything.** The distance is too small for μ to bind (μ·d is at most about 1e-3,
+  against a loss near −7.7), and μ = 1.92e-4 equals μ = 0 within 1%. The other grid values will give the same model,
+  and the validation family will choose by noise.
+- Options for the head:
+  - (a) Let the queued grid and P finish (already queued), but skip step 4 (the chosen μ on M s8100 and K), which would
+    reproduce μ = 0.
+  - (b) A stage 3 that moves: lr 1e-4 with μ on the grid, where μ binds (the regime the distance term was designed
+    for), chosen on the validation family.
+  - (c) Fit the correction the way the table was fitted: regress the correction network on per-spectrum oracle
+    corrections (D/σ) over the mix, then check on the validation family. The table worked because it was fitted per κ,
+    not trained end to end; (c) applies that to the shape. It needs more oracle fits (384 took 46 minutes locally).
+
+### Results: P, and the four other lr 1e-5 grid values (finished before the cancel; 18 November night)
+
+`stage3_eval.py` (with Thomas's loader fix) and `stage3_select.py`; tables `stage3_eval.md`, `stage3_valfam.md` (the first
+runs' tables kept as `*_first_runs.md`). All usable, no divergence (0 of 38 and 0 of 12 in every arm).
+
+**The lr 1e-5 grid (M seed 8000 at μ = 2.1e-5, 6.4e-5, 5.75e-4, 1.73e-3):** the same model as μ = 0, as predicted:
+trainer's held-out 3.3453 to 3.3460 (μ = 0: 3.3457); T94 / table 1.01 at κ ≤ 1e4 for all, held-out 1.03, built 0.93 to
+0.96. **On the validation family they still spread from 1.02 to 1.12** (median / table at κ ≤ 1e4; μ = 2.1e-5 lowest,
+1.020, with a worst matrix of 1.22 against 3.0 to 4.7 for the others). Models identical on training spectra differ by up
+to 10% there, through a few matrices near float32's floor (Shampoo R at κ = 1e2): that is the family's noise level for
+choosing μ. The lr 1e-5 choice stays moot (head's decision).
+
+**P (per-step Ritz values, μ = 0, both seeds):**
+
+| | T94, κ ≤ 1e4 | held-out, κ ≤ 1e4 | validation family, κ ≤ 1e4 | built 1e2 to 1e5 |
+|---|---|---|---|---|
+| P / table, s8000 / s8100 | 1.02 / 1.02 | 1.04 / 1.65 | 1.27 / 1.22 | 0.95 to 0.98 |
+| P / M (same seed) | 1.00 / 0.99 | 1.05 / 1.40 | | |
+| P / K (same seed) | 1.03 / 1.03 | 1.02 / 1.54 | 1.15 / 1.24 | |
+
+- Per κ: worse at κ = 1e2 (T94 1.55 for s8000; held-out 1.82, 1.73) and at 1e3 on held-out for s8100 (1.94); worst
+  single matrix 1.6 to 3.6 (validation family 4.5 to 6.9). Worse than the table on 10 of 15 T94 matrices (M: 11) and 7
+  to 8 of 9 held-out at κ ≤ 1e4.
+- **P's gain on the mix's realistic shapes (4.16 and 4.13 digits, against M's 4.12 and the table's 4.10) does not
+  transfer:** it is worse than M and K on held-out (s8100) and on the validation family.
+- Hypotheses: head's 4 (P no better than M on realistic matrices, no longer worse than the table): the first part holds
+  (P / M 0.99 to 1.40), the second fails (1.02 to 1.65; validation family 1.22 to 1.27). D5 (P / M 0.9 to 1.2 at
+  realistic κ ≤ 1e4, no divergence): holds on T94 and held-out s8000, fails on held-out s8100 (1.40); no divergence holds.
+- Chebyshev-PS to match: the table's (P costs its Lanczos probes on top).
+
+### Head's decisions after the first runs (17 November, late night)
+
+1. **The lr 1e-5 grid is cancelled** (the 4 values not yet copied: 2.1e-5, 6.4e-5, 5.75e-4, 1.73e-3). With μ·d at most
+   1e-3 they are the same model, so there is no hypothesis left to test. The provisional μ choice (1.92e-4) is **moot**,
+   and step 4 (the chosen μ on M s8100 and K) is not run. P at μ = 0 continues (both seeds), to complete the arm set.
+2. **Run (b): a stage 3 that moves.** Peak lr 1e-4, same warm-up (20 epochs) and cosine to 1e-7, 400 epochs, L-BFGS as
+   before; M seed 8000 at μ = 0 and at the five grid values (6 jobs). μ is chosen on the validation family by the
+   written rule (lowest median ratio to the table over its 8 matrices at κ ≤ 1e4, μ > 0 only); then M seed 8100 and K
+   (both seeds) at the chosen μ. Run folders carry the lr (`..._lr_0.0001_to_1e-07_...`), so they do not collide with
+   the 1e-5 runs (`..._lr_1e-05_...`); copies go to `job_summary/2026-11-17/s3_<arm>_lr1e-4`.
+3. **(c) waits for a local transfer diagnostic**, which also bears on (b): the per-spectrum oracle, from the table, on
+   the validation family's 12 matrices (evaluation only; nothing is trained on them). (i) Their D/σ against the
+   384-spectrum pool's at matching κ: cosine with the nearest-κ pool spectra and with the pool's mean correction there.
+   (ii) A simple regressor from M's features to D/σ, fitted on the pool only and applied to the validation family: the
+   share of the oracle's gain realized (log e² with table + predicted correction, against the table and the oracle). If
+   (ii) realizes nothing or loses, corrections learned from the mix do not transfer: neither (b) nor (c) can work, and
+   the next lever is the training distribution (more realistic families in training, with T94, held-out and the
+   validation family kept out). Reported before (c) is built.
+4. Arm D is queued after (b)'s first 6 jobs.
+5. (Added 17 November, night; approved by the head before any (b) result.) The lr 1e-5 grid runs and P had all finished
+   before the cancel; (b) and D were submitted afterwards. To save a day, the follow-ups were submitted in advance at
+   every μ: M seed 8100 and K seeds 8000 and 8100 at lr 1e-4 and all six μ values (18 jobs). The rule is unchanged: μ
+   is chosen on M seed 8000 alone; the headline uses only the chosen μ's runs; the others are labelled "run in advance,
+   not used for the choice" and reported in a separate table below the chosen μ's row, so that no best-of-6 is read as
+   the result.
+6. **Tie rule for (b)'s μ choice (head, 18 November night, before any (b) result was copied back):** among the μ > 0
+   values (M seed 8000, lr 1e-4), take the largest μ whose median / table at κ ≤ 1e4 on the validation family is within
+   10% of the lowest median (ratio ≤ 1.10 × the lowest). Why: models identical on training spectra (the lr 1e-5 grid)
+   spread from 1.02 to 1.12 on that family, through a few matrices near float32's floor, so differences under 10% are
+   the family's noise; within the noise, the model closest to the table is preferred. All six rows are reported, with
+   the lowest and the chosen marked. (`stage3_select.py` applies it to every lr; for lr 1e-5 the choice stays moot.)
+
+### Hypotheses for run (b) (before any run)
+
+**The head's:**
+- Hb1. At μ = 0, M drifts like S_table: built 0.75 to 0.9 of the table, realistic 1.05 to 1.3 at κ ≤ 1e4, worst near
+  κ = 1e3.
+- Hb2. At the chosen μ, M / table 0.9 to 1.05 on T94 and held-out at κ ≤ 1e4: no real gain, because the mix lacks the
+  test shapes.
+- Hb3. M / K at the chosen μ 0.9 to 1.1.
+
+**Code's:**
+- B1. At μ = 0 the correction moves much further than at lr 1e-5 (final distance 100 to 1,000 for M, against 3.9; still
+  well below S_table's 31,600, because the correction's output is scaled by s·σ); built / table 0.8 to 0.92; realistic
+  / table 1.0 to 1.2 at κ ≤ 1e4 on T94 and held-out, worst at κ = 1e3 (up to 1.5); validation family 1.1 to 1.4.
+- B2. μ binds: the final distance falls at least 10 times from μ = 0 to μ = 1.73e-3. The validation family picks one of
+  the two largest values (5.75e-4, 1.73e-3), the ones that keep M closest to the table; at that μ, M / table 0.97 to
+  1.08 on T94 and held-out at κ ≤ 1e4 and 0.9 to 0.98 on built spectra.
+- B3. M / K at the chosen μ 0.95 to 1.05.
+- B4. All runs usable, no divergence; L-BFGS adds under 0.03 digits.
+
+### Transfer diagnostic (head's step 3; `stage3_transfer.py`, 17 November late night)
+
+Oracle per matrix on the validation family's 12 matrices, from the table, with the pool's settings (Adam 500, L-BFGS
+500, float64, at the eigenvalues; evaluation only). Tables `job_summary/2026-11-17/stage3_transfer.md`. Oracle / table
+(median): pool 0.19 (κ ≤ 1e4: 0.10); validation family 0.27 (κ ≤ 1e4: 0.24); dense float32 at κ ≤ 1e4 0.25.
+
+**Hypotheses (Code, before running):** (i) cosine with the pool's mean D at that κ 0.0 to 0.4, with single nearest-κ
+spectra median 0.0 to 0.4; (ii) in distribution ridge-M realizes 20 to 50% of the oracle's gain (knn-M less), the
+κ-only controls under 15%; on the validation family every regressor under 20%, losing on some matrices.
+
+**(i) Direction of the corrections.** ‖D‖ in σ units is of the pool's size at the same κ (0.3 to 149 against 5 to 105).
+Cosine with the pool's mean D over the 10 nearest-κ pool spectra: 0.13 to 0.88 (median 0.5); with single nearest-κ
+spectra: median 0.10 to 0.80 per matrix. So the validation family's corrections point roughly where the mix's do. My
+(i) fails (higher than 0.0 to 0.4).
+
+**(ii) as specified: regressors fitted on D by squared distance** (ridge-M, knn-M, ridge-K, knn-K) **lose everywhere,
+including in distribution:** pool cross-validation error / table 21 to 2,968 (median), worse on 97 to 100% of spectra;
+validation family 26 to 1.7e5. So this part cannot measure transfer: the regressors fail before any shift.
+
+**Why (sanity checks on the pool, `transfer_sanity` in the session's scratchpad):**
+- Table + σ·D reproduces each oracle exactly (the code is right).
+- Along the straight line from the table to a spectrum's own oracle, the error rises: error / table at t = 0.1, 0.25,
+  0.5, 0.75, 0.9 of the way: 2.4, 5.7, 7.9, 5.7, 2.2 (median; 90th percentile up to 1,400 at the midpoint), worse
+  than the table on 75 to 89% of spectra. Each oracle sits in its own basin, separated from the table's by a barrier.
+- A neighbour's correction (nearest κ in the pool) applied as is: 3.4 times worse (median), worse on 74%; the mean of
+  the 10 nearest: 40 times worse; 1% of either: 1.01 to 1.03.
+- So corrections cannot be averaged, interpolated or regressed in coefficient space. **Option (c) as designed (regress
+  the correction on oracle corrections) cannot work, whatever the training distribution.** This is also why the
+  regressed start of the capacity test failed (0.3 to 0.8% coefficient error, 17 to 3.5e5 times the table's error).
+
+**(ii) redone with the regressors fitted on the loss** (`--part loss`): the same linear maps (ridge-M's degree-2 basis
+of M's 5 features; ridge-K's cubic in x0), from zero (the table), Adam on the pool's mean float32 log e² (cosine to lr /
+100, best training value kept), 1,500 steps. Learning rate chosen on the pool's training loss only (400 steps): M gains
+nothing at 1e-4, 0.079 at 1e-5, 0.079 at 1e-6; K 0.074, 0.075, 0.057; so 1e-5. Hypotheses (Code, written in the tool
+before the run): in distribution M error / table 0.85 to 0.97 (stage 3's 0.92 to 0.97 at lr 1e-5) and K 0.95 to 1.0;
+validation family 0.95 to 1.15 for both; the share of the oracle's gain realized under 15% everywhere.
+
+**Results (`stage3_transfer_loss.md`):**
+
+| regressor | pool, training folds: mean log e² gain | pool CV: error / table (median; worse); share of the oracle's gain (pooled) | validation family κ ≤ 1e4: error / table (worse); dense | validation family, all 12 |
+|---|---|---|---|---|
+| loss-M (2,709 weights) | 0.12 to 0.19 | 1.00 (48%); −0.02 | 1.21 (100%); 1.21 | 1.13 (100%) |
+| loss-K (516 weights) | 0.08 to 0.17 | 1.00 (46%); −0.02 | 1.16 (100%); 1.15 | 1.08 (100%) |
+| oracle | | 0.19 | 0.24; 0.25 dense | 0.27 |
+
+- In distribution, the gain on the training folds does not reach held-out pool spectra: the median is unchanged, and
+  the pooled share is slightly negative (a few hundred spectra are too few for these maps; stage 3's network, trained
+  on WK's 10,000 spectra, kept a small gain in distribution: 0.92 to 0.97 on built spectra).
+- On the validation family both lose on every matrix (Shampoo R at κ = 1e2: 4.7 to 5.9; at 1e3: 1.95 to 2.15).
+- My hypotheses: in distribution M 0.85 to 0.97 **fails** (1.00); validation family 0.95 to 1.15 holds for K (1.08 to
+  1.16), fails for M at κ ≤ 1e4 (1.21); share under 15% holds (about 0).
+
+**Reading (transfer diagnostic).**
+- **By the head's criterion, corrections learned from the mix do not transfer:** fitted on the loss, they realize
+  nothing in distribution beyond the training spectra (this pool) or a few percent (stage 3's network), and they lose 8
+  to 21% on the validation family. Stage 3 at lr 1e-5 shows the same pattern (built 0.92 to 0.97, validation family
+  1.06 to 1.11). The next lever named by the head is the training distribution.
+- **A second obstacle, independent of the distribution:** the oracle's 4 to 10 times lie across a barrier from the
+  table (the straight path rises 8 times at its midpoint), and each spectrum's oracle is in a different place
+  (neighbours' corrections lose). A correction that starts at the table and varies smoothly with the features reaches
+  almost none of that room, even in distribution. So more realistic training families can fix the sign on realistic
+  matrices, but would not by themselves let a smooth correction from the table reach the oracle's room.
+- Option (c) as designed (regressing on oracle corrections) is ruled out by the first part, whatever the distribution.
+- For run (b): it trains the same kind of map end to end, so the head's Hb2 (no real gain on T94 and held-out) is the
+  expected outcome.
+
+**Head's decision on the diagnostic (17 November, late night):** (c) as designed is ruled out; training families are on
+hold (at best they fix the sign); (b) and D stay queued. The per-matrix oracle was the wrong ceiling for stage 3: it
+measures room that no method sharing coefficients across spectra can reach. The right ceiling is the one that worked for
+κ: the best common coefficients for a group of spectra with similar features, fitted in loss pointwise. Next: a
+feature-conditional table.
+
+### Feature-conditional table (head's design, 17 November late night; `feature_table.py`; written before any fit)
+
+- κ = 1e2, 1e3, 1e4 (λmax 0.5). Two scalar features, each used separately ("2D" = κ and one feature):
+  - φ1 = −log(mean(λ/λmax)) / ln κ, the first scale-free log moment, which places the bulk (exact from the trace on a
+    dense matrix);
+  - isolation of the top = θ5/θ1, the 5th and 1st Ritz values of a 16-step Lanczos (full reorthogonalization) from a
+    Gaussian start with a fixed seed; on a dense matrix the same Lanczos on the matrix (16 matrix-vector products).
+- Bins: quartile edges per κ and feature from 2,048 fresh mix spectra at that κ (half generator, half realistic shapes,
+  `oracle_interval.shape_pool`, seed 51). Cells: from another 2,048 (seed 52), 128 at random within each bin (numpy seed
+  55; the pool lists its generator half first, so "the first 128" would have filled cells with generator spectra; caught
+  by the smoke run, before any real fit), so a cell's generator/realistic composition follows the mix in that bin. 24
+  cells (3 κ × 2 features × 4 bins).
+- Fits, all from the chosen table's row at that κ (seed 8100's family), the table rows' Adam (600 steps, lr 3e-3,
+  cosine) then batched L-BFGS (250 iterations), float64, mean log squared relative error:
+  - 2D: one set per cell (128 spectra);
+  - 1D-512: per κ and feature, on the union of its 4 cells;
+  - 1D-128 (head's sample-size control): per κ, 2 independent draws of 128 spectra at random from the union of that κ's
+    cells (not binned).
+- A spectrum or matrix gets its cell by its own feature value; values beyond the end edges go to the end bins, and a
+  value outside the range of its bin's fit spectra is flagged (extrapolation).
+- Evaluation: (a) 512 fresh mix spectra per κ (seed 53), generator and realistic parts separately, float32 recurrence at
+  the eigenvalues; the share of the per-spectrum oracle's gain realized on a 64-per-κ subset (32 generator, 32
+  realistic; oracle from the table, the pool's settings: Adam 500, batched L-BFGS 500); (b) the validation family's 8
+  matrices at those κ, dense float32 (eigenvalue-level share from the transfer diagnostic's oracles); (c) T94 and
+  held-out at those κ, for the record only.
+- Main comparison: 2D / 1D-128 (same sample size, only the binning differs); also 1D-512 / 1D-128 (sample size), 2D /
+  1D-512 and 1D-512 / table (the noise of row fitting).
+- How it decides (head): no gain on held-out mix spectra: these features carry no shareable information, stage 3 with
+  summary features is done, and the shape question moves to features that locate eigenvalues; gain in distribution but
+  not on the validation family: the training distribution is the lever after all; gain on both: the obstacle is training
+  the correction network, and a feature-conditional table (or a network with its weights set from it) is the way.
+
+**Hypotheses (before any fit).** The head's: 2D / 1D refit (512) 0.85 to 1.0 on held-out mix spectra, 0.95 to 1.2 on
+the validation family; 1D refit / table 0.95 to 1.05 on held-out mix spectra.
+
+Code's:
+- F1. 1D-512 / table 0.97 to 1.03 on held-out mix spectra.
+- F2. Held-out mix, 2D / 1D-512: φ1 0.9 to 1.0; isolation 0.85 to 1.0, the gain on the realistic part rather than the
+  generator part. 2D / 1D-128: φ1 0.85 to 1.0, isolation 0.8 to 1.0; 1D-512 / 1D-128 0.9 to 1.0, the two draws within
+  5% of each other.
+- F3. Validation family, 2D / 1D-512 0.95 to 1.25 for both features; most Shampoo matrices land in an end bin of
+  isolation.
+- F4. The share of the per-spectrum oracle's gain realized by 2D on held-out mix spectra is under 15%.
+
+**Head's point for the reading (written after the launch, before any result).** The smoke run's bins showed that each
+feature nearly labels which half of the mix a spectrum came from (φ1's lower two quartiles all generator, upper two all
+realistic; isolation's lowest quartile all realistic). So a 2D gain in distribution can be a family effect (one row for
+generator spectra, one for realistic shapes) rather than finer shape information. Reported for that: 2D / 1D-128 per bin
+on the generator and realistic parts separately (a gain only in the bins nearly pure in one family is the family
+effect); on the validation family, whether a gain comes from the realistic-only bins (isolation bin 0, φ1 bins 2 and 3),
+which would mean "a row fitted on realistic shapes only beats the mixed row on realistic matrices", a cheaper lever than
+new training families. Only if there is a gain: a proposed follow-up with bins within the realistic part alone (not run).
+
+#### Results (17 to 18 November night; tables `job_summary/2026-11-17/feature_table/feature_table.md`, 2 h 10 min)
+
+**κ = 1e2 is excluded: the fits that mix in the most extreme realistic spectra could not move.** Both 1D-512 refits, one
+of the two 1D-128 draws and the φ1 bin-3 cell (bulk at λmin) ended exactly at their start (the table row); every other
+fit moved, at every κ. Reproduced on the 1D-512 φ1 group (start −21.6203, as in the run): no spectrum has a non-finite
+value or gradient, but the gradient norm is 3.2e4 and any step raises the mean log e² (by 9 for a step of norm 3e-4
+along −g; to −5.9 for Adam's first step). So at κ = 1e2 a 2D/1D ratio mostly says which fits could move (2D / 1D-128
+0.33 to 0.41 there, not read). The verdict below uses κ = 1e3 and 1e4, where every fit moved.
+
+**(a) Held-out mix spectra** (512 per κ; median per-spectrum ratios; all / generator / realistic):
+
+| κ | feature | 2D / 1D-128 (main) | 2D / 1D-512 | 1D-512 / 1D-128 | 1D-512 / table | 2D / table |
+|---|---|---|---|---|---|---|
+| 1e3 | φ1 | 0.82 / 0.82 / 0.82 | 0.85 / 0.86 / 0.83 | 0.96 | 0.75 / 0.72 / 0.99 | 0.66 / 0.62 / 0.76 |
+| 1e3 | iso | 0.84 / 0.83 / 0.86 | 0.87 / 0.86 / 0.88 | 0.97 | 0.76 / 0.73 / 0.97 | 0.69 / 0.63 / 0.86 |
+| 1e4 | φ1 | 0.87 / 0.87 / 0.76 | 0.81 / 0.82 / 0.78 | 1.07 | 0.68 / 0.64 / 0.97 | 0.54 / 0.52 / 0.69 |
+| 1e4 | iso | 0.90 / 0.90 / 0.85 | 0.88 / 0.88 / 0.86 | 1.02 | 0.65 / 0.61 / 0.93 | 0.58 / 0.54 / 0.68 |
+
+- The two 1D-128 draws differ by 3 to 10% (d0 / d1 1.10 at 1e3, 1.03 at 1e4); sample size matters little (1D-512 /
+  1D-128 0.96 to 1.07).
+- **Per bin (2D / 1D-128; head's family-effect check):** the generator-only bins (φ1 0 and 1) 0.82 (1e3) and 0.87 (1e4);
+  the realistic-only bins: φ1 bin 2 0.87, 0.93 but **φ1 bin 3 (bulk near λmin) 0.63, 0.49** and isolation bin 0 0.69,
+  0.62; the mixed isolation bin 1 (18 to 19% generator) 1.04, 0.98, worse for its generator members (1.17, 1.48); the
+  isolation bins 2 and 3 (about 90% generator) 0.82 to 0.91.
+- **The refit alone beats the table by 25 to 35% in distribution, on the generator part only** (realistic 0.93 to 0.99):
+  a second round of Adam and L-BFGS from the table row (on 128 or 512 fresh spectra) finds better common coefficients
+  for generator spectra than the table rows hold.
+- Share of the per-spectrum oracle's gain realized (64-spectrum subset per κ; median; pooled): 1D-128 0.30; 0.12 (1e3),
+  0.45; 0.23 (1e4); 2D 0.46 to 0.50; 0.34 to 0.36 (1e3), 0.52 to 0.58; 0.34 to 0.41 (1e4).
+
+**(b) Validation family at κ = 1e3 and 1e4** (5 matrices: cifar_lap 1e3, Shampoo L and R at 1e3 and 1e4; dense
+float32): 2D / 1D-128 **0.62** (φ1; 0.37 to 1.15) and **0.63** (isolation; 0.55 to 1.05); 2D / table 0.68 and 0.68;
+1D-512 / table 1.00 and 0.96; 1D-128 / table 1.03. Share of the oracle's gain realized (eigenvalue level, median): 2D
+0.22 (φ1), 0.26 (isolation); 1D 0.00 to 0.02.
+- Every gain comes from realistic-only bins: under φ1 all five matrices are in bins 2 or 3 (Shampoo R above bin 3's fit
+  range: an extrapolation, yet 0.37 and 0.49); under isolation cifar_lap and Shampoo R are in bin 0 (0.55 to 0.63) and
+  Shampoo L in the mixed bin 1 (1.05 at 1e3, 0.66 at 1e4). Shampoo L at 1e3 gains under neither feature (1.15, 1.05).
+- With κ = 1e2 included (8 matrices, where the 1D baselines did not train): 2D / 1D-128 0.87 and 0.64.
+
+**(c) For the record only** (κ = 1e3 and 1e4): T94 (10 matrices) 2D / 1D-128 0.84 (φ1), 0.95 (isolation), 2D / table
+0.79, 0.83; held-out (6) 0.87, 0.94 and 0.83, 0.94.
+
+**Hypotheses (κ = 1e3 and 1e4).**
+- Head's: 2D / 1D refit 0.85 to 1.0 on held-out mix spectra: **holds** for isolation (0.87, 0.88), φ1 just below
+  (0.845, 0.81: a larger gain); 0.95 to
+  1.2 on the validation family: **refuted**, a larger gain (0.62 to 0.65); 1D refit / table 0.95 to 1.05 on held-out
+  mix spectra: **refuted** (0.65 to 0.76; generator 0.61 to 0.73, realistic 0.93 to 0.99).
+- F1 (1D-512 / table 0.97 to 1.03): **refuted**, as the head's.
+- F2: 2D / 1D-512 φ1 0.9 to 1.0 fails (0.81, 0.85), isolation 0.85 to 1.0 holds (0.87, 0.88); "the gain on the
+  realistic part rather than the generator part" fails (both parts gain); 2D / 1D-128 φ1 0.85 to 1.0: 0.82 (fails),
+  0.87 (holds); isolation 0.8 to 1.0 holds (0.84, 0.90); 1D-512 / 1D-128 0.9 to 1.0 holds at 1e3 (0.96, 0.97), not at
+  1e4 (1.02, 1.07); draws within 5%: fails at 1e3 (10%), holds at 1e4 (3%).
+- F3 (validation family 2D / 1D-512 0.95 to 1.25): **refuted** (0.62, 0.65). "Most Shampoo matrices in an end bin of
+  isolation": Shampoo R yes (bin 0), Shampoo L no (bin 1).
+- F4 (share of the oracle's gain under 15%): **refuted** in distribution (median 0.46 to 0.58, pooled 0.34 to 0.41);
+  validation family 0.22 and 0.26.
+
+**Reading.**
+- By the head's rule, **gain on both**: on held-out mix spectra (10 to 18% against an unbinned row of the same size)
+  and more on the validation family (37 to 38%). So the features carry shareable information, and the obstacle in stage
+  3 was training the correction network, not the information. A feature-conditional table, or a network with its
+  weights set from it, is the way.
+- **But much of it is the family label.** In distribution, the generator-only bins gain 13 to 18% from a generator-only
+  row, and the mixed bin gains nothing. On the validation family every gain comes from realistic-only bins: a row
+  fitted on realistic shapes of that kind beats the mixed row on realistic matrices (the head's cheaper lever). Within
+  the realistic part, φ1 bin 3 (bulk near λmin) gains 37 to 51% and bin 2 7 to 13%, a hint of shape information beyond
+  the label, but measured against a mixed row, not a realistic-only one.
+- The table rows are under-optimized for generator spectra (a refit gains 25 to 35% there) but not for realistic
+  matrices (1D refit / table 0.96 to 1.03 on the validation family).
+- Caveats: 5 validation matrices from 3 bases (Shampoo L at 1e3 gains nothing); Shampoo R's φ1 is an extrapolation;
+  κ = 1e2 is open (the fits cannot move there with this procedure).
+
+**Proposed follow-up (head's point 3; not run):** bins within the realistic part alone, at κ = 1e3 and 1e4:
+realistic-only 1D rows (1D-R-128, 2 draws; 1D-R-512) and realistic-only 2D cells (quartiles of φ1 and of isolation
+within the mix's realistic shapes), the same fitting, evaluated on held-out realistic spectra and on the validation
+family. 2D-R / 1D-R-128 tests shape information beyond the family label; 1D-R / 1D-128 (mixed) on the validation family
+tests the cheaper lever directly. About 1 h 15 min locally. κ = 1e2 separately: whether a smaller Adam step (lr 3e-5,
+since the landscape there needs steps below 1e-4) lets the mixed groups move, tested first on the stuck groups.
+
+### Follow-ups (head's approval, 18 November night)
+
+Head's points: the headline baseline is the table (X / table first in every table; X / 1D-128 and X / 1D-R-128 are the
+controls that isolate binning); two independent draws of 128 per realistic-only cell and for 1D-R-128, with the spread
+reported. Head's hypotheses: R1. A realistic-only row (1D-R-512) beats the table on the validation family at κ = 1e3 and
+1e4, 0.7 to 0.9: most of the 2D gain is the label. R2. Realistic-only cells add little beyond that row: 2D-R / 1D-R-128
+0.9 to 1.0 on held-out realistic spectra, 0.85 to 1.1 on the validation family. R3. At κ = 1e2 a smaller step lets the
+stuck groups move, but they gain under 10% (the float32 floor region).
+
+**κ = 1e2, answered by probes before any fit (`step_probe`, `kink_probe` in the session's scratchpad; the stuck 1D-512 φ1
+group, reproduced exactly):**
+- No learning rate helps: from the start (the table row), steps of norm 1e-4 down to 1e-7 along −g all raise the mean
+  log e² (+6.9 down to +0.016), and so do Adam-like sign steps (lr 8.8e-6 to 8.8e-9).
+- Not a float32-floor cusp: no spectrum of the group is below the float32 floor (the worst at −16 to −19.5 absolute,
+  against −20.8), and flooring changes nothing.
+- Not a kink either: at steps of 1e-11 and 1e-9 the change is exactly the gradient's (±3.2e-7 at 1e-11). The valley is
+  smooth but extremely narrow: curvature about 4e12 along the gradient, so the best step is about 1e-8 and gains about
+  1e-4. The curvature comes from 5 of the 512 spectra (per-spectrum gradient norm up to 1.2e7, against a median of
+  8.8e3), all realistic shapes with the bulk at λmin (φ1 0.95 to 0.98, isolation 0.011 to 0.016); along −g at 1e-7 they
+  rise by 0.42 on average, the other 507 by 0.012.
+- So a mixed row at κ = 1e2 is pinned by its most extreme realistic shapes, and no optimizer setting moves it. **R3's
+  first clause is refuted without a fit**; no κ = 1e2 refit is run. At κ = 1e2 separating the families is forced: the
+  generator-only cells there reached 0.26 to 0.32 of the (stuck) 1D rows on held-out generator spectra.
+
+**Realistic-only rows and cells (`feature_table_r.py`), design written before any fit:** κ = 1e3 and 1e4; realistic shapes
+only (`realistic_spectrum`, the mix's realistic generator): quartile edges of φ1 and isolation from 2,048 (seed 61);
+cells from another 2,048 (seed 62), two disjoint draws of 128 per bin (numpy seed 65); 1D-R-128: two disjoint draws of
+128 (seed 66); 1D-R-512: two disjoint draws of 512 (seed 67); the same fitting as the first run (from the table row; Adam
+600 at 3e-3; L-BFGS 250). Evaluation: 512 held-out realistic spectra per κ (seed 63); the validation family's 5 matrices at
+κ = 1e3 and 1e4 (dense float32; the share of the oracle's gain from the transfer diagnostic's oracles); T94 and held-out for
+the record. Compared also with the first run's mixed fits (1D-128, 1D-512, 2D). A draw-averaged result is the geometric
+mean of its two draws' errors.
+
+Code's hypotheses (with R1, R2): RA1. 1D-R-512 / table 0.70 to 0.90 on the validation family (as R1), 0.80 to 0.95 on
+held-out realistic spectra. RA2. 2D-R / 1D-R-128 0.85 to 1.0 on held-out realistic spectra (φ1's bulk-at-λmin bin keeps
+a gain within the realistic part), 0.85 to 1.1 on the validation family; a cell's two draws within 10% of each other on
+held-out realistic spectra. RA3. 1D-R-512 / the mixed 1D-512 0.85 to 0.95 on held-out realistic spectra.
+
+#### Results: realistic-only rows and cells (18 November night; `job_summary/2026-11-17/feature_table_r/feature_table_r.md`, 26 min)
+
+All 40 fits moved. Realistic-only edges: φ1 0.61, 0.81, 0.86 (κ = 1e3) and 0.51, 0.66, 0.71 (1e4); isolation 0.014,
+0.062, 0.28 and 0.007, 0.039, 0.23.
+
+**X / table** (medians of per-spectrum or per-matrix ratios; draw-averaged entries are geometric means of two draws):
+
+| | held-out realistic, κ = 1e3 / 1e4 (512 each) | validation family (5, dense) | T94 (10), record | held-out (6), record |
+|---|---|---|---|---|
+| mixed 1D-512 (first run) | 1.00 / 0.96 | (1.00) | | |
+| mixed 2D φ1 / isolation (first run) | 0.74 / 0.68; 0.85 / 0.67 | 0.68; 0.68 | 0.79; 0.83 | 0.83; 0.94 |
+| **1D-R-512 (realistic-only row)** | **0.75 / 0.64** | **0.56** | **0.78** | **0.73** |
+| 1D-R-128 | 0.83 / 0.73 | 0.61 | 0.86 | 0.81 |
+| 2D-R φ1 | 0.66 / 0.60 | 0.77 | 0.75 | 0.84 |
+| 2D-R isolation | 0.69 / 0.65 | 0.67 | 0.74 | 0.81 |
+
+Controls: 2D-R / 1D-R-128 (binning within the realistic part, same sample size) 0.91 / 0.79 (φ1) and 0.88 / 0.81
+(isolation) on held-out realistic spectra, **1.08 and 1.09 on the validation family** (T94 0.94, 0.85; held-out 1.00,
+0.95); 1D-R-512 / mixed 1D-512 0.69 / 0.66 on held-out realistic spectra, 0.54 on the validation family; 1D-R-512 /
+1D-R-128 0.91 / 0.92. Spreads between draws (d0 / d1): 1D-R-128 1.00, 0.96; 1D-R-512 1.00, 1.12 (validation family
+0.95 to 1.08 per matrix); 2D-R 0.94 to 1.01.
+
+- Validation family per matrix, 1D-R-512 / table: cifar_lap 1e3 0.59, Shampoo L 1e3 1.02, L 1e4 0.56, R 1e3 0.53, R 1e4
+  0.39. Share of the oracle's gain realized (eigenvalues, median): 1D-R-512 0.40, 1D-R-128 0.34, 2D-R 0.18 to 0.22,
+  mixed 2D 0.22 to 0.26.
+- Per realistic bin (held-out realistic, 2D-R / 1D-R-128): the gain is in the moderate shapes, not the extreme ones:
+  φ1 bins 0 and 1 (bulk away from λmin) 0.45 to 0.70, bins 2 and 3 (bulk near λmin) 0.81 to 1.09; isolation bins 2 and
+  3 (top less isolated) 0.48 to 0.74, bins 0 and 1 0.92 to 1.01.
+
+**Hypotheses.** R1 (1D-R-512 / table 0.7 to 0.9 on the validation family; most of the 2D gain is the label): the label
+part **holds and more** (the realistic-only row beats every binned variant there), the range is **refuted on the low
+side** (0.56). R2 (2D-R / 1D-R-128 0.9 to 1.0 held-out realistic, 0.85 to 1.1 validation family): holds at κ = 1e3
+(0.88, 0.91), larger gain at 1e4 (0.79, 0.81); validation family holds (1.08, 1.09). RA1: refuted, larger gains (0.56;
+0.75, 0.64). RA2: 1e3 holds, 1e4 below; "φ1's bulk-at-λmin bin keeps a gain" **refuted** (the gain is in the other
+bins); validation family holds; draws within 10% holds (0.94 to 1.01). RA3 (0.85 to 0.95): refuted, larger (0.69, 0.66).
+
+**Reading.**
+- **The transferable gain is the family label, and a single realistic-only row carries it:** 0.56 of the table on the
+  validation family (4 of 5 matrices gain 41 to 61%; Shampoo L at 1e3 is level), 0.78 and 0.73 on T94 and held-out (for
+  the record), with the same 10 products and inputs as the table. The mixed refit does nothing for realistic matrices
+  (1.00): it is the training shapes, not more fitting, that help.
+- **Shape bins within the realistic part do not transfer:** they help the mix's own held-out realistic spectra (9 to
+  21% at equal sample size) and lose 8 to 9% on the validation family. φ1 and isolation carry no shareable information
+  beyond "realistic or not", as far as these 5 matrices can tell.
+- What this suggests for the method: a table fitted on realistic shapes only (or one table per family, chosen by a
+  feature: on the first run's bins every T94, held-out and validation matrix falls in a realistic-only φ1 bin). Open:
+  κ below about 3e2, where realistic rows meet the pinning shapes (bulk at λmin) of the κ = 1e2 probe; and how the
+  realistic generator's shapes cover real matrices (Shampoo L at 1e3 gains little under any variant: 0.93 to 1.21).
+- Head's check: 1D-R-512 is above the table on 3 of 21 matrices (Shampoo L at 1e3 in the validation family; mnist_cov
+  at 1e3 and shampoo_L at 1e4 in T94).
+
+### Realistic-only table and family selector (head's approval, 18 November; `realistic_table.py`; written before any fit)
+
+**Design.**
+- **Realistic-only table (RT):** every row of the chosen table (123 rows, log10 κ 0.1 to 6.2, 20 per decade) refitted
+  on 512 realistic shapes (`realistic_spectrum`, torch Generator seed 71, the same base shapes set to each row's κ,
+  λmax 0.5), from the current row, keeping the current family choice (seed 8000's below κ = 28, 8100's above; the row at
+  the switch is fitted once per family). Fitting as the feature-table runs (Adam 600 at 3e-3, cosine; batched L-BFGS
+  250; float64; mean log squared relative error). Each row's start and end objective is recorded; a row whose end equals
+  its start did not move (the pinning of the κ = 1e2 probe).
+- **Generator rows (G):** the same refit on 128 generator spectra per row (`generate_linsolve`, the mix's generator
+  half), a second job.
+- **Family selector (SEL):** φ1 = −log(tr(A) / (n λmax)) / ln κ (the trace: no product) routes a matrix to the
+  realistic rows (φ1 ≥ θ(κ)) or to the generator rows. θ is fixed on training spectra only: at 25 values of log10 κ
+  (0.1 to 6.1 by 0.25, and 6.2), 1,024 generator and 1,024 realistic fresh spectra each (seeds 81, 82); θ is the
+  threshold with the fewest misclassified spectra (the middle of the gap when they separate); the misclassification
+  rate is reported; θ(κ) is interpolated linearly in log10 κ.
+- **Generator rows' choice:** the current table or G, picked on fresh generator spectra only (1,024, log10 κ uniform in
+  [0.1, 6.2], seeds 83, 84): G is taken if its median per-spectrum error ratio to the table is below 1 over those
+  spectra; per-band medians reported. Until G is fitted, SEL uses the current table as its generator rows (SEL-T); then
+  SEL-G if chosen.
+- **Evaluation, as stage 1:** the validation family (main, every κ; dense float32, all 12 matrices); T94 and held-out
+  (per κ and at κ ≤ 1e4; nothing chosen on them; **they are the final test**); the built set per band with failures
+  against s_1024 and the float32-relative target below 1e2; Chebyshev-PS products to match (T94, held-out);
+  divergences. RT alone, SEL-T (and SEL-G), against the table.
+
+**Hypotheses.** The head's: RT1. RT / table on the validation family at κ ≤ 1e4 0.5 to 0.8; on T94 and held-out at κ ≤
+1e4 0.65 to 0.9; above 1e4 smaller gains (0.8 to 1.0). RT2. Below κ = 3e2 the rows gain little or cannot move
+(pinning). RT3. On the built set RT alone is 1.2 to 2 times worse than the table; with the selector the built set is no
+worse than the table (better if the generator refit rows hold up out of sample). RT4. No divergence; Oleg's target still
+met from κ = 3e2 up on the built set with the selector.
+
+Code's:
+- C-RT1. Every row from κ = 3e2 up moves; some rows below 3e2 do not, most below κ = 1e2.
+- C-RT2. RT / table on the validation family: 0.5 to 0.7 at κ = 1e3 and 1e4 (the 1D-R-512 gave 0.56), about 1.0 at
+  1e2 (pinned or at the float32 floor), 0.6 to 0.95 above 1e4.
+- C-RT3. T94 and held-out at κ ≤ 1e4: 0.7 to 0.85 (the 1e3-1e4 record gave 0.78 and 0.73; κ = 1e2 dilutes).
+- C-RT4. Built set: RT alone 1.3 to 2.5 times the table from 1e3 up and more failures than 17.8% at 1e2 to 3e2; SEL-T
+  0.95 to 1.05 of the table in every band (built spectra go mostly to the generator rows); SEL-G 0.65 to 0.8 from 1e3 up.
+- C-RT5. θ separates the mix's halves with under 2% misclassified from κ = 1e2 up, more below κ = 10.
+- C-RT6. G is chosen (median 0.65 to 0.8 of the table on fresh generator spectra).
+
+**Change before any evaluation (18 November):** the low-κ rows fitted far too slowly (12 rows from log10 κ 0.1 to 0.65
+done; one chunk of 3 rows took 4 h, against about 90 s per row at κ = 1e3 to 1e4). RT and G now refit only rows from
+κ = 1e2 up; below, both keep the current table (where the κ = 1e2 probe found mixed rows pinned anyway). The 12 low-κ
+refits already done are not used.
+
+#### Results: realistic-only table and selector (19 November, 01:03; `job_summary/2026-11-18/realistic_table/realistic_table.md`)
+
+- Fits: RT 85 rows (κ ≥ 1e2) on 512 realistic shapes, all moved except log10 κ 2.0, 2.05, 2.45; G 85 rows on 128
+  generator spectra, all moved. θ separates the mix's halves exactly from κ ≈ 200 up (2.5 to 2.8% misclassified below
+  κ = 50). Generator rows: G / table 0.75 on fresh generator spectra (0.46 to 0.70 per band from 1e2 up): **G chosen**.
+- TAB check: 1.00 everywhere (0.98 to 1.02 on two κ = 1e2 matrices near the float32 floor).
+- Every realistic matrix is routed to the realistic rows, so on the three dense families RT = SEL-T = SEL-G:
+
+| X / table | 1e2 | 1e3 | 1e4 | 1e5 | 1e6 | κ ≤ 1e4 | worse than the table |
+|---|---|---|---|---|---|---|---|
+| validation family (main) | 1.00 | 0.59 | 0.64 | 0.71 | 0.84 | 0.83 | 1 of 12 |
+| T94 (final test) | 1.00 | 0.78 | 0.97 | 0.86 | 0.92 | 1.00 | 3 of 15 at κ ≤ 1e4 |
+| held-out (final test) | 1.00 | 0.76 | 0.89 | 0.82 | 0.90 | 0.89 | 1 of 9 at κ ≤ 1e4 |
+
+  No divergence. Chebyshev-PS to match: T94 12, 20, 24, 30, 38; held-out 12, 20, 24, 29, 39 (table 12, 19, 24, 30, 37
+  and 12, 19, 24, 27, 38).
+- Built set (band median / table; worse than s_1024): RT alone 1.26 to 3.28 from 1e2 up, 22.1% at 1e2 to 3e2; SEL-T =
+  the table; **SEL-G 0.27 (1e2 to 3e2), 0.57 to 0.74 above, failures 11.5% at 1e2 to 3e2 (table 17.8%), 0 from 3e2
+  up**; below 1e2 SEL-G 95.3% (table 91.6%: the G row at κ = 1e2 enters the interpolation just below it).
+- Hypotheses: RT1 holds on the validation family (0.59 to 0.84; 0.83 at κ ≤ 1e4 because κ = 1e2 is pinned) and on
+  held-out (0.89); T94 at κ ≤ 1e4 1.00 (fails; 0.78 at 1e3, 0.97 at 1e4), above 1e4 0.82 to 0.92 (holds). RT2 holds
+  (no gain at 1e2). RT3 holds (RT alone 1.3 to 3.3 times worse; SEL-T = table; SEL-G better). RT4 holds (no
+  divergence; D150 met from 3e2 up with SEL-G). C-RT2, C-RT4 (SEL-G 0.57 to 0.74 from 1e3 up), C-RT5 (θ exact from
+  κ ≈ 200), C-RT6 hold; C-RT3 (T94, held-out 0.7 to 0.85) holds for held-out only.
+- **Reading:** SEL-G (realistic rows for realistic matrices, generator refits otherwise, chosen by φ1 from the trace)
+  improves on the table everywhere from κ = 1e3 up: 0.59 to 0.84 on the validation family, 0.76 to 0.97 on the final
+  test families, 0.57 to 0.74 on built spectra, same 10 products, no new failure from 3e2 up. Nothing changes at
+  κ = 1e2. The gain on T94 at κ = 1e4 is small (0.97).
+
+### Results: run (b), stage 3 at lr 1e-4, and arm D (19 November; `job_summary/2026-11-17/stage3_valfam.md`, `stage3_eval.md`, `netarm_eval.md`; earlier tables kept as `*_before_lr1e-4.*`)
+
+**μ choice (validation family, M seed 8000, tie rule):** median / table at κ ≤ 1e4: μ = 0 1.065 (reference); 2.1e-5
+1.018 (lowest); 6.4e-5 1.066; 1.92e-4 1.060; 5.75e-4 1.061; **1.73e-3 1.103 (chosen: the largest within 10% of the
+lowest)**.
+
+**Chosen μ (1.73e-3), all usable, no divergence; X / table at realistic κ ≤ 1e4 (s8000 / s8100):**
+
+| | validation family | T94 (final test) | held-out (final test) | built 1e2 to 1e5 |
+|---|---|---|---|---|
+| M | 1.10 / 1.18 | 1.05 / 1.05 | 1.04 / 1.05 | 0.88 to 0.91 |
+| K | 1.21 / 1.21 | 1.10 / 1.09 | 1.11 / 1.14 | 0.91 to 0.94 |
+
+Failures at 1e2 to 3e2: 16.8% for every arm (table 17.8%).
+
+**Run in advance, not used for the choice** (the other five μ, both seeds, M and K): M / table at κ ≤ 1e4 1.02 to 1.15
+(validation family), 1.00 to 1.09 (T94), 1.01 to 1.34 (held-out); K 1.07 to 1.28, 0.99 to 1.44, 0.96 to 1.88; built
+0.88 to 0.94 for all.
+
+- Hypotheses: Hb1 (μ = 0 drifts like S_table: built 0.75 to 0.9, realistic 1.05 to 1.3, worst near 1e3): built 0.89 to
+  0.91 (edge), realistic 1.04 to 1.12 with κ = 1e3 the worst on the validation family (1.13, 1.23): **holds weakly** (a
+  far smaller drift than S_table). Hb2 (M / table 0.9 to 1.05 at the chosen μ on T94, held-out): **holds** (1.04,
+  1.05). Hb3 (M / K 0.9 to 1.1): T94 0.95, 0.96; held-out 0.94, 0.92; validation 0.91, 0.98: **holds**. B1 (distance
+  100 to 1,000, built 0.8 to 0.92, realistic 1.0 to 1.2): built and realistic hold. B2 (one of the two largest μ is
+  chosen; M 0.97 to 1.08 realistic, 0.9 to 0.98 built): holds. B3 (M / K 0.95 to 1.05): about, held-out 0.92 to 0.94
+  just below. B4: holds.
+- **Reading: stage 3 trained end to end on the mix gains on built spectra (about 10%) and loses 4 to 18% on realistic
+  matrices at every μ and lr tried; the moments help a little against K (M / K 0.91 to 0.98). Stage 3 is closed; the
+  realistic-only table with the selector (above) is the better route.**
+
+**Arm D (two hidden layers 64 × 64, WK's recipe; both seeds usable, held-out 2.13, 3.01, no divergence):** realistic
+κ ≤ 1e4, T94 / held-out: D / table 5.88 / 6.86 (s8000), 3.58 / 3.61 (s8100); D / WK 1.11 / 0.92, 0.92 / 0.77; D / W256
+1.59 / 1.64, 1.26 / 1.25. Built: D / table 2.67 to 4.11 (s8000), 0.99 to 2.67 (s8100); failures at 1e2 to 3e2 34 to 38%.
+Bends 101, 73. Head's 3 (D / W256 0.7 to 1.3): holds for s8100, fails for s8000; C3 (0.8 to 1.5) the same. **A second
+hidden layer does no better than width 256; T107 can close.**
