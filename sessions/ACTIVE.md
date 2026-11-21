@@ -7,6 +7,6 @@ A name that `ListAgents` does not list is stale: that session is closed.
 
 | Role | Session name | Since |
 |---|---|---|
-| head | autospec-2-0-log-function-3b | 15 November |
-| code | autospec-2-0-log-function-fb | 15 November |
-| records | autospec-2-0-log-function-17 | 16 November |
+| head | autospec-2-0-log-function-9b | 20 November |
+| code | autospec-2-0-log-function-03 | 20 November |
+| records | autospec-2-0-log-function-c8 | 20 November |
