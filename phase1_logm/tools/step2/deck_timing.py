@@ -87,7 +87,8 @@ def ours(A, C, dtype):
     for c in C:
         k = {name: v.reshape(()) for name, v in unpack(c.reshape(1, -1)).items()}
         q, logs = exact_step(As, q, logs, k, eye, mul)
-        q, logs = rescale_blocks(q, logs, lambda X: torch.sqrt(((X ** 2).sum((-1, -2), keepdim=True) / n).clamp_min(tiny)))
+        # block norms summed in float32: in float16 the sum of n^2 squares overflows from n = 512 (3090 run, 20 November)
+        q, logs = rescale_blocks(q, logs, lambda X: torch.sqrt(((X.float() ** 2).sum((-1, -2), keepdim=True) / n).clamp_min(tiny)).to(dtype))
     # the last multiplication by exp(l1) in float32: in float16 exp(l1) itself overflows (the recurrence runs in dtype)
     return q[0].float() * torch.exp(logs[0].float()) + math.log(2.0) * eye.float()
 

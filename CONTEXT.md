@@ -77,8 +77,10 @@ time), Oleg Balabanov, Shenghao Yang and Michael Mahoney (supervisors), Zihang L
    backbone structure is settled; (4) Oleg's adaptive probe last.
 - Deck numbers done by Code (`phase1_logm/results/deck_2026-11-24.md`, `job_summary/2026-11-24/`, head checked): float32
   against float32, the selector table beats eigh at κ = 1e2, 1e3 and is 5 to 9 times worse above; locally our recurrence
-  is 2 to 4.9 times slower than Chebyshev-PS at 10 products, faster than batched eigh. Pending: the RTX 3090 timing
-  (`phase1_logm/slurm/deck_timing.sbatch`, Thomas), then Records fills the slides.
+  is 2 to 4.9 times slower than Chebyshev-PS at 10 products, faster than batched eigh. RTX 3090 timing done (job
+  1116191): faster than GPU float32 eigh from n = 2048 (1.5 to 1.8 times) and in batches (2 to 20 times); 1.3 to 3.5
+  times slower than Chebyshev-PS at 10 products but 25 to 37 times more accurate; 14 to 93 times faster than CPU float64
+  eigh. Records fills the deck (new section after slide 54); Thomas reviews it.
 
 ## Lessons that apply
 
@@ -108,7 +110,7 @@ role's line in `sessions/ACTIVE.md` (names change on every restart; read the lin
 ## Cluster (Telecom Paris)
 
 - `ssh revol-24@gpu-gw.enst.fr`; repository `~/autospec_project/AutoSpec_2.0_log_function`; environment
-  `~/.venvs/autospec`; logs `~/autospec_project/logs/`. `--partition=3090,P100` (six jobs ran at once on 17 November).
+  `~/.venvs/autospec`; logs `~/autospec_project/logs/`. `--partition=3090,P100` (six jobs ran at once on 17 November). The 3090 partition allows at most 4 CPUs per GPU.
 - Results come back with `scp` into `job_summary/<date>/` (git-ignored), each run folder with an `index.txt`.
 
 ## Code map
