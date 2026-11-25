@@ -221,22 +221,25 @@ def report(tag):
                                                                         error=float(np.median([x['error'] for x in g]))) for g in wk.values()]
     STY = {'selector table': ('#2a78d6', 'o'), 'table': ('#1baf7a', 's'), 'WK': ('#6250d6', 'D'), 'Chebyshev-PS (10)': ('#eb6834', '^'),
            'ISS (10)': ('#eda100', 'v'), 'eigh GPU float32': ('#e34948', 'P'), 'eigh CPU float64': ('#555555', 'X'), 'logm CPU float64': ('#999999', '*')}
+    FLOOR = 1e-7                                   # float64 methods (errors 1e-15 to 1e-12) drawn at the bottom edge
     fig, ax = plt.subplots(1, 2, figsize=(15, 6), constrained_layout=True, sharey=True)
     for a, variants, title in ((ax[0], ('true', '-'), 'True λmin, λmax (estimation not timed)'),
                                (ax[1], ('est', '-'), 'λmin, λmax from 30 Lanczos steps (timed inside)')):
         for m, (c, mk) in STY.items():
             xs = [r for r in rows if r['method'] == m and r['extremes'] in variants]
             if xs:
-                a.scatter([r['time_s'] for r in xs], [max(r['error'], 1e-16) for r in xs], color=c, marker=mk, s=36, alpha=0.85, edgecolors='white', linewidths=0.5, label=m)
+                a.scatter([r['time_s'] for r in xs], [max(r['error'], FLOOR) for r in xs], color=c, marker=mk, s=36, alpha=0.85, edgecolors='white', linewidths=0.5,
+                          label=m + (' (error 1e-15 to 1e-12, drawn at the bottom)' if 'float64' in m else ''))
         a.set_xscale('log')
         a.set_yscale('log')
+        a.set_ylim(FLOOR / 2, 2)
         a.set_xlabel('wall time per matrix (s), RTX 3090 / CPU')
         a.set_title(title)
         a.grid(alpha=0.25, lw=0.5)
     ax[0].set_ylabel('relative error of log A')
-    ax[0].legend(fontsize=8, frameon=False, loc='lower right')
+    fig.legend(*ax[0].get_legend_handles_labels(), loc='lower center', ncol=4, fontsize=9, frameon=False, bbox_to_anchor=(0.5, -0.1))
     fig.suptitle('Real test matrices (T94, held-out, validation family; n = 512 to 3072): error against time', fontsize=13)
-    fig.savefig(os.path.join(OUT, 'timing_real.png'), dpi=130)
+    fig.savefig(os.path.join(OUT, 'timing_real.png'), dpi=130, bbox_inches='tight')
     KAPS = [1e2, 1e3, 1e4, 1e5, 1e6]
     L = ['# Timing on the real test matrices (%s): medians per κ over all three families' % tag, '',
          '| method | extremes | ' + ' | '.join('time %.0e' % k for k in KAPS) + ' | ' + ' | '.join('error %.0e' % k for k in KAPS) + ' |', '|---|---|' + '---|' * 10]
