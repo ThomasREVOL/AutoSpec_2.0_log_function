@@ -3,6 +3,21 @@
 Newest first. One entry per finished task: the date, the session, what changed (files, artifact
 versions), and what it waits on. Every session reads this before relying on another's work.
 
+## 25 November (evening), code (autospec-2-0-log-function-b3): learned selector on estimated inputs, steps 1 to 3; step 4 ready
+
+- All in `phase1_logm/results/step2_estimated.md`; tools `estimated_inputs.py`, `timing_estimated.py`, `phase1_logm/slurm/timing_estimated.sbatch`; data `job_summary/2026-11-25/estimated/` (`step1.json`, `step3*.json`, `step2*.json`, `window_*.json`, models, `timing_bundle/`).
+- Step 1: log κ, φ1, φ2 kept (1.036 of all nine; training noise as large as the differences). Step 3: rule 1 unusable (816 of 900 removed); rule 2 (each candidate judged within W decades of its own κ) removes 443 at no cost.
+- Step 2: rescaling by θ1 makes the recurrence diverge on bulk-topped spectra (θ1 below λmax on 21% at k = 30); safe bounds: θ1 + β_k at k ≤ 30, residual at k = 50. No arm meets the 1.2 rule; fallback E30 with θ1 + β_k; E50 timed too. Wider window (W = 1.2 and 1.1) costs 2 to 4 times at κ = 1e3 to 3e3 on the dataset matrices (κ-dependent window suggested to the head).
+- Waits on: Thomas's commit, push, scp of `timing_bundle`, `git pull` and sbatch on the cluster; then the timing report.
+
+## 25 November, code (autospec-2-0-log-function-b3): random-matrix suite, item 2 (one flat pool, classifier, ablations)
+
+- All in `phase1_logm/results/step2_rmt.md` ("Item 2: results"); tools `rmt_suite.py` (`--v2`), `rmt_pool.py`, `phase1_logm/slurm/rmt_rows.sbatch`; data `job_summary/2026-11-25/rmt_suite_v2/`, `rmt_pool/` (`results.md`, `results.json`, `data.pt`, `models.pt`, `rows_*.json`).
+- Pool of 900 candidates (not 901). Classifier on every family: 0.64 of the selector with nearest rows between rows on T94 + held-out (case 2: 0.73), 0.61 on the validation family (case 2: 1.09); gain at κ = 1e2 to 1e3; never worse than the series on the 126 dataset matrices; float32 eigh still better from κ ≈ 2e3.
+- Tail index: 1.63 and 1.83 out of distribution; nothing lost in the mixture. Mismatch: narrow one-family pools lose 3 to 15 times or diverge (polynomial decay). 720 of 900 candidates never chosen.
+- Head's seven write-up fixes applied (statistic stated; per matrix against case 2: 1.00 between rows on T94 + held-out; head's 4 "partly"). Figures in `job_summary/2026-11-25/rmt_figures/` (`dataset_main.png`, `mismatch.png`, `tail_index.png`, `usage_dataset.md`; tool `rmt_figures.py`). On the dataset matrices the classifier picks polynomial-decay single fits most (28%).
+- Waits on: Thomas for pruning.
+
 ## 24 November (night), code (autospec-2-0-log-function-b3): pool granularity, off-grid check, classifier cases 1 and 2, 12-κ main-plot data
 
 - All in `phase1_logm/results/step2_pool.md`; tools `pool_granularity.py`, `offgrid_check.py`, `pool_classifier.py`, `pool_classifier2.py`, `offgrid_mainplot.py`; data `job_summary/2026-11-24/` (`pool_granularity.md`, `offgrid.md`, `pool_case1/`, `pool_case2/`, `mainplot_12k.csv`).

@@ -213,3 +213,150 @@ spectra.
 - **R3.** In the "everything" arm, the validation family between rows is at most 1.0 of the hand-set selector, but not
   0.9. Reason: the suite adds no family closer to the dataset matrices than the isolated-top spectra (item 1:
   1.3 times farther).
+
+## Item 2: results (25 November; `job_summary/2026-11-25/rmt_pool/`, tables in `results.md`)
+
+**Run.** Rows on the cluster (4 jobs, all 301 moved, no fallback); the rest locally in 291 min. The single-matrix fits
+alone took 4 h, against 2 h estimated for everything after the rows. The pool has 900 candidates, not 901: 7 × 43 suite
+rows, 2 × 43 generator rows, 384 suite single fits, 128 case 2 fits, Chebyshev-PS. No spectrum needed the power map.
+Variant chosen on training-side validation for the "everything" arm: entropy.
+
+**Statistic.** Unless marked "ratio of medians", every ratio below is the median over matrices of the per-matrix ratio
+(as in `results.md`). Where the two differ much, both are given (checked by the head against `results.json`).
+
+**In distribution ("everything" arm; test spectra, κ = 1e2 to 1e6, n = 500 to 3000).**
+
+| | MP | spiked | HTMP ν < 4 | HTMP ν ≥ 4 | low rank + noise | clustered | poly. decay | isolated-top | original-gen. |
+|---|---|---|---|---|---|---|---|---|---|
+| classifier / own family's nearest row | 0.77 | 0.92 | 0.78 | 0.77 | 0.68 | 0.55 | 0.86 | 0.69 | 0.70 |
+| the same, ratio of medians | 0.96 | 0.79 | 0.80 | 0.84 | 0.78 | 0.81 | 0.87 | 0.65 | 0.64 |
+| classifier / hand-set selector | 0.54 | 0.36 | 0.33 | 0.54 | 0.77 | 0.42 | 0.74 | 0.71 | 0.72 |
+| pool ceiling / classifier | 1.00 | 0.83 | 0.96 | 1.00 | 0.45 | 0.64 | 0.71 | 0.76 | 0.95 |
+| per-matrix oracle / pool ceiling, same 16 (HTMP 8) matrices, ratio of medians | 0.98 | 0.30 | 0.35 | 0.99 | 0.06 | 0.02 | 0.27 | 0.25 | 0.94 |
+
+- No test spectrum is worse than the series, in any family, for the classifier or the hand-set selector.
+- The gain over the own row is largest at κ = 1e2 to 1e3 (0.38 to 0.62) and shrinks above 1e4 (0.59 to 1.10).
+- Bulk spectra (MP, HTMP ν ≥ 4, original generator): the classifier sits at the pool's ceiling, and a fit to the single
+  matrix gains almost nothing more. There the limit is what 10 products can do, not selection. Spectra with isolated or
+  spread eigenvalues: the single-matrix fit is 3 to 50 times below the ceiling, so a denser pool could still help.
+- The oracle line in `results.md` is a median over its 16-matrix subsample and is not comparable with the other lines;
+  the ratios above are on the same matrices. The oracle is a local fit, not a bound (above the ceiling on 6 of 16 MP
+  matrices).
+
+**Suite rows against the existing rows** (own nearest row over the better, per matrix, of the two generators' nearest
+rows; bands κ ≥ 1e3): MP 0.67 to 0.79, HTMP ν ≥ 4 0.63 to 0.81, spiked 0.63 to 0.72, clustered 0.64 to 1.56 (worse
+at 1e5 to 1e6), low rank plus noise 0.99 to 1.37.
+
+**Tail index.**
+- Trained on ν ≥ 4, tested on ν < 4: 1.63 times the ν < 4 arm per matrix, 4.43 as a ratio of medians
+  (7.27e-3 / 1.64e-3). Trained on ν < 4, tested on ν ≥ 4: 1.83 per matrix, 2.54 as a ratio of medians
+  (1.33e-3 / 5.23e-4).
+- By ν band (ratios of medians): trained on ν ≥ 4, the error is 9 to 10 times the ν < 4 arm's at ν = 1.5 to 2.5
+  (2.2e-2 against 2.2e-3), 2.7 times at 2.5 to 3, 1.2 times at 3 to 4. Trained on ν < 4, it is 1.8 to 3.8 times the
+  ν ≥ 4 arm's in every band from 4 to 10.
+- In the "everything" arm, leaving out either half costs nothing (1.00 both ways): other families' candidates cover HTMP.
+
+**Mismatch** (arm built on one family, rows; tested on each family, columns; median error over that family's own arm).
+
+| built on | MP | spiked | HTMP | low rank + noise | clustered | poly. decay | isolated-top | original-gen. |
+|---|---|---|---|---|---|---|---|---|
+| MP | 1.00 | 3.29 | 1.09 | 11.8 | 2.61 | 6.14 | 6.12 | 1.50 |
+| spiked | 3.92 | 1.00 | 1.71 | 1.30 | 2.09 | 1.45 | 1.16 | 2.35 |
+| HTMP | 1.04 | 1.23 | 1.00 | 2.05 | 0.95 | 1.73 | 1.37 | 1.04 |
+| low rank + noise | 8.46 | 1.72 | 4.75 | 1.00 | 2.01 | 1.24 | 1.37 | 6.76 |
+| clustered | 3.45 | 3.73 | 3.47 | 6.85 | 1.00 | 9.60 | 5.66 | 2.76 |
+| poly. decay | diverges | 10.1 | diverges | 10.5 | 14.8 | 1.00 | 6.74 | diverges |
+| isolated-top | 3.14 | 1.96 | 2.26 | 1.49 | 1.89 | 1.66 | 1.00 | 2.71 |
+| original-gen. | 1.40 | 3.42 | 1.44 | 5.95 | 1.05 | 6.54 | 4.53 | 1.00 |
+| everything | 1.00 | 0.90 | 0.95 | 0.88 | 0.48 | 0.90 | 0.74 | 0.95 |
+
+- "Diverges": median error above 1 (ratio about 1e23). 74 of the 107 polynomial-decay candidates diverge on MP, HTMP
+  and original-generator spectra; the classifier built on polynomial decay alone cannot know it.
+- Asymmetric: the HTMP arm transfers to everything within 2.05; arms built on narrow shapes (clustered, polynomial
+  decay) lose 3 to 15 times or diverge elsewhere.
+- The "everything" arm is at or below every family's own arm (0.48 to 1.00): mixing costs nothing in distribution.
+
+**Dataset matrices** (dense float32; median ratio to the selector table with nearest rows; validation family 2 to 3
+matrices per κ, T94 + held-out 8).
+
+| arm | validation, on rows | validation, between rows | T94 + held-out, on rows | T94 + held-out, between rows |
+|---|---|---|---|---|
+| everything | 0.49 | 0.61 | 0.56 | 0.64 |
+| case 2 classifier | 0.91 | 1.09 | 0.65 | 0.73 |
+| only HTMP | 1.60 | 1.72 | 0.99 | 1.32 |
+| only spiked | 1.61 | 1.06 | 1.41 | 1.07 |
+| only low rank plus noise | 1.51 | 1.13 | 1.42 | 1.07 |
+| only isolated-top spectra | 2.61 | 1.43 | 1.12 | 1.01 |
+| only original-generator spectra | 4.70 | 4.18 | 3.62 | 2.01 |
+| only polynomial decay | 2.28 | 7.45 | 4.69 | 8.36 |
+| only clustered | 9.36 | 14.6 | 5.27 | 5.57 |
+| only MP | 26.3 | 11.5 | 9.99 | 8.38 |
+
+- Against case 2's classifier, per matrix: 1.00 between rows and 0.85 on rows on T94 + held-out; 0.63 between rows and
+  0.65 on rows on the validation family. So "0.64 against 0.73" (each against the selector) overstates the gain on the
+  final test: between rows the two are level per matrix, except at κ = 1e2 to 1e3.
+- Per κ (T94 + held-out, ratios of medians), against case 2's classifier: 1.3 to 2.7 times better at κ = 1e2 to 1e3
+  (4.1e-6 against 1.1e-5 at κ = 302; 3.0e-5 against 6.3e-5 at 1e3), 1.1 to 1.3 times at 1.7e3 to 1.7e4, level from 3e4
+  (0.91 to 1.04).
+- Against float32 eigh: better up to κ = 1.66e3 (1.03e-4 against 1.20e-4), worse from 3.02e3 (2.6e-4 against 1.9e-4).
+  The selector was level at 1.66e3: the crossover moves little.
+- Against Chebyshev-PS at 10 products: 12 to 484 times better as ratios of medians (484 at κ = 1e3; the 460 written
+  first was the ratio of medians at κ = 166, not the largest).
+- Pool ceiling at the eigenvalues (ratios of medians, T94 + held-out): 3 times below the classifier at κ = 1e2, 1.06 to
+  1.70 at κ = 1e3 to 3e4 (1.70 at 3.02e3), 1.26 to 1.69 at κ ≥ 1e5.
+- Pool ceiling against float32 eigh (ratios of medians): below eigh at κ = 1.66e3 and 3.02e3 (0.70, 0.81), above from
+  1e4 (2.1 to 5.2).
+- Reliability: the "everything" arm is worse than the series on 0 of 126 dataset matrices (worst error 2.5e-2); case 2
+  and the selector also 0; one-family arms: polynomial decay 26, clustered 12 (worst 1.3e6), original-generator spectra
+  12, MP 6.
+
+**Pool usage ("everything" arm, test spectra).** 180 of 900 candidates are ever chosen; 720 never. Single fits take 81%
+of the choices (MP fits 33%, original-generator fits 17%, HTMP ν ≥ 4 fits 12%), rows 19% (spiked rows 9%, isolated-top
+rows 6%). The 107 clustered candidates and Chebyshev-PS are never chosen, yet clustered spectra get 0.55 of their own
+row from other families' candidates.
+
+**Pool usage on the dataset matrices** (`job_summary/2026-11-25/rmt_figures/usage_dataset.md`, "everything" arm,
+126 matrices): 49 distinct candidates; single fits 100 picks, rows 26. Polynomial-decay single fits are picked most
+(27% on T94 + held-out, 30% on the validation family), then original-generator fits (18%, 17%), isolated-top fits (12%,
+23%), spiked rows (14%, 7%), MP fits (10%, 7%). Chebyshev-PS, clustered and low rank plus noise candidates are never
+picked. Caution: polynomial-decay candidates are the ones that diverge on bulk spectra in the mismatch ablation; on
+these 126 matrices none of the picks is worse than the series, but a wrong pick of that group is the main reliability
+risk.
+
+**Figures** (`job_summary/2026-11-25/rmt_figures/`, tool `rmt_figures.py`, existing results only):
+- `dataset_main.png`: median error per κ on T94 + held-out and on the validation family, on and between rows; the suite
+  classifier, the selector with nearest rows, case 2's classifier, float32 eigh, Chebyshev-PS and ISS at 10 products,
+  the series, the pool's ceiling.
+- `mismatch.png`: the 9 × 8 mismatch table as a heatmap (log scale centred at 1; divergence hatched).
+- `tail_index.png`: error against ν for the three HTMP arms, with the out-of-distribution ratio per bin.
+
+**Hypotheses.**
+- **Head's 2:** holds in level (0.55 to 0.92; seven of nine families within 0.6 to 0.9). "Close to the ceiling" holds
+  for the bulk families and spiked (0.83 to 1.00), not for low rank plus noise, clustered, polynomial decay and
+  isolated-top (0.45 to 0.76).
+- **Head's 3:** holds. 0.61 on the validation family between rows (case 2: 1.09); 0.64 on T94 + held-out (case 2: 0.73).
+  Per matrix against case 2 directly: 0.63 on the validation family, 1.00 on T94 + held-out.
+- **Head's 4:** partly. It holds for the per-matrix median (1.63 and 1.83), not across ν: by band, 1.2 (ν = 3 to 4) up
+  to 10 (ν < 2.5) in one direction, 1.8 to 3.8 in the other; as ratios of medians 4.43 and 2.54.
+- **Head's 5:** holds for very different families (3 to 15 times, or divergence) and for MP with HTMP (1.04 to 1.09);
+  fails one way for spiked with low rank plus noise (1.30 and 1.72). "Similar" was not defined before the run; I take
+  it as the same construction (MP, HTMP) or both close to the dataset matrices in item 1 (spiked, low rank plus noise).
+- **R1:** wrong. No suite row beats the existing rows by 2 times in any band: 1.2 to 1.6 times for MP, HTMP ν ≥ 4 and
+  spiked (spiked more than predicted), nothing for low rank plus noise, mixed for clustered.
+- **R2:** half wrong. ν ≥ 4 to ν < 4 loses 1.63 per matrix, 4.43 as a ratio of medians (at least 1.5, as predicted),
+  but the reverse loses 1.83 and 2.54 (predicted at most 1.3). The reason given holds only at the extreme tails
+  (10 times at ν < 2.5).
+- **R3:** wrong, on the good side: 0.61, not between 0.9 and 1.0. The gain does not come from one closer family (every
+  one-family arm is at least 1.01 of the selector between rows on T94 + held-out); it comes from the mixture.
+
+**What it means.**
+- The classifier trained on the suite plus both generators is the best fixed method so far on the dataset matrices:
+  0.64 of the selector between rows on T94 + held-out, never worse than the series. Its gain over case 2 sits at
+  κ = 1e2 to 1e3, the band that must be resolved; above that the two are level per matrix.
+- Above κ ≈ 2e3 float32 eigh stays better. From κ = 1e4 the pool's ceiling is itself 2.1 to 5.2 times above eigh, so
+  selection cannot close that gap; better candidates or more products would have to. At κ = 1.66e3 and 3.02e3 the
+  ceiling still beats eigh (0.70, 0.81): a better selection could move the crossover from about 2e3 to between 3e3
+  and 1e4.
+- The mismatch ablation (paper must-have): a pool built on one narrow family can diverge on other spectra; the mixture
+  never did.
+- Pruning: 80% of the pool is never chosen.
